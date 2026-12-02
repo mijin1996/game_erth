@@ -1,0 +1,44 @@
+# erth
+
+판타지 협동 생활 액션 게임 (Unity 6 · URP 2D) — PC(Steam) · 모바일(Google Play).
+그림 · 소리가 없으면 코드로 만들어지므로 에셋 없이 바로 실행된다.
+
+## 열기 · 플레이
+1. Unity Hub → **Add** → 이 `erth` 폴더 → Unity 6(6000.6)으로 열기
+2. "새 Input System 백엔드를 켤까요?" 창이 뜨면 **Yes** (에디터 재시작)
+3. ▶ Play — 어떤 씬이 열려 있어도 타이틀부터 시작 · 다시 구성은 **erth → Setup Project**
+   - 고치던 화면만 빨리 보려면 **erth → ▶ 지금 연 씬부터 시작 (개발용)** (플레이 씬이면 바로 새 이야기)
+
+## 씬 (`Assets/Scenes`, 실행 순서) — **erth → 씬 열기**
+| 씬 | 화면 | 고칠 곳 |
+|---|---|---|
+| `Title` | 로고 · 섬 그림 · 혼자/둘이/이어 하기/끝내기 | 화면 조각은 씬 오브젝트, 버튼 연결은 `Title (TitleScreen)` |
+| `Character` | 캐릭터 만들기 6단계 (피부 → 머리 → 눈 → 옷 → 꾸미기 → 이름) | 화면 조각은 씬 오브젝트, 연결 · 선택지 크기는 `Character Creator (CharacterCreator)`, 단계 묶음은 `UI/CreatorSteps.cs` |
+| `Play` | 게임 (아래 표) | |
+
+## 플레이 씬 구성 (편집 화면에서 보이고 고칠 수 있음)
+하이어라키 이름 = **하는 일 (붙는 클래스)** — 이름은 `Scripts/Presentation/Bootstrap/SceneNames.cs` 한곳에서 관리
+
+| 하이어라키 | 고칠 수 있는 것 |
+|---|---|
+| `MapPreview` | 표식(Campfire · Ruin · Cave · Rift · Village Corner · Rock Gate · Boss Zone Line)을 끌고 Ctrl+S 또는 ▶ → `erth-data.json` 에 저장 · `TreesAndRocks` · `Grandma` · `Bori` · `Guardian` 은 놓은 자리 그대로 게임에 나옴 · 바닥 · 도감 그림은 하이어라키에 숨김(클릭 안 됨, 저장 안 됨) |
+| `GameBootstrap` | 기기(자동 · PC · 휴대폰 · 태블릿) · UI 크기 · 씬 오브젝트 연결 + 게임 데이터 전체 탭 (= 메뉴 erth → 데이터 편집기) |
+| `Main Camera` | 위치 · Size(확대) · 배경색 + `Camera Rig` 따라가기 · 오프셋 · 흔들림 · 히트스톱 |
+| `Game` + 자식 13개 | ▶ 때 시스템이 붙는 자리 (`Effects (FxSystem)` … `ControlsGuide`) — 각 메모 컴포넌트에 하는 일 · 파일 위치 |
+| `Player1 (PlayerSlot)` · `Player2 Haru (PlayerSlot)` | 시작 위치 — 옮기면 새 게임이 거기서 시작, ▶ 때 그대로 플레이어가 됨 |
+
+## 문서
+같은 내용은 한 문서에만 적고 다른 문서는 링크로 가리킨다 (어디에 적는지는 [docs/rules.md](docs/rules.md) 1장).
+
+| 문서 | 내용 |
+|---|---|
+| [docs/handoff.md](docs/handoff.md) | 인수인계 — 지금 상태 · 다음 할 일 (먼저 읽기) |
+| [docs/rules.md](docs/rules.md) | 개발 규칙 · 계층 · 무엇을 어디서 고치나 |
+| [docs/product-spec.md](docs/product-spec.md) | 이야기 · 핵심 순환 · 기능 목록 |
+| [docs/business-plan.md](docs/business-plan.md) | 사업 계획 |
+| [docs/launch-and-operations.md](docs/launch-and-operations.md) | 빌드 · 출시 · 운영 |
+| [docs/todo.md](docs/todo.md) | 할 일 · 결정 |
+| `openspec/specs/` | 기능별 동작 명세 (OpenSpec) |
+| `openspec/changes/` | 진행 중 변경 제안 — 확인 끝나면 `openspec archive <이름>` |
+
+Unity 안에서 읽기: 메뉴 **erth → 문서 (OpenSpec)** · 형식 검사: `npx @fission-ai/openspec validate --all --strict`

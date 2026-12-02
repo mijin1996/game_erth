@@ -1,0 +1,239 @@
+using System;
+
+namespace Erth.Data.Dto {
+    // DTO: 공유 JSON(erth-data.json)의 모양을 1:1로 담는 직렬화 전용 껍데기 (개념편 5.2 (2)).
+    // JsonUtility가 채우므로 필드는 public·소문자. 게임 로직은 절대 이 타입을 쓰지 않는다.
+
+    [Serializable]
+    public class GameDataDto {
+        public int version;
+        public WorldDto world;
+        public PlayerDto player;
+        public RulesDto rules;
+        public WeaponDto[] weapons;
+        public EnemyDto[] enemies;
+        public BuildingDto[] buildings;
+        public StoryDto story;
+        public LookDto look;
+        public DayNightDto daynight;
+        public MagicDto magic;
+    }
+
+    [Serializable]
+    public class Vec2Dto {
+        public float x;
+        public float y;
+    }
+
+    [Serializable]
+    public class RectDto {
+        public int x0;
+        public int y0;
+        public int x1;
+        public int y1;
+    }
+
+    [Serializable]
+    public class WorldDto {
+        public int tile;
+        public int width;
+        public int height;
+        public int gateX;
+        public int bossX;
+        public int gateVillageLevel;
+        public RectDto village;
+        public Vec2Dto fire;
+        public Vec2Dto ruin;
+        public Vec2Dto cave;
+        public Vec2Dto[] rifts;
+    }
+
+    [Serializable]
+    public class PlayerDto {
+        public int maxHp;
+        public float walkSpeed;
+        public float runSpeed;
+        public float runAfterSeconds;
+        public float rollSpeed;
+        public float rollSeconds;
+        public float rollCooldown;
+        public float jumpVelocity;
+        public float gravity;
+        public float invulnAfterHit;
+        public int baseDamage;
+    }
+
+    [Serializable]
+    public class RulesDto {
+        public float bleedSeconds;
+        public float reviveSeconds;
+        public float respawnGoldLoss;
+        public float wipeGoldKeep;
+        public float grazeRadius;
+        public float hitRadius;
+        public int grazeGold;
+        public int nightGrazeMultiplier;
+        public float spawnInterval;
+        public int spawnCapDay;
+        public int spawnCapNight;
+        public int spawnCapAfterClose;
+        public float nightShootMultiplier;
+        public float nightDarkness;
+        public float grayStart;
+        public float grayAfterBloom;
+        public float grayPerPage;
+        public float redSlimeChanceBase;
+        public float redSlimeChancePerVillageLevel;
+        public float redSlimeChanceMax;
+    }
+
+    [Serializable]
+    public class WeaponDto {
+        public string id;
+        public string name;
+        public string label;
+        public float cooldown;
+        public int damageBonus;
+        public float range;
+        public float projectileSpeed;
+        public string unlockBuilding;
+    }
+
+    [Serializable]
+    public class EnemyDto {
+        public string id;
+        public string name;
+        public int hp;
+        public float speed;
+        public float aggroRange;
+        public float loseRange;
+        public float shootRange;
+        public float shootInterval;
+        public float chargeSeconds;
+        public string pattern;
+        public float bulletSpeed;
+        public int contactDamage;
+        public int gold;
+    }
+
+    [Serializable]
+    public class CostDto {
+        public string res;
+        public int amount;
+    }
+
+    [Serializable]
+    public class BuildingDto {
+        public string id;
+        public string name;
+        public int size;
+        public CostDto[] cost;
+        public int maxLevel;
+        public string effect;
+        public string produces;
+        public float value;
+        public float interval;
+        public float range;
+        public int charm;
+        public string desc;
+    }
+
+    [Serializable]
+    public class LineDto {
+        public string speaker;
+        public string text;
+    }
+
+    [Serializable]
+    public class DialogueDto {
+        public string id;
+        public LineDto[] lines;
+    }
+
+    [Serializable]
+    public class PageDto {
+        public string title;
+        public string grandma;
+        public string objective;
+        public string type;
+        public string target;
+        public int count;
+        public float seconds;
+    }
+
+    [Serializable]
+    public class StoryDto {
+        public CostDto[] seedGift;
+        public DialogueDto[] dialogues;
+        public PageDto[] pages;
+        public string[] momoTips;
+    }
+
+    [Serializable]
+    public class LookDto {
+        public string[] skins;
+        public string[] hairColors;
+        public string[] topColors;
+        public string[] hairStyles;
+        public string[] eyes;
+        public string[] tops;
+        public string[] bottoms;
+        public string[] hats;
+        public string[] accessories;
+    }
+
+    [Serializable]
+    public class DayNightDto {
+        public float dawnStart;
+        public float dayStart;
+        public float duskStart;
+        public float nightStart;
+    }
+
+    [Serializable]
+    public class ElementDto {
+        public string id;
+        public string name;
+        public string label;
+        public string spell;
+        public string shape;
+        public string[] colors;
+        public int cost;
+        public int damage;
+        public float speed;
+        public float radius;
+        public float range;
+        public float slow;
+        public float knockback;
+        public string unlockType;
+        public int unlockValue;
+        public string desc;
+        public string learnLine;
+    }
+
+    [Serializable]
+    public class ComboDto {
+        public string a;
+        public string b;
+        public string id;
+        public string name;
+        public string shape;
+        public int damage;
+        public float radius;
+        public float seconds;
+        public int count;
+        public string[] colors;
+    }
+
+    [Serializable]
+    public class MagicDto {
+        public int manaBase;
+        public int manaPerElement;
+        public float manaRegen;
+        public float markSeconds;
+        public float castCooldown;
+        public float aiCastChance;
+        public ElementDto[] elements;
+        public ComboDto[] combos;
+    }
+}

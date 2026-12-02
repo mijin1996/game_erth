@@ -1,0 +1,1011 @@
+{
+    "version": 2,
+    "world": {
+        "tile": 16,
+        "width": 48,
+        "height": 32,
+        "gateX": 37,
+        "bossX": 40,
+        "gateVillageLevel": 5,
+        "village": {
+            "x0": 3,
+            "y0": 8,
+            "x1": 17,
+            "y1": 23
+        },
+        "fire": {
+            "x": 10.0,
+            "y": 12.0
+        },
+        "ruin": {
+            "x": 24.5,
+            "y": 8.600000381469727
+        },
+        "cave": {
+            "x": 31.5,
+            "y": 27.0
+        },
+        "rifts": [
+            {
+                "x": 27.0,
+                "y": 5.0
+            },
+            {
+                "x": 33.0,
+                "y": 13.0
+            },
+            {
+                "x": 27.0,
+                "y": 23.0
+            },
+            {
+                "x": 28.5,
+                "y": 16.0
+            }
+        ]
+    },
+    "player": {
+        "maxHp": 6,
+        "walkSpeed": 74.0,
+        "runSpeed": 96.0,
+        "runAfterSeconds": 1.2000000476837158,
+        "rollSpeed": 185.0,
+        "rollSeconds": 0.25999999046325684,
+        "rollCooldown": 0.6499999761581421,
+        "jumpVelocity": 150.0,
+        "gravity": 520.0,
+        "invulnAfterHit": 0.8999999761581421,
+        "baseDamage": 1
+    },
+    "rules": {
+        "bleedSeconds": 10.0,
+        "reviveSeconds": 1.5,
+        "respawnGoldLoss": 0.10000000149011612,
+        "wipeGoldKeep": 0.5,
+        "grazeRadius": 14.0,
+        "hitRadius": 5.0,
+        "grazeGold": 1,
+        "nightGrazeMultiplier": 2,
+        "spawnInterval": 3.200000047683716,
+        "spawnCapDay": 8,
+        "spawnCapNight": 11,
+        "spawnCapAfterClose": 3,
+        "nightShootMultiplier": 0.800000011920929,
+        "nightDarkness": 0.550000011920929,
+        "grayStart": 0.699999988079071,
+        "grayAfterBloom": 0.5,
+        "grayPerPage": 0.125,
+        "redSlimeChanceBase": 0.11999999731779099,
+        "redSlimeChancePerVillageLevel": 0.05999999865889549,
+        "redSlimeChanceMax": 0.44999998807907104
+    },
+    "weapons": [
+        {
+            "id": "sword",
+            "name": "검",
+            "label": "SWORD",
+            "cooldown": 0.2800000011920929,
+            "damageBonus": 0,
+            "range": 14.0,
+            "projectileSpeed": 0.0,
+            "unlockBuilding": ""
+        },
+        {
+            "id": "hammer",
+            "name": "망치",
+            "label": "HAMMER",
+            "cooldown": 0.699999988079071,
+            "damageBonus": 2,
+            "range": 26.0,
+            "projectileSpeed": 0.0,
+            "unlockBuilding": "smith"
+        },
+        {
+            "id": "bow",
+            "name": "활",
+            "label": "BOW",
+            "cooldown": 0.3400000035762787,
+            "damageBonus": 0,
+            "range": 0.0,
+            "projectileSpeed": 230.0,
+            "unlockBuilding": "tower"
+        }
+    ],
+    "enemies": [
+        {
+            "id": "slime",
+            "name": "잿방울",
+            "hp": 3,
+            "speed": 30.0,
+            "aggroRange": 88.0,
+            "loseRange": 160.0,
+            "shootRange": 125.0,
+            "shootInterval": 2.0,
+            "chargeSeconds": 0.5,
+            "pattern": "spread3",
+            "bulletSpeed": 64.0,
+            "contactDamage": 1,
+            "gold": 2
+        },
+        {
+            "id": "red",
+            "name": "불잿방울",
+            "hp": 5,
+            "speed": 22.0,
+            "aggroRange": 88.0,
+            "loseRange": 160.0,
+            "shootRange": 125.0,
+            "shootInterval": 2.5999999046325684,
+            "chargeSeconds": 0.5,
+            "pattern": "ring8",
+            "bulletSpeed": 52.0,
+            "contactDamage": 1,
+            "gold": 4
+        },
+        {
+            "id": "boss",
+            "name": "숲의 수호자",
+            "hp": 60,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 1.7000000476837158,
+            "chargeSeconds": 0.6000000238418579,
+            "pattern": "bossCycle",
+            "bulletSpeed": 55.0,
+            "contactDamage": 2,
+            "gold": 0
+        }
+    ],
+    "buildings": [
+        {
+            "id": "house",
+            "name": "집",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 6
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "maxHp",
+            "produces": "",
+            "value": 2.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "체력 +2/Lv"
+        },
+        {
+            "id": "shop",
+            "name": "상점",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 8
+                },
+                {
+                    "res": "stone",
+                    "amount": 4
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "produce",
+            "produces": "gold",
+            "value": 1.0,
+            "interval": 4.5,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "골드 자동 수익"
+        },
+        {
+            "id": "smith",
+            "name": "대장간",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 4
+                },
+                {
+                    "res": "stone",
+                    "amount": 8
+                },
+                {
+                    "res": "gold",
+                    "amount": 10
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "damage",
+            "produces": "",
+            "value": 1.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "공격력 +1/Lv, 망치"
+        },
+        {
+            "id": "tower",
+            "name": "궁수탑",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 10
+                },
+                {
+                    "res": "stone",
+                    "amount": 6
+                },
+                {
+                    "res": "gold",
+                    "amount": 8
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "turret",
+            "produces": "",
+            "value": 1.0,
+            "interval": 1.399999976158142,
+            "range": 110.0,
+            "charm": 0,
+            "desc": "활 해금, 자동 사격"
+        },
+        {
+            "id": "spring",
+            "name": "치유의 샘",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "stone",
+                    "amount": 6
+                },
+                {
+                    "res": "gold",
+                    "amount": 12
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "heal",
+            "produces": "",
+            "value": 1.0,
+            "interval": 2.4000000953674316,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "마을 안 회복"
+        },
+        {
+            "id": "library",
+            "name": "마법 서재",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 6
+                },
+                {
+                    "res": "stone",
+                    "amount": 6
+                },
+                {
+                    "res": "gold",
+                    "amount": 15
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "magic",
+            "produces": "",
+            "value": 1.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "마법 피해 +1·최대 마나 +2 /Lv"
+        },
+        {
+            "id": "mill",
+            "name": "제재소",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 5
+                },
+                {
+                    "res": "stone",
+                    "amount": 5
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "produce",
+            "produces": "wood",
+            "value": 1.0,
+            "interval": 7.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "나무 자동 생산"
+        },
+        {
+            "id": "quarry",
+            "name": "채석장",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 8
+                },
+                {
+                    "res": "gold",
+                    "amount": 6
+                }
+            ],
+            "maxLevel": 3,
+            "effect": "produce",
+            "produces": "stone",
+            "value": 1.0,
+            "interval": 7.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "돌 자동 생산"
+        },
+        {
+            "id": "fountain",
+            "name": "분수",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "stone",
+                    "amount": 10
+                },
+                {
+                    "res": "gold",
+                    "amount": 10
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 3,
+            "desc": "매력 +3"
+        },
+        {
+            "id": "flower",
+            "name": "꽃밭",
+            "size": 1,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 1
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 1,
+            "desc": "매력 +1"
+        },
+        {
+            "id": "lamp",
+            "name": "가로등",
+            "size": 1,
+            "cost": [
+                {
+                    "res": "stone",
+                    "amount": 2
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 1,
+            "desc": "매력 +1, 불빛"
+        },
+        {
+            "id": "flag",
+            "name": "깃발",
+            "size": 1,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 2
+                },
+                {
+                    "res": "gold",
+                    "amount": 2
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 1,
+            "desc": "매력 +1"
+        },
+        {
+            "id": "fence",
+            "name": "울타리",
+            "size": 1,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 1
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "꾸미기"
+        }
+    ],
+    "story": {
+        "seedGift": [
+            {
+                "res": "wood",
+                "amount": 3
+            }
+        ],
+        "dialogues": [
+            {
+                "id": "intro",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "오래전, 초록 대지 에델에는 숲과 바다와 시장과 축제가 있었다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "어느 밤, 하늘이 찢어지며 다른 세계 「재의 왕국」의 괴물들이 쏟아져 나왔다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "에델의 사람들은 모두 사라졌다. 바다 끝 작은 섬의 오두막, 할머니와 아이만 남았다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "그리고 세월이 흘렀다. 오늘 밤도 화로의 불빛만 따뜻하다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "옛날 옛적에, 세상은 아주 시끄러웠단다. 새가 울고, 바다가 반짝이고, 시장엔 웃음소리가 가득했지."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "할머니, 그 괴물들은 왜 우리 세계에 온 거예요?"
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "재의 왕국의 왕이 자기 세계의 불을 혼자 다 태워 버렸거든. 그래서 남의 세계 불까지 빼앗으러 온 거란다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "할머니는 마지막 불꽃으로 이 섬에 결계를 쳤어. 그래서 괴물들은 마을 안으로 못 들어온단다."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "(화로 속에서) 그 마지막 불꽃이 바로 나, 모모야! 에헴."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "언젠가 네가 저 균열들을 닫고 옛 세상을 다시 피워 내렴. 혼자서가 아니라, 서로 아끼는 누군가와 함께."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "{me}, 내일 아침에 할머니한테 오렴. 줄 게 있단다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "아침. 모닥불 옆 할머니에게 다가가 공격 키(또는 공격 버튼)로 말을 걸어 보자."
+                    }
+                ]
+            },
+            {
+                "id": "seed",
+                "lines": [
+                    {
+                        "speaker": "할머니",
+                        "text": "잘 잤니? 이걸 받으렴. 괴물들이 오기 전, 에델의 언덕에서 받아 둔 꽃씨란다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "봄이면 언덕 가득 노란 꽃이 피었지. 결계 안 마을 땅에 꽃밭을 심어 보렴."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "건설은 B 키나 건설 버튼! 꽃밭은 나무 1개면 돼. 내가 나무 3개 줄게!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "나무 3개를 받았다. 마을 땅(황토색)에서 건설 → 꽃밭을 골라 심어 보자."
+                    }
+                ]
+            },
+            {
+                "id": "bloom",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "꽃이 피어나자, 잿빛 섬 위로 처음 색이 번진다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "봐라. 생명은 아무리 짓밟혀도 다시 피어난단다."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "할머니, 이야기 속 숲도 아직 있을까요? 결계 바깥 동쪽에?"
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "괴물들이 균열을 열어 숲을 차지했지. 하지만 숲은 기다리고 있을 거야. 조심해서 가 보렴."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 결계 밖 동쪽, 할머니 이야기 속 숲을 찾아서."
+                    }
+                ]
+            },
+            {
+                "id": "meet",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "무너진 성벽 사이에, 누군가 검을 쥔 채 앉아 있다."
+                    },
+                    {
+                        "speaker": "???",
+                        "text": "…괴물이 아니네. 사람이야? 살아 있는 사람은 처음 봐."
+                    },
+                    {
+                        "speaker": "하루",
+                        "text": "난 하루. 괴물들이 쳐들어온 밤, 이 성 지하에 숨어서 살아남았어. 그 뒤로 쭉 혼자였지."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "할머니가 그러셨어. 균열을 닫으면 옛 세상을 되살릴 수 있대!"
+                    },
+                    {
+                        "speaker": "하루",
+                        "text": "…그런 세상, 진짜 있었던 거야? 난 잿빛 하늘밖에 본 적 없어."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "같이 가 보자! 혼자서는 못 해도, 둘이면 할 수 있을 거야."
+                    },
+                    {
+                        "speaker": "하루",
+                        "text": "…좋아. 어차피 혼자는 지겨웠으니까."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "하루가 동료가 되었다! 할머니의 이야기책 1권 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
+                    }
+                ]
+            },
+            {
+                "id": "meetCoop",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "무너진 성벽 앞에서, 함께 결계를 나선 하루가 멈춰 선다."
+                    },
+                    {
+                        "speaker": "하루",
+                        "text": "여기가 괴물들이 쳐들어온 밤 내가 숨어 있던 곳이야. 이제 혼자가 아니네."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "숲의 균열을 닫고, 할머니 이야기 속 숲을 되살리자!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "할머니의 이야기책 1권 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
+                    }
+                ]
+            },
+            {
+                "id": "boriFind",
+                "lines": [
+                    {
+                        "speaker": "보리",
+                        "text": "누, 누구야? 괴물이 아니구나… 난 보리. 괴물들을 피해 이 동굴에 숨어 빵 굽는 불도 꺼트렸단다."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "할머니가 보리 아저씨네 빵 냄새 이야기를 해 주셨어요!"
+                    },
+                    {
+                        "speaker": "보리",
+                        "text": "그 할머니가 살아 계셨구나…! 결계 안 마을에 집이 있다면, 다시 오븐을 켜고 싶구나."
+                    }
+                ]
+            },
+            {
+                "id": "boriHome",
+                "lines": [
+                    {
+                        "speaker": "보리",
+                        "text": "갓 구운 빵이야. 먹고 힘내렴! (체력 회복)"
+                    }
+                ]
+            },
+            {
+                "id": "end",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "수호자를 감싸던 재가 걷히고, 숲을 찢고 있던 균열이 천천히 닫힌다."
+                    },
+                    {
+                        "speaker": "수호자",
+                        "text": "…고맙다, 작은 불꽃들아. 재의 왕국의 힘에 정신을 잃고 있었구나. 이제 이 숲은 내가 다시 지키마."
+                    },
+                    {
+                        "speaker": "하루",
+                        "text": "…이게 이야기 속 숲이구나. 진짜였어."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "(모닥불 너머로) 잘했구나, 얘들아. 서로 아끼니 이렇게 해내는구나."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "봄이 돌아왔어! 그런데… 바다 쪽에서도 균열 냄새가 나."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "할머니의 이야기책 1권 「숲의 이야기」 완성. 숲의 균열이 닫히고 봄이 돌아왔다. 남은 균열은 세 개."
+                    }
+                ]
+            },
+            {
+                "id": "guest",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "친구의 섬, 할머니의 결계 안에 도착했다. 함께 균열을 닫고 옛 세상을 되살려 보자."
+                    }
+                ]
+            }
+        ],
+        "pages": [
+            {
+                "title": "언덕 가득 꽃이 피었단다",
+                "grandma": "봄이면 언덕 가득 노란 꽃이 바다처럼 피었단다.",
+                "objective": "마을에 꽃밭 3개 심기",
+                "type": "buildCount",
+                "target": "flower",
+                "count": 3,
+                "seconds": 0.0
+            },
+            {
+                "title": "곰 아저씨네 빵 냄새",
+                "grandma": "곰 보리 아저씨네 빵 냄새가 골목을 가득 채웠지. 괴물들을 피해 어딘가 숨어 있을지도 몰라.",
+                "objective": "숲 남쪽 동굴의 보리를 찾고, 마을에 집을 지어 초대하기",
+                "type": "rescueNpc",
+                "target": "bori",
+                "count": 1,
+                "seconds": 0.0
+            },
+            {
+                "title": "밤하늘 반딧불이",
+                "grandma": "여름밤이면 숲에 반딧불이가 춤을 췄단다.",
+                "objective": "밤에 숲에서 반딧불이 보기 (상단 시계 버튼으로 빨리 보기 가능)",
+                "type": "nightInZone",
+                "target": "forest",
+                "count": 0,
+                "seconds": 4.0
+            },
+            {
+                "title": "숲의 균열과 수호자",
+                "grandma": "숲에는 모두를 지켜 주던 커다란 수호자가 있었지. 지금은 괴물들 손에 재에 물들어 있을 거야.",
+                "objective": "마을 Lv 5로 바위문을 열고, 균열을 지키는 수호자를 정화해 숲의 균열 닫기",
+                "type": "purifyBoss",
+                "target": "guardian",
+                "count": 1,
+                "seconds": 0.0
+            }
+        ],
+        "momoTips": [
+            "보라색 균열에서 괴물이 나와. 결계가 있는 마을 안은 안전해!",
+            "밤엔 괴물이 세지만 그레이즈 골드가 2배야!",
+            "쓰러져도 10초 버티면 마을에서 일어나!",
+            "건물 앞에서 공격 키를 누르면 강화돼!",
+            "대장간을 지으면 망치, 궁수탑을 지으면 활을 쓸 수 있어. 무기 교체는 Q!",
+            "탄을 아슬아슬하게 피하면 골드를 줘. 그게 그레이즈야!",
+            "점프하면 탄을 넘을 수 있어. 구르는 동안은 무적!"
+        ]
+    },
+    "look": {
+        "skins": [
+            "#f6d3b3",
+            "#e9b48a",
+            "#c98a5e",
+            "#8a5a3a"
+        ],
+        "hairColors": [
+            "#3a2a1a",
+            "#d9772b",
+            "#f0d060",
+            "#e86aa0",
+            "#5aa9e6",
+            "#f2f2f2"
+        ],
+        "topColors": [
+            "#1f6fd1",
+            "#9b3fb5",
+            "#e8432f",
+            "#3c9a4c",
+            "#ffd23f",
+            "#2b2d52"
+        ],
+        "hairStyles": [
+            "짧은",
+            "긴 머리",
+            "포니테일",
+            "삐죽"
+        ],
+        "eyes": [
+            "동글",
+            "웃음",
+            "졸림"
+        ],
+        "tops": [
+            "티셔츠",
+            "후드",
+            "멜빵"
+        ],
+        "bottoms": [
+            "바지",
+            "반바지",
+            "치마"
+        ],
+        "hats": [
+            "없음",
+            "비니",
+            "밀짚",
+            "새싹",
+            "왕관"
+        ],
+        "accessories": [
+            "없음",
+            "목도리",
+            "안경",
+            "볼터치"
+        ]
+    },
+    "daynight": {
+        "dawnStart": 5.0,
+        "dayStart": 7.0,
+        "duskStart": 17.0,
+        "nightStart": 20.0
+    },
+    "magic": {
+        "manaBase": 4,
+        "manaPerElement": 2,
+        "manaRegen": 0.800000011920929,
+        "markSeconds": 3.5,
+        "castCooldown": 0.3499999940395355,
+        "aiCastChance": 0.8999999761581421,
+        "elements": [
+            {
+                "id": "fire",
+                "name": "불꽃",
+                "label": "FIRE",
+                "spell": "화염구",
+                "shape": "bolt",
+                "colors": [
+                    "#fff7d6",
+                    "#ffd23f",
+                    "#ff8a2a",
+                    "#e8432f",
+                    "#7a2230"
+                ],
+                "cost": 2,
+                "damage": 2,
+                "speed": 170.0,
+                "radius": 16.0,
+                "range": 0.0,
+                "slow": 0.0,
+                "knockback": 6.0,
+                "unlockType": "stage",
+                "unlockValue": 4,
+                "desc": "부딪히면 터지는 불덩이 (범위 피해)",
+                "learnLine": "하루를 만났구나! 내 불씨를 나눠 줄게. 마법(V · 오른클릭 · 마법 버튼)으로 화염구를 쏴 봐! 두 가지 속성이 한 괴물에 닿으면… 엄청난 일이 생겨."
+            },
+            {
+                "id": "wind",
+                "name": "바람",
+                "label": "WIND",
+                "spell": "바람 칼날",
+                "shape": "wave",
+                "colors": [
+                    "#ffffff",
+                    "#dfffe8",
+                    "#9be8b4",
+                    "#4fb37a"
+                ],
+                "cost": 1,
+                "damage": 1,
+                "speed": 230.0,
+                "radius": 13.0,
+                "range": 0.0,
+                "slow": 0.0,
+                "knockback": 16.0,
+                "unlockType": "page",
+                "unlockValue": 0,
+                "desc": "넓게 베고 지나가며 밀쳐 내는 칼날 (관통)",
+                "learnLine": "꽃밭에 바람이 돌아왔어! 바람 칼날을 배웠어. 속성 바꾸기(E · 속성 버튼)로 골라 써!"
+            },
+            {
+                "id": "frost",
+                "name": "서리",
+                "label": "FROST",
+                "spell": "서리 창",
+                "shape": "shard",
+                "colors": [
+                    "#ffffff",
+                    "#d8f4ff",
+                    "#7ccfff",
+                    "#2c6fb8"
+                ],
+                "cost": 2,
+                "damage": 2,
+                "speed": 260.0,
+                "radius": 7.0,
+                "range": 0.0,
+                "slow": 0.6000000238418579,
+                "knockback": 2.0,
+                "unlockType": "page",
+                "unlockValue": 1,
+                "desc": "꿰뚫는 얼음 창, 맞은 괴물이 느려져요",
+                "learnLine": "보리 아저씨네 오븐 옆 얼음 창고에서 서리 결정을 찾았어! 서리 창을 배웠어."
+            },
+            {
+                "id": "thunder",
+                "name": "번개",
+                "label": "BOLT",
+                "spell": "낙뢰",
+                "shape": "strike",
+                "colors": [
+                    "#ffffff",
+                    "#fffbc2",
+                    "#ffe14d",
+                    "#b48cff"
+                ],
+                "cost": 3,
+                "damage": 3,
+                "speed": 0.0,
+                "radius": 14.0,
+                "range": 120.0,
+                "slow": 0.0,
+                "knockback": 0.0,
+                "unlockType": "page",
+                "unlockValue": 2,
+                "desc": "가장 가까운 괴물에게 바로 떨어지는 벼락",
+                "learnLine": "반딧불이가 번개의 힘을 빌려줬어! 낙뢰는 가까운 괴물에게 바로 떨어져."
+            }
+        ],
+        "combos": [
+            {
+                "a": "fire",
+                "b": "wind",
+                "id": "firestorm",
+                "name": "화염 회오리",
+                "shape": "tornado",
+                "damage": 1,
+                "radius": 30.0,
+                "seconds": 2.4000000953674316,
+                "count": 0,
+                "colors": [
+                    "#fff7d6",
+                    "#ffd23f",
+                    "#ff8a2a",
+                    "#e8432f"
+                ]
+            },
+            {
+                "a": "fire",
+                "b": "frost",
+                "id": "steam",
+                "name": "증기 폭발",
+                "shape": "burst",
+                "damage": 6,
+                "radius": 34.0,
+                "seconds": 0.0,
+                "count": 0,
+                "colors": [
+                    "#ffffff",
+                    "#f0f4ff",
+                    "#bcd6ff",
+                    "#8aa6d0"
+                ]
+            },
+            {
+                "a": "fire",
+                "b": "thunder",
+                "id": "overload",
+                "name": "과부하",
+                "shape": "overload",
+                "damage": 5,
+                "radius": 40.0,
+                "seconds": 0.0,
+                "count": 0,
+                "colors": [
+                    "#ffffff",
+                    "#ffe14d",
+                    "#ff8a2a",
+                    "#b48cff"
+                ]
+            },
+            {
+                "a": "wind",
+                "b": "frost",
+                "id": "blizzard",
+                "name": "눈보라",
+                "shape": "blizzard",
+                "damage": 1,
+                "radius": 42.0,
+                "seconds": 3.0,
+                "count": 0,
+                "colors": [
+                    "#ffffff",
+                    "#d8f4ff",
+                    "#9be8b4",
+                    "#7ccfff"
+                ]
+            },
+            {
+                "a": "wind",
+                "b": "thunder",
+                "id": "storm",
+                "name": "뇌우 폭풍",
+                "shape": "storm",
+                "damage": 4,
+                "radius": 48.0,
+                "seconds": 0.0,
+                "count": 0,
+                "colors": [
+                    "#ffffff",
+                    "#fffbc2",
+                    "#9be8b4",
+                    "#4fb37a"
+                ]
+            },
+            {
+                "a": "frost",
+                "b": "thunder",
+                "id": "chain",
+                "name": "감전 연쇄",
+                "shape": "chain",
+                "damage": 4,
+                "radius": 70.0,
+                "seconds": 0.0,
+                "count": 5,
+                "colors": [
+                    "#ffffff",
+                    "#d8f4ff",
+                    "#ffe14d",
+                    "#7ccfff"
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,236 @@
+using System;
+using Erth.Art;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Erth.UI {
+    /// <summary>코드로 uGUI를 만드는 작은 도구 모음. 모든 화면(HUD·대화·메뉴)이 같이 쓴다.</summary>
+    public static class UiKit {
+        private static UiTheme theme;
+
+        /// <summary>UI 테마 (GameBootstrap 이 넣어 줌). 없으면 기본값으로 만든다.</summary>
+        public static UiTheme Theme {
+            get {
+                if (theme == null) {
+                    theme = ScriptableObject.CreateInstance<UiTheme>();
+                    theme.hideFlags = HideFlags.DontSave;
+                }
+                return theme;
+            }
+            set => theme = value;
+        }
+
+        // 색은 테마에서 (예전 코드가 그대로 쓰도록 이름 유지)
+        public static Color Ink => Theme.ink;
+        public static Color Paper => Theme.paper;
+        public static Color Gold => Theme.gold;
+        public static Color Panel => Theme.panel;
+        public static Color Accent => Theme.accent;
+        public static Color Good => Theme.good;
+        public static Color Bad => Theme.bad;
+
+        private static Font font;
+
+        /// <summary>UI 기준 해상도 — 작을수록 UI가 크게 보인다 (GameBootstrap 의 기기 설정이 정함).</summary>
+        public static Vector2 ReferenceResolution { get; set; } = new Vector2(640f, 360f);
+
+        /// <summary>0 = 가로에 맞춤(태블릿 4:3), 1 = 세로에 맞춤(긴 휴대폰), 0.5 = 반반(PC 16:9).</summary>
+        public static float MatchWidthOrHeight { get; set; } = 0.5f;
+
+        public static void SetFont(Font f) {
+            font = f;
+        }
+
+        public static void EnsureEventSystem() {
+            if (EventSystem.current != null) {
+                return;
+            }
+            var go = new GameObject("EventSystem");
+            go.AddComponent<EventSystem>();
+            go.AddComponent<InputSystemUIInputModule>();
+        }
+
+        public static Canvas MakeCanvas(Transform parent, string name, int order) {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var c = go.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = order;
+            c.pixelPerfect = true;
+            var s = go.AddComponent<CanvasScaler>();
+            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            s.referenceResolution = ReferenceResolution;
+            s.matchWidthOrHeight = MatchWidthOrHeight;
+            go.AddComponent<GraphicRaycaster>();
+            return c;
+        }
+
+        /// <summary>anchor(0~1)를 기준으로 붙인 사각형. pos는 anchor에서의 오프셋(px).</summary>
+        public static RectTransform Area(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size) {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform;
+            r.anchorMin = anchor;
+            r.anchorMax = anchor;
+            r.pivot = anchor;
+            r.anchoredPosition = pos;
+            r.sizeDelta = size;
+            return r;
+        }
+
+        public static RectTransform Stretch(Transform parent, string name) {
+            var r = Area(parent, name, Vector2.zero, Vector2.zero, Vector2.zero);
+            r.anchorMax = Vector2.one;
+            r.pivot = new Vector2(0.5f, 0.5f);
+            return r;
+        }
+
+        /// <summary>둥근 도트 상자 (테마 모양에 color 를 입힘).</summary>
+        public static Image Box(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color) {
+            var r = Area(parent, name, anchor, pos, size);
+            var img = r.gameObject.AddComponent<Image>();
+            img.color = color;
+            Shape(img, Theme.Panel);
+            return img;
+        }
+
+        /// <summary>9-slice 도트 모양 입히기 (도트 한 칸 크기 = 테마 pixelScale).</summary>
+        public static void Shape(Image img, Sprite sprite) {
+            img.sprite = sprite;
+            img.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.25f, Theme.pixelScale);
+        }
+
+        /// <summary>동그란 도트 (터치 버튼 · 스틱).</summary>
+        public static Image Circle(Transform parent, string name, Vector2 anchor, Vector2 pos, float size, Color color) {
+            var img = Box(parent, name, anchor, pos, new Vector2(size, size), color);
+            img.sprite = Theme.Circle;
+            img.type = Image.Type.Simple;
+            return img;
+        }
+
+        public static Image Fill(Transform parent, string name, Color color) {
+            var img = Stretch(parent, name).gameObject.AddComponent<Image>();
+            img.color = color;
+            return img;
+        }
+
+        public static Text Label(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize, TextAnchor align, Color color, string text = "") {
+            var r = Area(parent, name, anchor, pos, size);
+            var t = r.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = fontSize;
+            t.alignment = align;
+            t.color = color;
+            t.text = text;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            var o = r.gameObject.AddComponent<Outline>();
+            o.effectColor = Ink;
+            o.effectDistance = new Vector2(1f, -1f);
+            return t;
+        }
+
+        /// <summary>코인색 둥근 버튼 (웹 미리보기와 같은 노란 버튼 + 진한 글자). 어두운 버튼은 Ghost().</summary>
+        public static Button MakeButton(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string text, Action onClick) {
+            var img = Box(parent, name, anchor, pos, size, Theme.button);
+            Shape(img, Theme.Button);
+            var b = img.gameObject.AddComponent<Button>();
+            // 색 바꿈은 곱하기라 흰색 = 원래 색, 회색 = 눌림
+            var colors = b.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.9f, 0.9f, 0.9f);
+            colors.selectedColor = new Color(0.9f, 0.9f, 0.9f);
+            colors.pressedColor = new Color(0.72f, 0.72f, 0.72f);
+            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
+            b.colors = colors;
+            if (Theme.buttonShadow) {
+                var sh = img.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.45f);
+                sh.effectDistance = new Vector2(0f, -2f);
+            }
+            var t = Label(img.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, size, 14, TextAnchor.MiddleCenter, Theme.buttonText, text);
+            SetOutline(t, false);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            b.onClick.AddListener(() => {
+                Game.I?.Sfx.Play("pick");
+                onClick?.Invoke();
+            });
+            return b;
+        }
+
+        /// <summary>되돌릴 수 없는 버튼: 한 번 누르면 "정말요?", 3초 안에 한 번 더 누르면 실행.</summary>
+        public static void ConfirmTwice(Button b, string label, Action action) {
+            float armedAt = -99f;
+            SetButtonText(b, label);
+            b.onClick.AddListener(() => {
+                if (Time.unscaledTime - armedAt < 3f) {
+                    armedAt = -99f;
+                    SetButtonText(b, label);
+                    action();
+                    return;
+                }
+                armedAt = Time.unscaledTime;
+                SetButtonText(b, "정말요? 한 번 더 누르기");
+            });
+        }
+
+        public static void SetButtonText(Button b, string text) {
+            b.GetComponentInChildren<Text>().text = text;
+        }
+
+        /// <summary>어두운 보조 버튼 (밝은 글자).</summary>
+        public static void Ghost(Button b) {
+            Highlight(b, false);
+        }
+
+        /// <summary>고른 것 = 코인색, 나머지 = 어두운 버튼 (건설 막대 등).</summary>
+        public static void Highlight(Button b, bool on) {
+            b.image.color = on ? Theme.button : Theme.ghostButton;
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) {
+                t.color = on ? Theme.buttonText : Theme.ghostText;
+                SetOutline(t, !on);
+            }
+        }
+
+        public static void SetOutline(Text t, bool on) {
+            var o = t.GetComponent<Outline>();
+            if (o != null) {
+                o.enabled = on;
+            }
+        }
+
+        /// <summary>왼쪽부터 채워지는 막대 (HP·부활 게이지).</summary>
+        public static Image Bar(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color) {
+            var back = Box(parent, name, anchor, pos, size, Ink);
+            Shape(back, Theme.Small);
+            var fill = Fill(back.transform, "Fill", color);
+            float inset = Mathf.Max(1f, Theme.pixelScale);
+            fill.rectTransform.offsetMin = new Vector2(inset, inset);
+            fill.rectTransform.offsetMax = new Vector2(-inset, -inset);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.sprite = WorldArt.Pixel();
+            return fill;
+        }
+
+        public static Image Picture(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Sprite sprite) {
+            var img = Box(parent, name, anchor, pos, size, Color.white);
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        public static void Select(Selectable s) {
+            if (s != null && EventSystem.current != null) {
+                EventSystem.current.SetSelectedGameObject(s.gameObject);
+            }
+        }
+    }
+}

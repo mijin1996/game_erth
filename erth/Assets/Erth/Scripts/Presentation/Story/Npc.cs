@@ -1,0 +1,76 @@
+using Erth.Art;
+using Erth.World;
+using UnityEngine;
+
+namespace Erth.Story {
+    /// <summary>말을 걸 수 있는 주민. 할 말이 있으면 머리 위 "!", 가까이 가면 TALK.</summary>
+    public sealed class Npc : MonoBehaviour {
+        public const float TalkRadius = 22f * Map.Px;
+
+        public string Id { get; private set; }
+        public bool Wants { get; set; }
+
+        private Sprite[] frames;
+        private SpriteRenderer body;
+        private SpriteRenderer marker;
+        private TextMesh prompt;
+        private float fps = 1.6f;
+
+        public static Npc Create(Transform parent, string id, Sprite[] frames, Vector2 pos, float markerHeight) {
+            var go = new GameObject("Npc_" + id);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var n = go.AddComponent<Npc>();
+            n.Id = id;
+            n.frames = frames;
+            var b = new GameObject("Body");
+            b.transform.SetParent(go.transform, false);
+            n.body = b.AddComponent<SpriteRenderer>();
+            n.body.sprite = frames[0];
+            var m = new GameObject("Marker");
+            m.transform.SetParent(go.transform, false);
+            m.transform.localPosition = new Vector3(0f, markerHeight, 0f);
+            n.marker = m.AddComponent<SpriteRenderer>();
+            n.marker.sprite = WorldArt.Marker();
+            n.marker.sortingOrder = 30000;
+            var t = new GameObject("Prompt");
+            t.transform.SetParent(go.transform, false);
+            t.transform.localPosition = new Vector3(0f, markerHeight + 0.2f, 0f);
+            n.prompt = t.AddComponent<TextMesh>();
+            n.prompt.font = Game.I.Font;
+            t.GetComponent<MeshRenderer>().sharedMaterial = Game.I.Font.material;
+            t.GetComponent<MeshRenderer>().sortingOrder = 31000;
+            n.prompt.text = "TALK";
+            n.prompt.fontSize = 48;
+            n.prompt.characterSize = 0.035f;
+            n.prompt.anchor = TextAnchor.MiddleCenter;
+            n.prompt.color = Pal.Hex("#ffd23f");
+            go.AddComponent<YSort>();
+            return n;
+        }
+
+        public void SetFrames(Sprite[] newFrames) {
+            frames = newFrames;
+        }
+
+        public void SetFps(float value) {
+            fps = value;
+        }
+
+        public bool IsNear(Vector2 p) {
+            return Vector2.Distance(p, transform.position) < TalkRadius;
+        }
+
+        private void Update() {
+            var g = Game.I;
+            body.sprite = frames[Mathf.FloorToInt(Time.time * fps) % frames.Length];
+            bool near = false;
+            if (g != null && g.Players[0] != null) {
+                near = IsNear(g.Players[0].Position) || (!g.Players[1].Hidden && !g.Players[1].IsAi && IsNear(g.Players[1].Position));
+            }
+            prompt.gameObject.SetActive(near);
+            marker.enabled = Wants && !near;
+            marker.transform.localPosition = new Vector3(0f, marker.transform.localPosition.y, 0f) + Vector3.up * (Mathf.FloorToInt(Time.time * 4f) % 2 * Map.Px);
+        }
+    }
+}

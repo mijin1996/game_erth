@@ -1,0 +1,56 @@
+namespace Erth.Domain.Model {
+    public enum BuildingEffect {
+        None,
+        MaxHp,
+        Produce,
+        Damage,
+        Turret,
+        Heal,
+        Magic,
+        Deco
+    }
+
+    public enum BulletPattern {
+        Spread3,
+        Ring8,
+        BossCycle
+    }
+
+    public enum PageType {
+        Unknown,
+        BuildCount,
+        RescueNpc,
+        NightInZone,
+        PurifyBoss
+    }
+
+    public enum SpellShape {
+        Bolt,
+        Wave,
+        Shard,
+        Strike
+    }
+
+    public enum ComboShape {
+        Tornado,
+        Burst,
+        Overload,
+        Blizzard,
+        Storm,
+        Chain
+    }
+
+    public enum UnlockType {
+        Stage,
+        Page
+    }
+
+    public enum StoryStage {
+        Intro = 0,
+        TalkToGrandma = 1,
+        PlantFlower = 2,
+        FindForest = 3,
+        Book = 4,
+        Done = 5
+    }
+}

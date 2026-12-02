@@ -1,0 +1,392 @@
+using System;
+using System.Collections.Generic;
+using Erth.Art;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Erth.UI {
+    public enum GuideAction {
+        None,
+        Move,
+        Attack,
+        Jump,
+        Roll,
+        Magic,
+        Element,
+        Weapon,
+        Build
+    }
+
+    /// <summary>조작법 카드 한 칸: 키 그림 + 짧은 이름 + 한 줄 설명.</summary>
+    [Serializable]
+    public sealed class GuideTile {
+        [Tooltip("짧은 이름 (예: 공격)")]
+        public string label;
+
+        [Tooltip("키보드 · 마우스 키 — 띄어쓰기로 키 하나씩, / 는 '또는' (예: W A S D / 방향키)")]
+        public string keys;
+
+        [Tooltip("휴대폰 · 태블릿에서 보일 버튼 이름 (예: 공격 버튼)")]
+        public string touch;
+
+        [Tooltip("한 줄 설명 (비워도 됨)")]
+        public string tip;
+
+        [Tooltip("해 보면 ✓ 로 넘어가는 동작")]
+        public GuideAction action;
+
+        [Tooltip("켜면 '직접 해 보기' 단계 (해 보면 ✓ 하고 다음으로), 끄면 마지막 '이것도 있어요' 화면에 모아 보여 줌")]
+        public bool inHintBar;
+
+        public GuideTile(string label, string keys, string touch, string tip, GuideAction action, bool inHintBar) {
+            this.label = label;
+            this.keys = keys;
+            this.touch = touch;
+            this.tip = tip;
+            this.action = action;
+            this.inHintBar = inHintBar;
+        }
+    }
+
+    /// <summary>
+    /// 처음 하는 사람에게 조작법을 대화 대신 반투명 화면 위 큰 키 그림으로 하나씩 보여 준다.
+    /// 게임은 멈추지 않아 바로 따라 해 볼 수 있고, 해 보면 ✓ 와 함께 다음 키로 넘어간다 (Tab 건너뛰기).
+    /// 마지막에 나머지 키(마법 · 속성 · 무기 · 건설)를 한 화면에 모아 보여 주고, 게임 중 H 로 그 화면을 다시 본다.
+    /// 씬의 게임 (Game)/조작법 안내 에 붙어 있어 단계 · 글자 크기 · 어둡기를 인스펙터에서 고친다.
+    /// </summary>
+    public sealed class ControlsGuide : MonoBehaviour {
+        [Header("처음 플레이")]
+        [Tooltip("처음 시작할 때(인트로 뒤) 조작 익히기 보이기")]
+        public bool showOnFirstPlay = true;
+
+        [Tooltip("에디터에서 확인용: 이미 본 적 있어도 새 이야기를 시작할 때마다 보이기")]
+        public bool showEveryTimeInEditor;
+
+        [Tooltip("언제든 '모든 조작' 화면을 다시 여는 키")]
+        public Key reopenKey = Key.H;
+
+        [Tooltip("단계 건너뛰기 키")]
+        public Key skipKey = Key.Tab;
+
+        [Header("화면")]
+        [Tooltip("뒤 게임 화면을 얼마나 어둡게 (0 = 그대로, 1 = 검게)")]
+        [Range(0f, 0.9f)]
+        public float dim = 0.5f;
+
+        [Range(16, 72)] public int keyFontSize = 40;
+        [Range(14, 56)] public int labelFontSize = 28;
+        [Range(10, 32)] public int tipFontSize = 16;
+
+        [Tooltip("해 본 뒤 ✓ 를 보여 주고 다음으로 넘어가기까지 (초)")]
+        [Range(0.2f, 2f)]
+        public float checkSeconds = 0.6f;
+
+        [Tooltip("휴대폰 · 태블릿: 화면을 누르면 다음으로 (이 시간이 지난 뒤부터, 초)")]
+        [Range(0.3f, 3f)]
+        public float touchAdvanceAfter = 1f;
+
+        [Header("단계 (위에서부터 차례로)")]
+        public List<GuideTile> tiles = DefaultTiles();
+
+        private const float KeyHeight = 1.25f; // 키 칸 높이 = 글자 크기 × 이 값
+        private const float SummaryRowGap = 10f;
+
+        private Canvas canvas;
+        private GameObject screen;
+        private readonly List<GuideTile> steps = new List<GuideTile>();
+        private readonly List<GuideTile> extras = new List<GuideTile>();
+        private int index;
+        private bool summary;
+        private bool firstTime;
+        private float shownAt;
+        private float doneAt = -1f;
+        private readonly List<Image> caps = new List<Image>();
+
+        public bool IsOpen => screen != null;
+
+        public static List<GuideTile> DefaultTiles() {
+            return new List<GuideTile> {
+                new GuideTile("이동", "W A S D / 방향키", "왼쪽 스틱", "계속 걸으면 달리기", GuideAction.Move, true),
+                new GuideTile("공격 · 말 걸기", "X / 왼클릭", "공격 버튼", "나무 · 바위도 캐요", GuideAction.Attack, true),
+                new GuideTile("점프", "Z", "점프 버튼", "탄을 뛰어넘어요", GuideAction.Jump, true),
+                new GuideTile("구르기", "C / Space", "구르기 버튼", "구르는 동안 무적", GuideAction.Roll, true),
+                new GuideTile("마법", "V / 오른클릭", "마법 버튼", "이야기를 진행하면 배워요", GuideAction.Magic, false),
+                new GuideTile("속성 바꾸기", "E", "속성 버튼", "다른 속성끼리 조합!", GuideAction.Element, false),
+                new GuideTile("무기 바꾸기", "Q", "무기 버튼", "검 · 망치 · 활", GuideAction.Weapon, false),
+                new GuideTile("건설", "B", "건설 버튼", "마을 땅 안에서", GuideAction.Build, false),
+            };
+        }
+
+        // ---------- 열고 닫기 ----------
+        /// <summary>처음 한 번만 (설정의 HelpSeen). 인트로 대화가 끝나면 이야기 쪽에서 부른다.</summary>
+        public void ShowFirstTime() {
+            var g = Game.I;
+            bool forced = Application.isEditor && showEveryTimeInEditor;
+            if (g == null || (g.Settings.HelpSeen && !forced) || !showOnFirstPlay) {
+                return;
+            }
+            firstTime = true;
+            steps.Clear();
+            extras.Clear();
+            foreach (var t in tiles) {
+                (t.inHintBar && t.action != GuideAction.None ? steps : extras).Add(t);
+            }
+            index = 0;
+            summary = steps.Count == 0;
+            Rebuild();
+        }
+
+        /// <summary>모든 조작을 한 화면에 (H).</summary>
+        public void ShowAll() {
+            steps.Clear();
+            extras.Clear();
+            extras.AddRange(tiles);
+            summary = true;
+            Rebuild();
+        }
+
+        private void Close() {
+            if (screen != null) {
+                Destroy(screen);
+                screen = null;
+            }
+            caps.Clear();
+            var g = Game.I;
+            if (firstTime && g != null) {
+                firstTime = false;
+                g.ApplySettings(g.Settings.With(helpSeen: true));
+                g.Hud.Toast($"조작법은 언제든 {reopenKey} 키로 다시 볼 수 있어요");
+            }
+        }
+
+        private void NextStep() {
+            doneAt = -1f;
+            index++;
+            if (index >= steps.Count) {
+                if (extras.Count == 0) {
+                    Close();
+                    return;
+                }
+                summary = true;
+            }
+            Rebuild();
+        }
+
+        // ---------- 매 프레임 ----------
+        private void Update() {
+            var g = Game.I;
+            var kb = Keyboard.current;
+            if (!IsOpen) {
+                if (kb != null && reopenKey != Key.None && kb[reopenKey].wasPressedThisFrame && g != null && g.Running && !g.Paused) {
+                    ShowAll();
+                }
+                return;
+            }
+            // 대화 · 메뉴가 열리면 잠시 숨김
+            bool blocked = g != null && g.Paused;
+            screen.SetActive(!blocked);
+            if (blocked) {
+                return;
+            }
+            float since = Time.unscaledTime - shownAt;
+            if (summary) {
+                if (since > 0.6f && AnyPressed()) {
+                    Close();
+                }
+                return;
+            }
+            if (doneAt >= 0f) {
+                if (Time.unscaledTime - doneAt >= checkSeconds) {
+                    NextStep();
+                }
+                return;
+            }
+            bool skip = kb != null && skipKey != Key.None && kb[skipKey].wasPressedThisFrame;
+            bool touchNext = IsTouch() && since > touchAdvanceAfter && Touched();
+            if (skip || touchNext || Did(steps[index].action)) {
+                MarkDone();
+            }
+        }
+
+        private void MarkDone() {
+            doneAt = Time.unscaledTime;
+            foreach (var c in caps) {
+                if (c != null) {
+                    c.color = UiKit.Theme.good;
+                    c.rectTransform.localScale = Vector3.one * 1.15f;
+                }
+            }
+            Game.I?.Sfx.Play("pick");
+        }
+
+        // ---------- 그리기 ----------
+        private void Rebuild() {
+            if (canvas == null) {
+                canvas = UiKit.MakeCanvas(transform, "GuideCanvas", 120);
+            }
+            if (screen != null) {
+                Destroy(screen);
+            }
+            caps.Clear();
+            var dimImage = UiKit.Fill(canvas.transform, "Guide", new Color(0f, 0f, 0f, dim));
+            dimImage.raycastTarget = false; // 뒤 게임을 그대로 조작할 수 있게
+            screen = dimImage.gameObject;
+            shownAt = Time.unscaledTime;
+            if (summary) {
+                BuildSummary(screen.transform);
+            } else {
+                BuildStep(screen.transform, steps[index]);
+            }
+        }
+
+        private void BuildStep(Transform root, GuideTile tile) {
+            bool touch = IsTouch();
+            var c = new Vector2(0.5f, 0.5f);
+            var th = UiKit.Theme;
+            UiKit.Label(root, "Counter", c, new Vector2(0f, 74f), new Vector2(400f, 20f), 14, TextAnchor.MiddleCenter, th.gold,
+                $"조작 익히기  {index + 1} / {steps.Count}");
+            UiKit.Label(root, "Label", c, new Vector2(0f, 40f), new Vector2(560f, labelFontSize + 8f), labelFontSize, TextAnchor.MiddleCenter, th.paper, tile.label);
+            Keycaps(root, KeysOf(tile, touch), new Vector2(0f, -4f), keyFontSize, touch, caps);
+            if (!string.IsNullOrEmpty(tile.tip)) {
+                UiKit.Label(root, "Tip", c, new Vector2(0f, -54f), new Vector2(560f, tipFontSize + 6f), tipFontSize, TextAnchor.MiddleCenter, th.muted, tile.tip);
+            }
+            string how = touch ? "해 보거나 화면을 누르면 다음" : $"직접 해 보면 다음으로 · {skipKey} 건너뛰기";
+            UiKit.Label(root, "How", c, new Vector2(0f, -84f), new Vector2(560f, 16f), 12, TextAnchor.MiddleCenter, th.muted, how);
+        }
+
+        // 남은 키를 모아 보여 준다. 4개 이하는 한 줄에 하나(크게), 많으면 두 칸으로 나누고 첫 번째 키만
+        private void BuildSummary(Transform root) {
+            bool touch = IsTouch();
+            var c = new Vector2(0.5f, 0.5f);
+            var th = UiKit.Theme;
+            int cols = extras.Count > 4 ? 2 : 1;
+            int rows = (extras.Count + cols - 1) / cols;
+            float scale = cols == 1 ? 0.7f : 0.5f;
+            int keySize = Mathf.RoundToInt(keyFontSize * scale);
+            int nameSize = Mathf.RoundToInt(labelFontSize * (cols == 1 ? 0.7f : 0.55f));
+            float rowH = keySize * KeyHeight + SummaryRowGap;
+            float titleY = rows * rowH / 2f + labelFontSize;
+            UiKit.Label(root, "Title", c, new Vector2(0f, titleY), new Vector2(560f, labelFontSize + 8f), labelFontSize, TextAnchor.MiddleCenter, th.gold,
+                steps.Count > 0 ? "이것도 있어요" : "모든 조작");
+            float top = titleY - labelFontSize / 2f - 8f - rowH / 2f;
+            for (int i = 0; i < extras.Count; i++) {
+                int col = i / rows, row = i % rows;
+                float colX = cols == 1 ? 0f : (col == 0 ? -150f : 150f);
+                float y = top - row * rowH;
+                string keys = KeysOf(extras[i], touch);
+                if (cols == 2) {
+                    keys = keys.Split('/')[0].Trim();
+                }
+                UiKit.Label(root, "Extra " + i, c, new Vector2(colX - (cols == 1 ? 130f : 75f), y), new Vector2(cols == 1 ? 220f : 130f, rowH), nameSize,
+                    TextAnchor.MiddleRight, th.paper, extras[i].label);
+                Keycaps(root, keys, new Vector2(colX + (cols == 1 ? 130f : 60f), y), keySize, touch, null);
+            }
+            UiKit.Label(root, "How", c, new Vector2(0f, top - rows * rowH), new Vector2(560f, 16f), 13, TextAnchor.MiddleCenter, th.muted,
+                touch ? "화면을 누르면 시작" : $"아무 키나 누르면 닫기 · {reopenKey} 다시 보기");
+        }
+
+        private static string KeysOf(GuideTile tile, bool touch) {
+            return touch && !string.IsNullOrEmpty(tile.touch) ? tile.touch : tile.keys ?? "";
+        }
+
+        // "W A S D / 방향키" → [W][A][S][D] / [방향키] — 가운데 정렬, 글자 크기에 맞춰 키 칸 크기
+        private static void Keycaps(Transform parent, string keys, Vector2 center, int fontSize, bool touch, List<Image> collect) {
+            var parts = keys.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            float h = fontSize * KeyHeight, gap = fontSize * 0.15f, orGap = fontSize * 0.8f;
+            var widths = new List<float>();
+            float total = 0f;
+            foreach (var p in parts) {
+                float w = p == "/" ? orGap : Mathf.Max(h, TextWidth(p, fontSize) + fontSize * 0.6f);
+                widths.Add(w);
+                total += w + gap;
+            }
+            total -= gap;
+            float x = center.x - total / 2f;
+            var anchor = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < parts.Length; i++) {
+                float w = widths[i];
+                var pos = new Vector2(x + w / 2f, center.y);
+                if (parts[i] == "/") {
+                    UiKit.Label(parent, "Or", anchor, pos, new Vector2(w, h), Mathf.RoundToInt(fontSize * 0.5f), TextAnchor.MiddleCenter, UiKit.Theme.muted, "/");
+                } else {
+                    var cap = UiKit.Box(parent, "Key " + i, anchor, pos, new Vector2(w, h), touch ? UiKit.Theme.accent : UiKit.Theme.paper);
+                    cap.raycastTarget = false;
+                    var t = UiKit.Label(cap.transform, "Text", anchor, Vector2.zero, new Vector2(w, h), fontSize, TextAnchor.MiddleCenter, touch ? UiKit.Theme.paper : UiKit.Theme.ink, parts[i]);
+                    UiKit.SetOutline(t, touch);
+                    collect?.Add(cap);
+                }
+                x += w + gap;
+            }
+        }
+
+        // 한글은 영문보다 넓게 센다 (키 칸 너비 짐작)
+        private static float TextWidth(string s, int fontSize) {
+            float w = 0f;
+            foreach (char ch in s) {
+                w += ch >= 0x1100 ? fontSize : fontSize * 0.6f;
+            }
+            return w;
+        }
+
+        // ---------- 입력 ----------
+        private static bool IsTouch() {
+            var g = Game.I;
+            return g != null && g.TouchControls != null && g.TouchControls.Enabled;
+        }
+
+        private static bool Touched() {
+            var touch = Touchscreen.current;
+            return touch != null && touch.primaryTouch.press.wasPressedThisFrame;
+        }
+
+        private static bool AnyPressed() {
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+            return (kb != null && kb.anyKey.wasPressedThisFrame)
+                || (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+                || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
+                || Touched();
+        }
+
+        private static bool Did(GuideAction a) {
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+            bool K(params Key[] keys) {
+                if (kb == null) {
+                    return false;
+                }
+                foreach (var k in keys) {
+                    if (kb[k].wasPressedThisFrame) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            switch (a) {
+                case GuideAction.Move:
+                    return K(Key.W, Key.A, Key.S, Key.D, Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow)
+                        || (pad != null && pad.leftStick.ReadValue().magnitude > 0.5f);
+                case GuideAction.Attack:
+                    return K(Key.X, Key.J) || (mouse != null && mouse.leftButton.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+                case GuideAction.Jump:
+                    return K(Key.Z, Key.L) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+                case GuideAction.Roll:
+                    return K(Key.C, Key.K, Key.Space) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+                case GuideAction.Magic:
+                    return K(Key.V, Key.U) || (mouse != null && mouse.rightButton.wasPressedThisFrame)
+                        || (pad != null && (pad.rightTrigger.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame));
+                case GuideAction.Element:
+                    return K(Key.E, Key.I) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
+                case GuideAction.Weapon:
+                    return K(Key.Q) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+                case GuideAction.Build:
+                    return K(Key.B) || (pad != null && pad.selectButton.wasPressedThisFrame);
+                default:
+                    return false;
+            }
+        }
+    }
+}

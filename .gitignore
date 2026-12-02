@@ -1,0 +1,27 @@
+erth/[Ll]ibrary/
+erth/[Tt]emp/
+erth/[Oo]bj/
+erth/[Bb]uild/
+erth/[Bb]uilds/
+erth/[Ll]ogs/
+erth/[Uu]ser[Ss]ettings/
+erth/[Mm]emoryCaptures/
+.vs/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties
+.claude/
+Claude outputs/

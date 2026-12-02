@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using Erth.Art;
+using Erth.Combat;
+using Erth.Domain.Model;
+using Erth.Domain.Service;
+using Erth.World;
+using UnityEngine;
+
+namespace Erth.Enemies {
+    /// <summary>잿방울·불잿방울·수호자. 상태: 배회 → 발견(!) → 추격 → 차지 → 발사.</summary>
+    public sealed class Enemy : MonoBehaviour, IDamageable {
+        public static readonly List<Enemy> All = new List<Enemy>();
+
+        private enum State {
+            Idle,
+            Alert,
+            Chase,
+            Charge,
+            Fight
+        }
+
+        public EnemySpec Def { get; private set; }
+        public int Hp { get; private set; }
+        public bool IsBoss => Def.IsBoss;
+        public Vector2 Position => transform.position;
+        public bool Charging => state == State.Charge;
+        public int Palette => IsBoss ? 2 : Def.Pattern == BulletPattern.Ring8 ? 1 : 0;
+
+        /// <summary>마법 속성 표식 (도메인 상태). 다른 속성이 닿으면 조합이 터진다.</summary>
+        public ElementMark Mark { get; } = new ElementMark();
+
+        private float slowUntil, slowAmount;
+        private SpriteRenderer markRenderer;
+
+        /// <summary>둔화: 이동·발사가 (1-amount)배로 느려진다.</summary>
+        public void Slow(float seconds, float amount) {
+            slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
+            slowAmount = Mathf.Max(amount, Time.time < slowUntil ? slowAmount : 0f);
+        }
+
+        private float SpeedFactor => Time.time < slowUntil ? 1f - Mathf.Clamp01(slowAmount) : 1f;
+
+        private State state = State.Idle;
+        private float stateTimer, shootTimer, hitTimer, bob;
+        private int phase;
+        private Vector2 wander;
+        private Vector2 home;
+        private SpriteRenderer sr;
+
+        public static Enemy Spawn(EnemySpec def, Vector2 pos) {
+            var go = new GameObject(def.Id);
+            go.transform.position = pos;
+            var e = go.AddComponent<Enemy>();
+            e.Def = def;
+            e.Hp = def.Hp;
+            e.home = pos;
+            e.shootTimer = 0.5f;
+            e.bob = Random.value * 6f;
+            var body = new GameObject("Body");
+            body.transform.SetParent(go.transform, false);
+            e.sr = body.AddComponent<SpriteRenderer>();
+            var markGo = new GameObject("Mark");
+            markGo.transform.SetParent(go.transform, false);
+            markGo.transform.localPosition = new Vector3(0f, def.IsBoss ? 2.4f : 0.95f, 0f);
+            e.markRenderer = markGo.AddComponent<SpriteRenderer>();
+            e.markRenderer.sortingOrder = 29000;
+            go.AddComponent<YSort>();
+            e.RefreshSprite();
+            return e;
+        }
+
+        private void OnEnable() {
+            All.Add(this);
+        }
+
+        private void OnDisable() {
+            All.Remove(this);
+        }
+
+        private void Update() {
+            var g = Game.I;
+            if (g == null || g.Paused || g.Over) {
+                return;
+            }
+            float dt = Time.deltaTime * SpeedFactor;
+            hitTimer -= Time.deltaTime;
+            bob += dt;
+            var target = g.NearestActive(Position);
+            float d = target == null ? 9999f : Vector2.Distance(target.Position, Position) / Map.Px;
+            if (IsBoss) {
+                UpdateBoss(g, target, d, dt);
+            } else {
+                UpdateRegular(g, target, d, dt);
+            }
+            RefreshSprite();
+        }
+
+        private void UpdateRegular(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null && state != State.Idle) {
+                state = State.Idle;
+                stateTimer = 0f;
+            }
+            switch (state) {
+                case State.Idle:
+                    if ((stateTimer -= dt) <= 0f) {
+                        stateTimer = Random.Range(1f, 2.5f);
+                        wander = Random.insideUnitCircle.normalized * (12f * Map.Px);
+                    }
+                    transform.position = Position + wander * dt;
+                    if (d < Def.AggroRange) {
+                        state = State.Alert;
+                        stateTimer = 0.45f;
+                        g.Fx.Play("alert", Position);
+                    }
+                    break;
+                case State.Alert:
+                    if ((stateTimer -= dt) <= 0f) {
+                        state = State.Chase;
+                        shootTimer = 0.4f;
+                    }
+                    break;
+                case State.Chase:
+                    if (d > 14f) {
+                        Vector2 dir = (target.Position - Position).normalized;
+                        transform.position = Position + dir * Def.Speed * Map.Px * dt;
+                    }
+                    if ((shootTimer -= dt) <= 0f && d < Def.ShootRange) {
+                        state = State.Charge;
+                        stateTimer = Def.ChargeSeconds;
+                        g.Fx.Play("charge", Position, 0f, null, Palette);
+                    }
+                    if (d > Def.LoseRange) {
+                        state = State.Idle;
+                    }
+                    break;
+                case State.Charge:
+                    if ((stateTimer -= dt) <= 0f) {
+                        g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                        BulletPatterns.Fire(this, target.Position, Time.time, 0, false);
+                        state = State.Chase;
+                        shootTimer = Def.ShootInterval * (g.DayNight.IsNight ? g.Data.Rules.NightShootMultiplier : 1f);
+                    }
+                    break;
+            }
+            KeepInForest(g);
+            if (target != null && d < 9f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
+        private void UpdateBoss(Game g, Player.PlayerController target, float d, float dt) {
+            bool someoneInArena = false;
+            foreach (var p in g.ActivePlayers()) {
+                if (p.Position.x > g.Data.World.BossX) {
+                    someoneInArena = true;
+                }
+            }
+            if (target == null || !someoneInArena) {
+                state = State.Idle;
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = 1.5f;
+                g.Fx.Play("boss", Position);
+            }
+            transform.position = home + new Vector2(Mathf.Sin(Time.time * 0.4f) * 20f, Mathf.Sin(Time.time * 0.7f) * 70f) * Map.Px;
+            if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    bool rage = Hp < Def.Hp / 2;
+                    phase++;
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    BulletPatterns.Fire(this, target.Position, Time.time, phase, rage);
+                    state = State.Fight;
+                    shootTimer = Def.ShootInterval * (rage ? 0.65f : 1f);
+                }
+            } else if ((shootTimer -= dt) <= 0f) {
+                state = State.Charge;
+                stateTimer = Def.ChargeSeconds;
+                g.Fx.Play("charge", Position, 0f, null, Palette);
+            }
+            if (d < 22f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
+        private void KeepInForest(Game g) {
+            Vector2 p = Position;
+            float maxX = g.Village.GateOpen ? g.Map.Width - 1f : g.Data.World.GateX - 8f * Map.Px;
+            p.x = Mathf.Clamp(p.x, 18f, maxX);
+            p.y = Mathf.Clamp(p.y, 1.5f, g.Map.Height - 1.5f);
+            transform.position = p;
+        }
+
+        public void TakeDamage(int amount, Vector2 from) {
+            TakeDamage(amount, from, 7f);
+        }
+
+        /// <summary>knockbackPx: 맞고 밀려나는 거리(픽셀). 수호자는 밀리지 않는다.</summary>
+        public void TakeDamage(int amount, Vector2 from, float knockbackPx) {
+            var g = Game.I;
+            if (Hp <= 0) {
+                return;
+            }
+            Hp -= amount;
+            hitTimer = 0.12f;
+            g.Cam.HitStop(0.035f);
+            Vector2 dir = (Position - from).normalized;
+            g.Fx.Play("hit", Position, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            g.Fx.FloatText(Position + Vector2.up * 0.4f, amount.ToString(), new Color(1f, 0.85f, 0.25f));
+            if (!IsBoss) {
+                transform.position = Position + dir * (knockbackPx * Map.Px);
+                if (state == State.Idle) {
+                    state = State.Alert;
+                    stateTimer = 0.3f;
+                }
+            }
+            if (Hp <= 0) {
+                Die(g);
+            }
+        }
+
+        private void Die(Game g) {
+            if (IsBoss) {
+                g.Fx.Play("bossdie", Position);
+                g.Director.OnGuardianPurified();
+            } else {
+                g.Kills++;
+                g.Fx.Play("kill", Position, 0f, null, Palette);
+                g.Cam.HitStop(0.06f);
+                for (int i = 0; i < Def.Gold; i++) {
+                    Pickup.Spawn(Position, "gold", 1);
+                }
+            }
+            Destroy(gameObject);
+        }
+
+        private void RefreshSprite() {
+            bool flash = hitTimer > 0f;
+            if (IsBoss) {
+                sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else {
+                int frame = Mathf.FloorToInt(bob * (state == State.Chase ? 10f : 5f)) % 2;
+                sr.sprite = WorldArt.Slime(Def.Id, frame, state != State.Idle);
+            }
+            bool chargeBlink = state == State.Charge && Mathf.FloorToInt(Time.time * 20f) % 2 == 0;
+            bool slowed = Time.time < slowUntil;
+            sr.color = flash ? new Color(1f, 1f, 1f, 0.55f) : chargeBlink ? new Color(1f, 0.85f, 1f)
+                : slowed ? new Color(0.72f, 0.88f, 1f) : Color.white;
+            RefreshMark();
+        }
+
+        private void RefreshMark() {
+            var g = Game.I;
+            var spec = Mark.IsActive(Time.time) ? g.Data.Magic.FindElement(Mark.Element) : null;
+            markRenderer.enabled = spec != null && !(Mark.ExpiresAt - Time.time < 1f && Mathf.FloorToInt(Time.time * 10f) % 2 == 0);
+            if (spec != null) {
+                markRenderer.sprite = SpellArt.MarkOrb(spec);
+                markRenderer.transform.localPosition = new Vector3(0f, (IsBoss ? 2.4f : 0.95f) + Mathf.Sin(Time.time * 5f) * Map.Px, 0f);
+            }
+        }
+
+        public static void ClearAll(bool keepBoss) {
+            foreach (var e in All.ToArray()) {
+                if (!keepBoss || !e.IsBoss) {
+                    Destroy(e.gameObject);
+                }
+            }
+        }
+    }
+}

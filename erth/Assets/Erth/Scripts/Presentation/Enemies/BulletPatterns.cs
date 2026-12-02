@@ -1,0 +1,48 @@
+using Erth.Combat;
+using Erth.Domain.Model;
+using UnityEngine;
+
+namespace Erth.Enemies {
+    /// <summary>데이터의 pattern 이름에 맞는 탄막. spread3 · ring8 · bossCycle.</summary>
+    public static class BulletPatterns {
+        public static void Fire(Enemy e, Vector2 target, float time, int phase, bool rage) {
+            float speed = e.Def.BulletSpeed * Map.Px;
+            Vector2 origin = e.Position + Vector2.up * (2f * Map.Px);
+            float aim = Mathf.Atan2(target.y - origin.y, target.x - origin.x);
+            switch (e.Def.Pattern) {
+                case BulletPattern.Ring8:
+                    Ring(origin, 8, time, speed, e.Palette);
+                    break;
+                case BulletPattern.BossCycle:
+                    if (phase % 3 == 1) {
+                        Ring(origin, rage ? 20 : 16, time, speed, e.Palette);
+                    } else if (phase % 3 == 2) {
+                        Fan(origin, aim, 7, 0.17f, speed * 1.5f, e.Palette);
+                    } else {
+                        for (int w = 0; w < 3; w++) {
+                            Ring(origin, 8, w * 0.25f, speed * 0.9f + w * 14f * Map.Px, e.Palette);
+                        }
+                    }
+                    break;
+                default:
+                    Fan(origin, aim, 3, 0.28f, speed, e.Palette);
+                    break;
+            }
+        }
+
+        private static void Ring(Vector2 origin, int count, float offset, float speed, int palette) {
+            for (int i = 0; i < count; i++) {
+                float a = offset + i * Mathf.PI * 2f / count;
+                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette);
+            }
+        }
+
+        private static void Fan(Vector2 origin, float aim, int count, float spread, float speed, int palette) {
+            int half = count / 2;
+            for (int i = -half; i <= half; i++) {
+                float a = aim + i * spread;
+                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette);
+            }
+        }
+    }
+}

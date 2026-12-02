@@ -1,0 +1,491 @@
+using Erth.Art;
+using Erth.Combat;
+using Erth.Domain.Common;
+using Erth.Domain.Model;
+using Erth.Domain.Service;
+using Erth.Enemies;
+using Erth.Input;
+using Erth.Magic;
+using Erth.World;
+using UnityEngine;
+
+namespace Erth.Player {
+    /// <summary>플레이어 한 명(뷰+조작): 이동·구르기·점프·공격·마법·무기 교체·쓰러짐/부활·도트 애니메이션.</summary>
+    public sealed class PlayerController : MonoBehaviour, IDamageable {
+        private const float AttackShow = 0.16f;
+
+        public int Index { get; private set; }
+        public string DisplayName { get; private set; }
+        public IPlayerInput Controls { get; private set; }
+        public bool Hidden { get; private set; }
+        public int Hp { get; private set; }
+        public int MaxHp { get; private set; }
+        public DownedState Downed { get; private set; }
+        public Vector2 Facing { get; private set; } = Vector2.right;
+        public string WeaponId { get; private set; } = "sword";
+        public float Z { get; private set; }
+        public Look Look { get; private set; }
+        /// <summary>마법 상태 (도메인 엔티티: 마나·고른 속성·대기).</summary>
+        public Caster Caster { get; } = new Caster();
+        /// <summary>공격·마법을 쏘는 방향: 조준(마우스·오른쪽 스틱)이 있으면 그쪽, 없으면 바라보는 방향.</summary>
+        public Vector2 AimDir { get; private set; } = Vector2.right;
+
+        public Vector2 Position => transform.position;
+        public bool IsDown => Downed != null && Downed.IsDown;
+        public bool IsAi => Controls is AiCompanionInput;
+        public bool RecentlyHit => invuln > 0f;
+        public bool Invulnerable => invuln > 0f || rollLeft > 0f || Z > 5f * Map.Px || IsDown || Hidden;
+
+        private float vz, cooldown, rollCd, rollLeft, invuln, flash, runTime, animTime, stepTimer, attackTimer, castTimer;
+        private float blinkTimer = 3f;
+        private Vector2 rollDir;
+        private HeroPose pose;
+        private HeroFrames frames;
+        private SpriteRenderer body, shadow, weapon, orb;
+        private Transform visual;
+        private TextMesh nameTag;
+
+        private Game G => Game.I;
+        private GameConfig D => Game.I.Data;
+
+        public void Setup(int index, Look look, string displayName, Vector2 position) {
+            Index = index;
+            DisplayName = displayName;
+            if (visual == null) {
+                BuildVisual();
+            }
+            SetLook(look);
+            Downed = new DownedState(D.Rules);
+            MaxHp = D.Player.MaxHp;
+            Hp = MaxHp;
+            WeaponId = D.Weapons[0].Id;
+            weapon.sprite = HeroArt.WeaponIdle(WeaponId);
+            transform.position = position;
+            invuln = rollLeft = Z = vz = 0f;
+            nameTag.text = displayName;
+        }
+
+        public void SetLook(Look look) {
+            Look = look.Clamped(D.Look);
+            frames = HeroArt.Build(Look, D.Look);
+        }
+
+        public void SetName(string displayName) {
+            DisplayName = displayName;
+            nameTag.text = displayName;
+        }
+
+        /// <summary>사람이 조작: 키보드 한 벌 + 게임패드 + (1P면) 마우스 조준 + (모바일이면) 터치.</summary>
+        public void UseHuman(KeyScheme keys, int pad, bool mouse, bool arrowsToo, TouchSource touch) {
+            Controls = new CompositeInput(
+                new KeyboardSource(keys, arrowsToo),
+                new GamepadSource(pad),
+                mouse ? new MouseAimSource(() => Position + Vector2.up * (4f * Map.Px)) : null,
+                touch);
+        }
+
+        public void UseAi(PlayerController leader) {
+            Controls = new AiCompanionInput(this, leader);
+        }
+
+        public void UseRemote(RemoteInput remote) {
+            Controls = remote;
+        }
+
+        public void SetHidden(bool hidden) {
+            Hidden = hidden;
+            visual.gameObject.SetActive(!hidden);
+        }
+
+        /// <summary>keepHp=false면 가득 채우고, true면 늘어난 만큼만 더한다 (쓰러진 상태면 0 유지).</summary>
+        public void SetMaxHp(int max, bool keepHp = false) {
+            int gain = max - MaxHp;
+            MaxHp = max;
+            if (!keepHp) {
+                Hp = MaxHp;
+            } else if (!IsDown) {
+                Hp = Mathf.Min(MaxHp, Hp + Mathf.Max(0, gain));
+            }
+        }
+
+        public void Heal(int amount) {
+            if (IsDown || Hp >= MaxHp) {
+                return;
+            }
+            Hp = Mathf.Min(MaxHp, Hp + amount);
+            G.Fx.FloatText(Position + Vector2.up * 0.6f, "+" + amount, new Color(0.5f, 1f, 0.5f));
+        }
+
+        public void HealFull() {
+            if (!IsDown) {
+                Hp = MaxHp;
+            }
+        }
+
+        public void FaceTowards(Vector2 dir) {
+            if (dir.sqrMagnitude > 0.0001f) {
+                Facing = dir.normalized;
+            }
+        }
+
+        public void PlaceAt(Vector2 pos) {
+            transform.position = pos;
+        }
+
+        // ---------- 루프 ----------
+        private void Update() {
+            if (G == null || !G.Running || G.Paused || Hidden || G.Over) {
+                UpdateVisual(0f);
+                return;
+            }
+            float dt = Time.deltaTime;
+            cooldown -= dt;
+            rollCd -= dt;
+            invuln -= dt;
+            flash -= dt;
+            attackTimer -= dt;
+            animTime += dt;
+            if (IsDown) {
+                UpdateDowned(dt);
+                UpdateVisual(dt);
+                return;
+            }
+            castTimer -= dt;
+            Caster.Tick(dt, D.Magic.ManaRegen);
+            Controls.Poll();
+            var c = Controls.Current;
+            if (Time.frameCount - G.Dialogue.ClosedFrame <= 1) {
+                c = new PlayerCommands { Move = c.Move };
+            }
+            AimDir = c.Aim.sqrMagnitude > 0.01f ? c.Aim.normalized : Facing;
+            HandleActions(c);
+            Move(c, dt);
+            UpdateVisual(dt);
+        }
+
+        private void HandleActions(PlayerCommands c) {
+            if (Index == 0 && c.Build) {
+                G.Build.Toggle(this);
+            }
+            if (G.Build.IsActiveFor(this)) {
+                if (c.Swap) {
+                    G.Build.NextItem();
+                }
+                if (c.Attack) {
+                    G.Build.Confirm(this);
+                }
+                return;
+            }
+            if (c.Attack && !IsAi && G.Director.TryTalk(this)) {
+                return;
+            }
+            if (c.Swap) {
+                SwapWeapon();
+            }
+            if (c.Element) {
+                SwapElement();
+            }
+            if (c.Cast) {
+                CastSpell();
+            }
+            if (c.Jump && Z <= 0f && rollLeft <= 0f) {
+                vz = D.Player.JumpVelocity * Map.Px;
+                Z = 0.01f;
+                G.Fx.Play("jump", Position);
+            }
+            if (c.Roll && rollCd <= 0f && Z <= 0f) {
+                rollLeft = D.Player.RollSeconds;
+                rollCd = D.Player.RollCooldown;
+                rollDir = Facing;
+                G.Fx.Play("roll", Position);
+            }
+            if (c.AttackHeld && cooldown <= 0f) {
+                Attack();
+            }
+        }
+
+        private void Move(PlayerCommands c, float dt) {
+            Vector2 move = c.Move;
+            bool moving = move.sqrMagnitude > 0.04f;
+            if (moving) {
+                Facing = move.normalized;
+            }
+            runTime = moving ? runTime + dt : 0f;
+            bool run = runTime > D.Player.RunAfterSeconds;
+            Vector2 pos = Position;
+            if (rollLeft > 0f) {
+                rollLeft -= dt;
+                pos += rollDir * D.Player.RollSpeed * Map.Px * dt;
+                if (Random.value < 0.5f) {
+                    G.Fx.Ghost(Position, body.sprite, body.flipX);
+                }
+            } else {
+                float speed = (run ? D.Player.RunSpeed : D.Player.WalkSpeed) * Map.Px;
+                pos += move * speed * dt;
+            }
+            if (Z > 0f) {
+                vz -= D.Player.Gravity * Map.Px * dt;
+                Z += vz * dt;
+                if (Z <= 0f) {
+                    Z = 0f;
+                    vz = 0f;
+                    G.Fx.Play("land", pos);
+                }
+            }
+            transform.position = G.Map.ClampToWorld(pos, G.Village.GateOpen);
+            var prev = pose;
+            pose = rollLeft > 0f ? HeroPose.Roll
+                : Z > 0f ? HeroPose.Jump
+                : attackTimer > 0f || castTimer > 0f ? HeroPose.Attack
+                : moving ? (run ? HeroPose.Run : HeroPose.Walk)
+                : G.Won ? HeroPose.Win : HeroPose.Idle;
+            if (prev != pose && pose != HeroPose.Attack) {
+                animTime = 0f;
+            }
+            if ((pose == HeroPose.Walk || pose == HeroPose.Run) && (stepTimer += dt) > (run ? 0.2f : 0.28f)) {
+                stepTimer = 0f;
+                G.Sfx.Play("step");
+                G.Fx.Dust(Position, run);
+            }
+        }
+
+        // ---------- 전투 ----------
+        private void SwapWeapon() {
+            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf);
+            if (list.Count < 2) {
+                G.Hud.Toast("대장간(망치)·궁수탑(활)을 지으면 무기가 늘어나요");
+                return;
+            }
+            int i = list.IndexOf(WeaponId);
+            WeaponId = list[(i + 1) % list.Count];
+            weapon.sprite = HeroArt.WeaponIdle(WeaponId);
+            G.Fx.Play("equip", Position, 0f, D.FindWeapon(WeaponId).Label);
+        }
+
+        // ---------- 마법 ----------
+        private void SwapElement() {
+            var learned = G.LearnedMagic;
+            if (learned.Count == 0) {
+                if (!IsAi) {
+                    G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요");
+                }
+                return;
+            }
+            if (learned.Count == 1) {
+                if (!IsAi) {
+                    G.Hud.Toast("이야기를 진행하면 새 속성을 배워요");
+                }
+                return;
+            }
+            Caster.SelectNext(learned);
+            var el = D.Magic.FindElement(Caster.Element);
+            G.Fx.MagicElementSwap(Position, G.Fx.PaletteOf(el.Colors), el.Spell);
+        }
+
+        /// <summary>도메인이 시전을 허락하면(Result.Success) 마법을 만든다.</summary>
+        public void CastSpell() {
+            switch (G.Magic.Cast(Caster, G.LearnedMagic)) {
+                case Result<ElementSpec, MagicError>.Success ok:
+                    FaceTowards(AimDir);
+                    castTimer = 0.25f;
+                    animTime = 0f;
+                    SpellCaster.Cast(ok.Data, Index, Position, AimDir, ok.Data.Damage + G.MagicBonus);
+                    break;
+                case Result<ElementSpec, MagicError>.Failure { Error: MagicError.NotEnoughMana }:
+                    G.Fx.NoMana(Position);
+                    break;
+                case Result<ElementSpec, MagicError>.Failure { Error: MagicError.NotLearned }:
+                    if (!IsAi) {
+                        G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요");
+                    }
+                    break;
+            }
+        }
+
+        private void Attack() {
+            FaceTowards(AimDir);
+            var w = D.FindWeapon(WeaponId) ?? D.Weapons[0];
+            cooldown = w.Cooldown;
+            attackTimer = AttackShow;
+            animTime = 0f;
+            int dmg = CombatService.Damage(D, w, G.Village.LevelOf("smith"));
+            Vector2 chest = Position + Vector2.up * (3f * Map.Px);
+            Vector2 dir = AimDir;
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            if (w.IsRanged) {
+                Projectile.Spawn(chest + dir * (6f * Map.Px), dir * w.ProjectileSpeed * Map.Px, dmg, true);
+                G.Fx.Play("arrow", chest, ang);
+                return;
+            }
+            bool heavy = w.Range > 20f;
+            Vector2 hit = Position + Vector2.up * (2f * Map.Px) + dir * ((heavy ? 14f : 12f) * Map.Px);
+            float r = w.Range * Map.Px;
+            G.Fx.Play(heavy ? "smash" : "slash", heavy ? hit : chest, ang, null, Index);
+            foreach (var e in Enemy.All.ToArray()) {
+                if (Vector2.Distance(e.Position, hit) < r + (e.IsBoss ? 10f * Map.Px : 0f)) {
+                    e.TakeDamage(dmg, Position);
+                }
+            }
+            foreach (var n in ResourceNode.All.ToArray()) {
+                if (n.Active && Vector2.Distance(n.HitPoint, hit) < r) {
+                    n.Hit(heavy ? 3 : 1);
+                }
+            }
+        }
+
+        public void TakeDamage(int amount, Vector2 from) {
+            if (Invulnerable) {
+                return;
+            }
+            Hp -= amount;
+            invuln = D.Player.InvulnAfterHit;
+            flash = 0.15f;
+            G.Fx.Play("hurt", Position + Vector2.up * 0.25f);
+            G.Cam.HitStop(0.06f);
+            Vector2 away = (Position - from).normalized;
+            transform.position = G.Map.ClampToWorld(Position + away * (6f * Map.Px), G.Village.GateOpen);
+            if (Hp <= 0) {
+                Hp = 0;
+                Downed.GoDown();
+                rollLeft = 0f;
+                Z = 0f;
+                G.Fx.Play("down", Position);
+                G.Cam.HitStop(0.18f);
+                G.Hud.Toast("쓰러졌어요! 동료가 옆에 오면 부활해요");
+            }
+        }
+
+        private void UpdateDowned(float dt) {
+            pose = HeroPose.Down;
+            var partner = G.Partner(this);
+            bool near = partner != null && !partner.Hidden && !partner.IsDown
+                && Vector2.Distance(partner.Position, Position) < 20f * Map.Px;
+            var ev = Downed.Tick(dt, near);
+            if (near && Random.value < 0.3f) {
+                G.Fx.Sparkle(Position, new Color(0.48f, 0.83f, 0.42f));
+            }
+            if (ev == DownedEvent.Revived) {
+                Hp = Mathf.CeilToInt(MaxHp / 2f);
+                invuln = 1.5f;
+                G.Fx.Play("revive", Position);
+            } else if (ev == DownedEvent.BledOut) {
+                RespawnAtVillage(true);
+            }
+        }
+
+        public void RespawnAtVillage(bool penalty) {
+            int lost = penalty ? G.Wallet.LoseFraction("gold", D.Rules.RespawnGoldLoss) : 0;
+            Downed.Clear();
+            Hp = penalty ? Mathf.CeilToInt(MaxHp / 2f) : MaxHp;
+            invuln = 2f;
+            rollLeft = 0f;
+            Z = 0f;
+            transform.position = G.Map.Fire + new Vector2((Index == 0 ? -14f : 14f) * Map.Px, -20f * Map.Px);
+            G.Fx.Play("respawn", Position);
+            if (penalty && !IsAi) {
+                G.Hud.Toast($"마을에서 다시 일어났어요 (골드 -{lost})");
+            }
+        }
+
+        // ---------- 그리기 ----------
+        private void BuildVisual() {
+            visual = new GameObject("Visual").transform;
+            visual.SetParent(transform, false);
+            shadow = NewRenderer("Shadow", transform, HeroArt.Shadow(), 0);
+            body = NewRenderer("Body", visual, null, 2);
+            weapon = NewRenderer("Weapon", visual, null, 3);
+            orb = NewRenderer("MagicOrb", visual, null, 4);
+            shadow.transform.SetParent(visual, false);
+            var tagGo = new GameObject("Name");
+            tagGo.transform.SetParent(visual, false);
+            tagGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            nameTag = tagGo.AddComponent<TextMesh>();
+            nameTag.font = Game.I.Font;
+            tagGo.GetComponent<MeshRenderer>().sharedMaterial = Game.I.Font.material;
+            tagGo.GetComponent<MeshRenderer>().sortingOrder = 32000;
+            nameTag.fontSize = 48;
+            nameTag.characterSize = 0.035f;
+            nameTag.anchor = TextAnchor.MiddleCenter;
+            nameTag.color = Index == 0 ? new Color(0.75f, 0.91f, 1f) : new Color(0.91f, 0.78f, 1f);
+            gameObject.AddComponent<YSort>();
+        }
+
+        private static SpriteRenderer NewRenderer(string name, Transform parent, Sprite sprite, int order) {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        private void UpdateVisual(float dt) {
+            if (frames == null || Hidden) {
+                return;
+            }
+            var list = frames.For(pose);
+            float fps = pose == HeroPose.Run ? 13f : pose == HeroPose.Roll ? 24f : pose == HeroPose.Walk ? 9f : pose == HeroPose.Win ? 6f : 2.2f;
+            var sprite = list[Mathf.FloorToInt(animTime * fps) % list.Length];
+            if ((blinkTimer -= dt) < 0f) {
+                if (pose == HeroPose.Idle) {
+                    sprite = frames.Blink;
+                }
+                if (blinkTimer < -0.12f) {
+                    blinkTimer = Random.Range(2f, 4f);
+                }
+            }
+            body.sprite = sprite;
+            bool left = Facing.x < -0.2f;
+            body.flipX = left;
+            body.transform.localPosition = new Vector3(0f, Z, 0f);
+            shadow.transform.localPosition = new Vector3(0f, -0.02f, 0f);
+            float shadowScale = Mathf.Max(0.4f, 1f - Z * 0.25f);
+            shadow.transform.localScale = new Vector3(shadowScale, 1f, 1f);
+            body.color = flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
+            bool blinkOut = invuln > 0f && rollLeft <= 0f && flash <= 0f && !IsDown && Mathf.FloorToInt(Time.time * 20f) % 2 == 1;
+            body.enabled = !blinkOut;
+            UpdateWeaponVisual(left);
+            UpdateOrb(left);
+        }
+
+        /// <summary>고른 속성 구슬: 평소엔 몸 주위를 돌고, 시전할 때는 손에 커진다.</summary>
+        private void UpdateOrb(bool left) {
+            var el = G.LearnedMagic.Count > 0 ? D.Magic.FindElement(Caster.Element) : null;
+            orb.enabled = el != null && !IsDown && body.enabled;
+            if (!orb.enabled) {
+                return;
+            }
+            orb.sprite = SpellArt.MarkOrb(el);
+            if (castTimer > 0f) {
+                orb.transform.localPosition = new Vector3((left ? -7f : 7f) * Map.Px, Z + 10f * Map.Px, 0f);
+                orb.transform.localScale = Vector3.one * 1.4f;
+                orb.sortingOrder = 4;
+                return;
+            }
+            float a = Time.time * 3f + Index * Mathf.PI;
+            orb.transform.localPosition = new Vector3(Mathf.Cos(a) * 9f * Map.Px, Z + (8f + Mathf.Sin(a) * 3f) * Map.Px, 0f);
+            orb.transform.localScale = Vector3.one * 0.6f;
+            orb.sortingOrder = Mathf.Sin(a) < 0f ? 1 : 4;
+        }
+
+        private void UpdateWeaponVisual(bool left) {
+            bool show = pose != HeroPose.Roll && pose != HeroPose.Down;
+            weapon.enabled = show && body.enabled;
+            if (!show) {
+                return;
+            }
+            float side = left ? -1f : 1f;
+            if (pose == HeroPose.Attack) {
+                float k = 1f - Mathf.Clamp01(attackTimer / AttackShow);
+                float baseAng = Mathf.Atan2(Facing.y, Facing.x) * Mathf.Rad2Deg - 90f;
+                float swing = WeaponId == "bow" ? 0f : (k - 0.5f) * 126f * side;
+                weapon.transform.localPosition = new Vector3(Facing.x * 4f * Map.Px, Z + 5f * Map.Px + Facing.y * 3f * Map.Px, 0f);
+                weapon.transform.localRotation = Quaternion.Euler(0f, 0f, baseAng + swing);
+            } else {
+                weapon.transform.localPosition = new Vector3(side * 5f * Map.Px, Z + 3f * Map.Px, 0f);
+                weapon.transform.localRotation = Quaternion.identity;
+            }
+            weapon.flipX = left;
+        }
+    }
+}
