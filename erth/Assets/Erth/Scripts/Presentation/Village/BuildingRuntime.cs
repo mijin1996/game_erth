@@ -68,11 +68,15 @@ namespace Erth.Village {
             if (shownLevel != Placed.Level) {
                 Refresh(true);
             }
-            Ambient(g);
+            sr.color = Placed.IsDamaged ? new Color(0.55f, 0.5f, 0.5f) : Color.white;
+            if (!Placed.IsDamaged) {
+                Ambient(g);
+            }
             if (def.Interval <= 0f) {
                 return;
             }
-            timer += dt;
+            // 파손되면 생산 · 회복 · 사격이 2배 느리다
+            timer += Placed.IsDamaged ? dt * 0.5f : dt;
             switch (def.Effect) {
                 case BuildingEffect.Produce:
                     float iv = Mathf.Max(1f, def.Interval / Placed.Level - (def.Produces == "gold" ? g.Village.Charm * 0.08f : 0f));

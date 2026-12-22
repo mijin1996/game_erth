@@ -14,6 +14,7 @@ namespace Erth.Story {
         private SpriteRenderer body;
         private SpriteRenderer marker;
         private TextMesh prompt;
+        private float markerBaseY;
         private float fps = 1.6f;
 
         public static Npc Create(Transform parent, string id, Sprite[] frames, Vector2 pos, float markerHeight) {
@@ -30,6 +31,7 @@ namespace Erth.Story {
             var m = new GameObject("Marker");
             m.transform.SetParent(go.transform, false);
             m.transform.localPosition = new Vector3(0f, markerHeight, 0f);
+            n.markerBaseY = markerHeight;
             n.marker = m.AddComponent<SpriteRenderer>();
             n.marker.sprite = WorldArt.Marker();
             n.marker.sortingOrder = 30000;
@@ -70,7 +72,8 @@ namespace Erth.Story {
             }
             prompt.gameObject.SetActive(near);
             marker.enabled = Wants && !near;
-            marker.transform.localPosition = new Vector3(0f, marker.transform.localPosition.y, 0f) + Vector3.up * (Mathf.FloorToInt(Time.time * 4f) % 2 * Map.Px);
+            // 기준 높이에서 한 칸씩만 오르내린다 (현재 높이에 더하면 프레임마다 쌓여 계속 올라간다)
+            marker.transform.localPosition = new Vector3(0f, markerBaseY + Mathf.FloorToInt(Time.time * 4f) % 2 * Map.Px, 0f);
         }
     }
 }

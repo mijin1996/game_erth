@@ -10,6 +10,11 @@ namespace Erth.Art {
         public readonly int Width;
         public readonly int Height;
 
+        /// <summary>켜면 빈 칸에 칠한 반투명 색을 그대로 둔다 (겹쳐 쓸 부품 그림용).</summary>
+        public bool Straight { get; set; }
+
+        public Color32[] Pixels => pixels;
+
         public PixelCanvas(int width, int height) {
             Width = width;
             Height = height;
@@ -26,7 +31,7 @@ namespace Erth.Art {
                         continue;
                     }
                     int i = (Height - 1 - yy) * Width + xx;
-                    pixels[i] = c.a == 255 ? c : Blend(pixels[i], c);
+                    pixels[i] = c.a == 255 || (Straight && pixels[i].a == 0) ? c : Blend(pixels[i], c);
                 }
             }
         }

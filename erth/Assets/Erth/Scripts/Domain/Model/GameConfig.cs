@@ -69,7 +69,13 @@ namespace Erth.Domain.Model {
         IReadOnlyList<string> HairStyles, IReadOnlyList<string> Eyes, IReadOnlyList<string> Tops,
         IReadOnlyList<string> Bottoms, IReadOnlyList<string> Hats, IReadOnlyList<string> Accessories);
 
-    public sealed record DayNightSpec(float DawnStart, float DayStart, float DuskStart, float NightStart);
+    public sealed record DayNightSpec(float DawnStart, float DayStart, float DuskStart, float NightStart, DayClockSpec Clock);
+
+    /// <summary>게임 하루: 구간이 시작하는 게임 시각과 그 구간의 실제 길이(초).</summary>
+    public sealed record DayClockSpec(float MorningHour, float NoonHour, float DuskHour, float NightHour,
+        float MorningSeconds, float NoonSeconds, float DuskSeconds, float NightSeconds) {
+        public float DaySeconds => MorningSeconds + NoonSeconds + DuskSeconds + NightSeconds;
+    }
 
     public sealed record ElementSpec(string Id, string Name, string Label, string Spell, SpellShape Shape,
         IReadOnlyList<string> Colors, int ManaCost, int Damage, float Speed, float Radius, float Range, float Slow,
@@ -109,7 +115,8 @@ namespace Erth.Domain.Model {
     /// <summary>게임 전체 설정. 공유 JSON 한 파일이 이 모델 하나가 된다.</summary>
     public sealed record GameConfig(int Version, WorldSpec World, PlayerSpec Player, RulesSpec Rules,
         IReadOnlyList<WeaponSpec> Weapons, IReadOnlyList<EnemySpec> Enemies, IReadOnlyList<BuildingSpec> Buildings,
-        StorySpec Story, LookSpec Look, DayNightSpec DayNight, MagicSpec Magic) {
+        StorySpec Story, LookSpec Look, DayNightSpec DayNight, MagicSpec Magic,
+        InvasionSpec Invasion) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

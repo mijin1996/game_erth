@@ -1,17 +1,20 @@
 using System.Collections.Generic;
+using System.Linq;
 using Erth.Art;
 using Erth.Data.DataSource;
 using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
+using Erth.Fx;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>
-    /// 캐릭터 만들기 씬: 6단계(피부 → 머리 → 눈 → 옷 → 꾸미기 → 이름)를 한 단계씩.
-    /// 왼쪽 큰 미리보기, 오른쪽 그 단계의 선택지(색 동그라미 · 이름 칩). 화면 틀은 씬에 놓여 있고, 선택지만 실행 때 만든다.
+    /// 캐릭터 만들기 씬: 이름 하나만 정한다. 모습은 기본 모습 고정이고 꾸미기는 상점의 옷장에서 산다.
+    /// 왼쪽 큰 미리보기(기본 모습), 이름 입력. 화면 조각은 씬에 놓여 있고 여기서는 연결 · 갱신만 한다. (예전 단계 · 선택지 조각이 씬에 남아 있어도 숨긴다)
     /// </summary>
     public sealed class CharacterCreator : MonoBehaviour {
         [Header("모양")]
@@ -30,22 +33,24 @@ namespace Erth.UI {
         public Button nextButton;
         public Button randomButton;
         public Button quickStartButton;
+        [Tooltip("미리보기 방향 넘기기: 앞 → 왼쪽 → 뒤 → 오른쪽")]
+        public Button viewPrevButton;
+        public Button viewNextButton;
+        public Text viewLabel;
 
-        [Header("선택지 크기")]
-        [Range(16f, 48f)] public float swatchSize = 28f;
-        [Range(18f, 36f)] public float chipHeight = 24f;
-        [Range(2f, 16f)] public float gap = 6f;
-
-        [Header("미리보기")]
-        [Tooltip("서기 · 걷기 · 점프를 번갈아 보여 주는 간격 (초)")]
-        [Range(1f, 6f)] public float poseSeconds = 2.5f;
+        private const float IdleFps = 1.2f;
+        private const float WalkFps = 8f;
+        private const float StickDeadZone = 0.3f;
+        /// <summary>화살표로 넘기는 방향 순서 (0 앞 · 1 왼쪽 · 2 뒤 · 3 오른쪽).</summary>
+        public static readonly string[] ViewNames = { "앞", "좌", "뒤", "우" };
 
         private LookSpec spec;
         private Look look = Look.Default;
         private int step;
+        private int view;
         private HeroFrames frames;
-        private float clock;
         private readonly List<Image> dots = new List<Image>();
+        private LookOption[] options = new LookOption[0];
 
         private void Awake() {
             Time.timeScale = 1f;
@@ -59,7 +64,7 @@ namespace Erth.UI {
             if (new GameConfigRepository(new ResourcesConfigDataSource()).Load() is Result<GameConfig, ConfigFailure>.Success ok) {
                 spec = ok.Data.Look;
             }
-            look = spec != null ? GameSession.PlayerLook.Clamped(spec) : Look.Default;
+            look = Look.Default;   // 시작 모습은 기본 모습 고정
             if (nameField != null && GameSession.PlayerName != GameSession.DefaultName) {
                 nameField.text = GameSession.PlayerName;
             }
@@ -67,8 +72,20 @@ namespace Erth.UI {
             Bind(nextButton, Next);
             Bind(randomButton, Randomize);
             Bind(quickStartButton, Finish);
-            BuildDots();
-            ShowStep(0);
+            Bind(viewPrevButton, () => TurnView(-1));
+            Bind(viewNextButton, () => TurnView(1));
+            TurnView(0);
+            HideOldSteps();
+            ShowStep(CreatorSteps.All.Count - 1);
+        }
+
+        // 옛 6단계 조각(점 · 선택지 · 무작위 · 바로 시작)을 숨긴다. 씬에서 지워도 된다
+        private void HideOldSteps() {
+            foreach (var go in new Component[] { optionsArea, dotsArea, randomButton, quickStartButton }) {
+                if (go != null) {
+                    go.gameObject.SetActive(false);
+                }
+            }
         }
 
         // ---------- 단계 ----------
@@ -76,7 +93,7 @@ namespace Erth.UI {
             step = Mathf.Clamp(index, 0, CreatorSteps.All.Count - 1);
             var s = CreatorSteps.All[step];
             if (stepTitle != null) {
-                stepTitle.text = $"{step + 1}. {s.Title}";
+                stepTitle.text = "이름을 정해요";
             }
             if (stepHint != null) {
                 stepHint.text = s.Hint;
@@ -84,39 +101,32 @@ namespace Erth.UI {
             if (nameGroup != null) {
                 nameGroup.SetActive(s.IsName);
             }
-            SetLabel(prevButton, step == 0 ? "타이틀로" : "◀ 이전");
-            SetLabel(nextButton, step == CreatorSteps.All.Count - 1 ? "시작!" : "다음 ▶");
+            // 버튼 글자(◀ ▶ 등)는 씬에서 고친 그대로 둔다
             for (int i = 0; i < dots.Count; i++) {
                 dots[i].color = i == step ? UiKit.Theme.button : i < step ? UiKit.Theme.good : UiKit.Theme.ghostButton;
             }
-            BuildOptions();
+            ShowGroup();
+            RefreshOptions();
             RefreshPreview();
             if (s.IsName && nameField != null) {
                 nameField.Select();
             } else {
-                UiKit.Select(nextButton);
+                // 버튼이 선택돼 있으면 Enter 로 눌리므로 패드가 있을 때만 선택한다
+                EventSystem.current?.SetSelectedGameObject(Gamepad.current != null ? nextButton.gameObject : null);
             }
         }
 
         private void Prev() {
-            if (step == 0) {
-                SceneFlow.ToTitle();
-                return;
-            }
-            ShowStep(step - 1);
+            SceneFlow.ToTitle();
         }
 
         private void Next() {
-            if (step == CreatorSteps.All.Count - 1) {
-                Finish();
-                return;
-            }
-            ShowStep(step + 1);
+            Finish();
         }
 
         private void Finish() {
             GameSession.RequestNew(nameField != null ? nameField.text : "", look);
-            SceneFlow.ToPlay();
+            SceneFlow.ToPrologue();
         }
 
         private void Randomize() {
@@ -128,100 +138,109 @@ namespace Erth.UI {
                     look = look.With(part, Random.Range(0, Mathf.Max(1, Look.CountOf(part, spec))));
                 }
             }
-            BuildOptions();
+            RefreshOptions();
             RefreshPreview();
         }
 
         private void Pick(LookPart part, int value) {
             look = look.With(part, value);
-            BuildOptions();
+            RefreshOptions();
             RefreshPreview();
         }
 
-        // ---------- 선택지 (실행 때 만듦) ----------
-        private void BuildDots() {
-            if (dotsArea == null) {
-                return;
+        // ---------- 선택지 (씬에 놓인 것) ----------
+        private void WireOptions() {
+            if (optionsArea != null) {
+                options = optionsArea.GetComponentsInChildren<LookOption>(true);
             }
-            Clear(dotsArea);
-            dots.Clear();
-            int n = CreatorSteps.All.Count;
-            const float size = 12f, space = 18f;
-            for (int i = 0; i < n; i++) {
-                var x = (i - (n - 1) / 2f) * space;
-                dots.Add(UiKit.Circle(dotsArea, "Dot" + (i + 1), new Vector2(0.5f, 0.5f), new Vector2(x, 0f), size, UiKit.Theme.ghostButton));
+            foreach (var o in options) {
+                var option = o;
+                var b = option.GetComponent<Button>();
+                b.onClick.AddListener(() => {
+                    Sfx.Click();
+                    Pick(option.part, option.value);
+                });
+            }
+            if (dotsArea != null) {
+                foreach (Transform child in dotsArea) {
+                    dots.Add(child.GetComponent<Image>());
+                }
             }
         }
 
-        private void BuildOptions() {
+        // 지금 단계의 묶음만 켠다
+        private void ShowGroup() {
             if (optionsArea == null) {
                 return;
             }
-            Clear(optionsArea);
+            var parts = CreatorSteps.All[step].Parts;
+            foreach (Transform group in optionsArea) {
+                var first = group.GetComponentInChildren<LookOption>(true);
+                group.gameObject.SetActive(first != null && parts.Any(p => p.part == first.part));
+            }
+        }
+
+        // 색 · 이름은 데이터를 따르고, 자리와 크기는 씬을 따른다
+        private void RefreshOptions() {
             if (spec == null) {
-                UiKit.Label(optionsArea, "Error", new Vector2(0f, 1f), Vector2.zero, optionsArea.rect.size, 12, TextAnchor.UpperLeft, UiKit.Bad, "데이터 파일을 읽지 못했어요");
+                if (stepHint != null) {
+                    stepHint.text = "데이터 파일을 읽지 못했어요";
+                }
                 return;
             }
-            float width = optionsArea.rect.width;
-            float y = 0f;
-            foreach (var (part, label) in CreatorSteps.All[step].Parts) {
-                UiKit.Label(optionsArea, "Label " + part, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(width, 16f), 12, TextAnchor.UpperLeft, UiKit.Gold, label);
-                y += 18f;
-                y = CreatorSteps.IsColor(part) ? Swatches(part, y, width) : Chips(part, y, width);
-                y += gap * 2f;
+            foreach (var o in options) {
+                bool exists = o.value < Look.CountOf(o.part, spec);
+                o.gameObject.SetActive(exists);
+                if (!exists) {
+                    continue;
+                }
+                bool on = look.Get(o.part) == o.value;
+                if (CreatorSteps.IsColor(o.part)) {
+                    MarkSwatch(o, on);
+                } else {
+                    var b = o.GetComponent<Button>();
+                    UiKit.SetButtonText(b, CreatorSteps.NameOf(o.part, o.value, spec));
+                    UiKit.Highlight(b, on);
+                }
             }
         }
 
-        private float Swatches(LookPart part, float y, float width) {
-            var colors = CreatorSteps.Colors(part, spec);
-            float x = 0f;
-            for (int i = 0; i < colors.Count; i++) {
-                if (x + swatchSize > width) {
-                    x = 0f;
-                    y += swatchSize + gap;
-                }
-                int value = i;
-                bool on = look.Get(part) == i;
-                var img = UiKit.Circle(optionsArea, "Color " + (i + 1), new Vector2(0f, 1f), new Vector2(x, -y), swatchSize, Pal.Hex(colors[i]));
-                var b = img.gameObject.AddComponent<Button>();
-                b.onClick.AddListener(() => Pick(part, value));
-                if (on) {
-                    var ring = img.gameObject.AddComponent<Outline>();
-                    ring.effectColor = UiKit.Theme.button;
-                    ring.effectDistance = new Vector2(3f, -3f);
-                    img.rectTransform.localScale = Vector3.one * 1.12f;
-                }
-                x += swatchSize + gap;
+        private void MarkSwatch(LookOption o, bool on) {
+            var img = o.GetComponent<Image>();
+            img.color = Pal.Hex(CreatorSteps.Colors(o.part, spec)[o.value]);
+            var ring = o.GetComponent<Outline>();
+            if (ring == null) {
+                ring = o.gameObject.AddComponent<Outline>();
+                ring.effectColor = UiKit.Theme.button;
+                ring.effectDistance = new Vector2(3f, -3f);
             }
-            return y + swatchSize;
-        }
-
-        private float Chips(LookPart part, float y, float width) {
-            int count = Look.CountOf(part, spec);
-            float x = 0f;
-            for (int i = 0; i < count; i++) {
-                string name = CreatorSteps.NameOf(part, i, spec);
-                float w = Mathf.Max(44f, name.Length * 13f + 18f);
-                if (x + w > width) {
-                    x = 0f;
-                    y += chipHeight + gap;
-                }
-                int value = i;
-                var b = UiKit.MakeButton(optionsArea, "Chip " + i, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, chipHeight), name, () => Pick(part, value));
-                b.GetComponentInChildren<Text>().fontSize = 12;
-                UiKit.Highlight(b, look.Get(part) == i);
-                x += w + gap;
-            }
-            return y + chipHeight;
+            ring.enabled = on;
+            img.rectTransform.localScale = Vector3.one * (on ? 1.12f : 1f);
         }
 
         // ---------- 미리보기 ----------
+        // 화살표를 누를 때마다 방향이 바뀐다 (끝에서 처음으로 이어짐)
+        private void TurnView(int delta) {
+            view = ((view + delta) % ViewNames.Length + ViewNames.Length) % ViewNames.Length;
+            if (viewLabel != null) {
+                viewLabel.text = ViewNames[view];
+            }
+        }
+
+        /// <summary>좌우를 누르는 동안만 그쪽 옆모습으로 걷고, 아니면 고른 방향(0 앞 · 1 왼쪽 · 2 뒤 · 3 오른쪽)으로 서 있는다.</summary>
+        public static (Sprite sprite, bool left) Preview(HeroFrames frames, float move, float time, int view = 0) {
+            if (move == 0f) {
+                var idle = view == 0 ? frames.Front.Idle : view == 2 ? frames.Back.Idle : frames.Idle;
+                return (idle[Mathf.FloorToInt(time * IdleFps) % idle.Length], view == 1);
+            }
+            return (frames.Walk[Mathf.FloorToInt(time * WalkFps) % frames.Walk.Length], move < 0f);
+        }
+
         private void RefreshPreview() {
             if (spec == null || preview == null) {
                 return;
             }
             frames = HeroArt.Build(look, spec);
-            clock = 0f;
             preview.color = Color.white;
         }
 
@@ -229,34 +248,45 @@ namespace Erth.UI {
             var kb = Keyboard.current;
             if (kb != null) {
                 bool typing = nameField != null && nameField.isFocused;
+                // 다음은 화면의 버튼으로만 (Esc 는 이전)
                 if (kb.escapeKey.wasPressedThisFrame && !typing) {
                     Prev();
-                } else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) {
-                    Next();
                 }
             }
             AnimatePreview();
         }
 
-        // 서기 → 걷기 → 점프를 번갈아, 몇 초마다 방향도 바꿔 옷 뒷모습 대신 양옆을 보여 준다
         private void AnimatePreview() {
             if (frames == null || preview == null) {
                 return;
             }
-            clock += Time.unscaledDeltaTime;
-            int pose = Mathf.FloorToInt(clock / poseSeconds) % 3;
-            var set = pose == 0 ? frames.Idle : pose == 1 ? frames.Walk : frames.Jump;
-            if (set == null || set.Length == 0) {
-                set = frames.Idle;
-            }
-            preview.sprite = set[Mathf.FloorToInt(clock * 8f) % set.Length];
-            bool left = Mathf.FloorToInt(clock / (poseSeconds * 2f)) % 2 == 1;
+            var (sprite, left) = Preview(frames, ReadMove(), Time.unscaledTime, view);
+            preview.sprite = sprite;
             preview.rectTransform.localScale = new Vector3(left ? -1f : 1f, 1f, 1f);
+        }
+
+        // -1 왼쪽, 1 오른쪽. 이름을 치는 중의 글자 키는 이동이 아니다
+        private float ReadMove() {
+            if (nameField != null && nameField.isFocused) {
+                return 0f;
+            }
+            float move = 0f;
+            var kb = Keyboard.current;
+            if (kb != null) {
+                move += kb.dKey.isPressed ? 1f : 0f;
+                move -= kb.aKey.isPressed ? 1f : 0f;
+            }
+            var pad = Gamepad.current;
+            if (move == 0f && pad != null && Mathf.Abs(pad.leftStick.x.ReadValue()) > StickDeadZone) {
+                move = Mathf.Sign(pad.leftStick.x.ReadValue());
+            }
+            return move;
         }
 
         // 씬에서 비워 둔 버튼은 건너뛴다 (비운 칸은 Unity 의 가짜 null 이라 ?. 를 쓰지 않음)
         private static void Bind(Button b, UnityEngine.Events.UnityAction action) {
             if (b != null) {
+                b.onClick.AddListener(Sfx.Click);
                 b.onClick.AddListener(action);
             }
         }
@@ -264,12 +294,6 @@ namespace Erth.UI {
         private static void SetLabel(Button b, string text) {
             if (b != null) {
                 UiKit.SetButtonText(b, text);
-            }
-        }
-
-        private static void Clear(RectTransform area) {
-            for (int i = area.childCount - 1; i >= 0; i--) {
-                Destroy(area.GetChild(i).gameObject);
             }
         }
     }

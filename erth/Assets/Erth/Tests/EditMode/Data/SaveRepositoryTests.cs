@@ -38,6 +38,85 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
+        public void 옷장에서_산_것을_저장하고_불러온다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample() with { Owned = OwnedLooks.Default.With(LookPart.Hat, 3) });
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+            Assert.IsTrue(back.Owned.Has(LookPart.Hat, 3));
+            Assert.IsFalse(back.Owned.Has(LookPart.Hat, 2));
+        }
+
+        [Test]
+        public void 산_목록이_없는_예전_저장은_기본만_가진다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample());
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+            Assert.IsTrue(back.Owned == null || !back.Owned.Has(LookPart.Hat, 1));
+        }
+
+        [Test]
+        public void 하루를_쉬게_한_것도_저장한다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample() with { HaruResting = true });
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+            Assert.IsTrue(back.HaruResting);
+            Assert.IsTrue(back.HaruJoined);
+        }
+
+        [Test]
+        public void 저장한_일차_시각_오늘_한_일을_그대로_불러온다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample() with { Clock = new ClockState(9, 300f), Today = new DayTally(4, 12, 2) });
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+            Assert.AreEqual(new ClockState(9, 300f), back.Clock);
+            Assert.AreEqual(new DayTally(4, 12, 2), back.Today);
+        }
+
+        [Test]
+        public void 일차가_없는_예전_저장은_1일차_아침이다() {
+            var source = new MemorySaveDataSource();
+            source.Write("{\"version\":2,\"playerName\":\"나\"}");
+            var back = ((Result<SaveState, SaveError>.Success)new SaveRepository(source).Load()).Data;
+            Assert.AreEqual(ClockState.Start, back.Clock);
+            Assert.AreEqual(DayTally.Empty, back.Today);
+        }
+
+        [Test]
+        public void 위협도와_파손_건물을_불러온다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample() with { Threat = ThreatLevel.Normal, Buildings = new[] { new PlacedBuildingState("house", 4, 9, 2, true) } });
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+            Assert.AreEqual(ThreatLevel.Normal, back.Threat);
+            Assert.IsTrue(back.Buildings[0].IsDamaged);
+        }
+
+        [Test]
+        public void 오늘의_의뢰를_저장하고_불러온다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            var requests = new DailyRequestState(4, new[] {
+                new RequestSlot(RequestKind.Wood, 7, false), new RequestSlot(RequestKind.Purify, 15, true) }, false, true);
+            repo.Save(Sample() with { Requests = requests });
+
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data.Requests;
+
+            Assert.AreEqual(4, back.Day);
+            Assert.AreEqual(2, back.Slots.Count);
+            Assert.AreEqual(new RequestSlot(RequestKind.Wood, 7, false), back.Slots[0]);
+            Assert.IsTrue(back.Slots[1].IsDone);
+            Assert.IsTrue(back.IsCollapsed);
+        }
+
+        [Test]
+        public void 의뢰_칸이_없는_옛_저장은_의뢰_없음으로_읽는다() {
+            var repo = new SaveRepository(new MemorySaveDataSource());
+            repo.Save(Sample());
+
+            var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
+
+            Assert.IsNull(back.Requests);
+        }
+
+        [Test]
         public void EmptyStorageIsNotFound() {
             var repo = new SaveRepository(new MemorySaveDataSource());
             Assert.IsFalse(repo.Exists);

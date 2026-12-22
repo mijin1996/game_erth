@@ -4,6 +4,7 @@
     "references": [
         "Erth.Data",
         "Erth.Domain",
+        "JoystickPack",
         "Erth.Presentation",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",

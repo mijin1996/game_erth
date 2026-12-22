@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Character.unity
     guid: 603850d689913e740bc025bbd0293b92
   - enabled: 1
+    path: Assets/Scenes/Prologue.unity
+    guid: dd68c1bcd85f8104086fbaf2c2e725d3
+  - enabled: 1
     path: Assets/Scenes/Play.unity
     guid: 1193f41c7e7859d438963618e0a7587e
   m_configObjects: {}

@@ -27,6 +27,36 @@ namespace Erth.Tests.Flow {
         }
 
         [Test]
+        public void 프롤로그는_새_요청마다_안_본_상태로_시작한다() {
+            // Given
+            GameSession.RequestNew("나", Look.Default);
+            GameSession.FinishPrologue();
+            Assert.IsTrue(GameSession.PrologueSeen);
+            // When
+            GameSession.RequestNew("나", Look.Default);
+            // Then
+            Assert.IsFalse(GameSession.PrologueSeen);
+        }
+
+        [Test]
+        public void 프롤로그_본_표시는_시작하면_지워진다() {
+            // Given
+            GameSession.RequestNew("나", Look.Default);
+            GameSession.FinishPrologue();
+            // When
+            GameSession.Clear();
+            // Then
+            Assert.IsFalse(GameSession.PrologueSeen);
+        }
+
+        [Test]
+        public void 빌드_순서는_타이틀_캐릭터_프롤로그_플레이다() {
+            CollectionAssert.AreEqual(
+                new[] { Erth.EditorTools.SetupPaths.TitleScene, Erth.EditorTools.SetupPaths.CharacterScene, Erth.EditorTools.SetupPaths.PrologueScene, Erth.EditorTools.SetupPaths.MainScene },
+                Erth.EditorTools.BuildSettingsStep.Order);
+        }
+
+        [Test]
         public void 이어하기는_혼자_모드로_요청된다() {
             // Given
             GameSession.ChooseMode(GameMode.LocalCoop);

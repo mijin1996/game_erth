@@ -5,8 +5,8 @@ using Erth.Domain.Model;
 
 namespace Erth.Domain.Service {
     /// <summary>지을 수 있을 때의 계획: 새로 짓기 또는 강화.</summary>
-    public sealed record BuildPlan(string Id, int X, int Y, PlacedBuilding Target, IReadOnlyList<Cost> Cost) {
-        public bool IsUpgrade => Target != null;
+    public sealed record BuildPlan(string Id, int X, int Y, PlacedBuilding Target, IReadOnlyList<Cost> Cost, bool IsRepair = false) {
+        public bool IsUpgrade => Target != null && !IsRepair;
     }
 
     /// <summary>지을 수 없을 때의 이유. 강화 대상이 있으면 함께 알려 준다 (예: 재료 부족한 강화).</summary>
@@ -19,6 +19,8 @@ namespace Erth.Domain.Service {
 
         /// <summary>건물이 지어지거나(false) 강화될 때(true) 알린다.</summary>
         public event Action<PlacedBuilding, bool> Built;
+        public event Action<PlacedBuilding> Damaged;
+        public event Action<PlacedBuilding> Repaired;
 
         public VillageService(GameConfig config) {
             this.config = config;
@@ -63,6 +65,46 @@ namespace Erth.Domain.Service {
             return b == null ? 0 : b.Level;
         }
 
+        /// <summary>효과를 계산할 때 쓰는 레벨. 파손되면 절반(내림).</summary>
+        public int PowerOf(string id) {
+            var b = Find(id);
+            return b == null ? 0 : b.IsDamaged ? b.Level / 2 : b.Level;
+        }
+
+        /// <summary>꾸미기가 아니고 성한 건물 중 균열에 가까운 순서로 파손한다.</summary>
+        public IReadOnlyList<PlacedBuilding> DamageNearest(IReadOnlyList<GridPoint> rifts, int count) {
+            var targets = buildings.FindAll(b => !b.IsDamaged && config.FindBuilding(b.Id)?.IsDeco == false);
+            targets.Sort((a, b) => RiftDistance(a, rifts).CompareTo(RiftDistance(b, rifts)));
+            if (targets.Count > count) {
+                targets.RemoveRange(count, targets.Count - count);
+            }
+            foreach (var b in targets) {
+                b.Damage();
+                Damaged?.Invoke(b);
+            }
+            return targets;
+        }
+
+        /// <summary>건설 비용의 일정 비율 (재료별 올림).</summary>
+        public IReadOnlyList<Cost> RepairCost(string id) {
+            var basic = config.FindBuilding(id).CostAt(0);
+            var list = new Cost[basic.Count];
+            for (int i = 0; i < list.Length; i++) {
+                list[i] = new Cost(basic[i].Res, (int)Math.Ceiling(basic[i].Amount * config.Invasion.RepairRate - 0.0001f));
+            }
+            return list;
+        }
+
+        private float RiftDistance(PlacedBuilding b, IReadOnlyList<GridPoint> rifts) {
+            float half = SizeOf(b.Id) / 2f;
+            float best = float.MaxValue;
+            foreach (var r in rifts) {
+                float dx = r.X - (b.X + half), dy = r.Y - (b.Y + half);
+                best = Math.Min(best, dx * dx + dy * dy);
+            }
+            return best;
+        }
+
         public PlacedBuilding Find(string id) {
             return buildings.Find(x => x.Id == id);
         }
@@ -89,6 +131,12 @@ namespace Erth.Domain.Service {
             var hit = Overlapping(x, y, spec.Size);
             var hitSpec = hit == null ? null : config.FindBuilding(hit.Id);
             if (hitSpec != null && !hitSpec.IsDeco) {
+                if (hit.IsDamaged) {
+                    var fix = RepairCost(hit.Id);
+                    return wallet.CanAfford(fix)
+                        ? Result<BuildPlan, BuildRejection>.Ok(new BuildPlan(hit.Id, hit.X, hit.Y, hit, fix, true))
+                        : Reject(BuildError.NotEnough, hit);
+                }
                 if (!hit.CanUpgrade) {
                     return Reject(BuildError.MaxLevel, hit);
                 }
@@ -120,7 +168,10 @@ namespace Erth.Domain.Service {
             }
             var p = ok.Data;
             wallet.Spend(p.Cost);
-            if (p.IsUpgrade) {
+            if (p.IsRepair) {
+                p.Target.Repair();
+                Repaired?.Invoke(p.Target);
+            } else if (p.IsUpgrade) {
                 p.Target.Upgrade();
                 Built?.Invoke(p.Target, true);
             } else {
@@ -140,7 +191,7 @@ namespace Erth.Domain.Service {
             foreach (var b in saved) {
                 var spec = config.FindBuilding(b.Id);
                 if (spec != null) {
-                    buildings.Add(new PlacedBuilding(b.Id, b.X, b.Y, b.Level, spec.MaxLevel));
+                    buildings.Add(new PlacedBuilding(b.Id, b.X, b.Y, b.Level, spec.MaxLevel, b.IsDamaged));
                 }
             }
         }

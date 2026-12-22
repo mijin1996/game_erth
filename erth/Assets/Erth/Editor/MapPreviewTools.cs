@@ -158,16 +158,17 @@ namespace Erth.EditorTools {
         private static readonly (string name, string note)[] SystemSlots = {
             (SceneNames.Fx, "타격 · 폭발 · 마법 이펙트 (파티클) — Scripts/Presentation/Fx/FxSystem.cs"),
             (SceneNames.Sound, "효과음 · 배경음악 — Fx/Sfx.cs"),
-            (SceneNames.DayNight, "현실 시계 낮밤 · 조명 · 회색 세상 — World/DayNight.cs"),
+            (SceneNames.DayNight, "게임 시계 낮밤 · 조명 · 회색 세상 — World/DayNight.cs"),
             (SceneNames.World, "바닥 · 나무 · 바위 · 폐허 · 동굴 · 균열 · 모닥불 (배치는 '맵 편집' 표식) — World/WorldView.cs"),
             (SceneNames.Village, "지은 건물 그림 — Village/VillageView.cs"),
-            (SceneNames.Build, "건설 모드 (B) — Village/BuildMode.cs"),
+            (SceneNames.Build, "건설 모드 (Z) — Village/BuildMode.cs"),
             (SceneNames.Enemies, "괴물 생성 · 보스 — Enemies/EnemySpawner.cs"),
             (SceneNames.Story, "할머니 · 모모 · 보리 · 이야기 진행 — Story/StoryDirector.cs"),
             (SceneNames.Dialogue, "대화 상자 — UI/DialogueBox.cs"),
             (SceneNames.Hud, "자원 · 체력 · 시계 · 목표 표시 — UI/Hud.cs"),
             (SceneNames.Touch, "휴대폰 · 태블릿 터치 조작 (GameBootstrap 의 기기 설정) — UI/TouchControls.cs"),
             (SceneNames.Menus, "타이틀 · 일시정지 · 게임오버 · 엔딩 화면 — UI/Overlays.cs"),
+            (SceneNames.Wardrobe, "상점 앞에서 여는 옷장 (골드로 외모 사기 · 갈아입기, 조각은 하이어라키에서 수정) — UI/WardrobeScreen.cs"),
             (SceneNames.Guide, "처음 플레이 조작 익히기 (반투명 화면 · 큰 키 하나씩, 인스펙터에서 단계 · 글자 크기 수정, 게임 중 H 로 다시 보기) — UI/ControlsGuide.cs"),
         };
 

@@ -56,33 +56,27 @@ namespace Erth.Input {
         }
     }
 
-    /// <summary>키 배치 한 벌. PC 표준: Z 점프 · X 공격 · C 구르기 · V 마법 (J/K/L/U는 보조 키).</summary>
+    /// <summary>키 배치 한 벌. 헷갈리지 않게 동작마다 키는 하나 (PC: Space 점프 · X 공격 · C 구르기 · V 마법).</summary>
     public sealed class KeyScheme {
         public Key Up, Down, Left, Right;
-        public Key[] Attack, Roll, Jump, Swap, Build, Cast, Element;
+        public Key Attack, Roll, Jump, Swap, Build, Cast, Element;
 
         public static readonly KeyScheme Player1 = new KeyScheme {
             Up = Key.W, Down = Key.S, Left = Key.A, Right = Key.D,
-            Attack = new[] { Key.X, Key.J }, Roll = new[] { Key.C, Key.K, Key.Space }, Jump = new[] { Key.Z, Key.L },
-            Swap = new[] { Key.Q }, Build = new[] { Key.B }, Cast = new[] { Key.V, Key.U }, Element = new[] { Key.E, Key.I }
+            Attack = Key.X, Roll = Key.C, Jump = Key.Space, Swap = Key.Q, Build = Key.Z, Cast = Key.V, Element = Key.E
         };
 
         public static readonly KeyScheme Player2 = new KeyScheme {
             Up = Key.UpArrow, Down = Key.DownArrow, Left = Key.LeftArrow, Right = Key.RightArrow,
-            Attack = new[] { Key.Enter, Key.Numpad1 }, Roll = new[] { Key.RightShift, Key.Numpad2 }, Jump = new[] { Key.Slash, Key.Numpad3 },
-            Swap = new[] { Key.Period, Key.Numpad0 }, Build = Array.Empty<Key>(), Cast = new[] { Key.Quote, Key.Numpad4 },
-            Element = new[] { Key.Semicolon, Key.Numpad5 }
+            Attack = Key.Enter, Roll = Key.RightShift, Jump = Key.Slash, Swap = Key.Period, Cast = Key.Quote, Element = Key.Semicolon
         };
     }
 
     public sealed class KeyboardSource : IInputSource {
         private readonly KeyScheme keys;
-        private readonly bool arrowsToo;
 
-        /// <param name="arrowsToo">혼자 할 때는 방향키로도 움직인다 (2P가 없을 때만).</param>
-        public KeyboardSource(KeyScheme keys, bool arrowsToo) {
+        public KeyboardSource(KeyScheme keys) {
             this.keys = keys;
-            this.arrowsToo = arrowsToo;
         }
 
         public void Read(ref PlayerCommands c) {
@@ -92,12 +86,8 @@ namespace Erth.Input {
             }
             c.Move.x += Held(kb, keys.Right) - Held(kb, keys.Left);
             c.Move.y += Held(kb, keys.Up) - Held(kb, keys.Down);
-            if (arrowsToo) {
-                c.Move.x += Held(kb, Key.RightArrow) - Held(kb, Key.LeftArrow);
-                c.Move.y += Held(kb, Key.UpArrow) - Held(kb, Key.DownArrow);
-            }
             c.Attack |= Pressed(kb, keys.Attack);
-            c.AttackHeld |= AnyHeld(kb, keys.Attack);
+            c.AttackHeld |= Held(kb, keys.Attack) > 0f;
             c.Roll |= Pressed(kb, keys.Roll);
             c.Jump |= Pressed(kb, keys.Jump);
             c.Swap |= Pressed(kb, keys.Swap);
@@ -106,30 +96,17 @@ namespace Erth.Input {
             c.Element |= Pressed(kb, keys.Element);
         }
 
+        // Key.None = 그 사람에게 없는 동작 (2P 건설)
         private static float Held(Keyboard kb, Key k) {
             return k != Key.None && kb[k].isPressed ? 1f : 0f;
         }
 
-        private static bool AnyHeld(Keyboard kb, Key[] list) {
-            foreach (var k in list) {
-                if (kb[k].isPressed) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool Pressed(Keyboard kb, Key[] list) {
-            foreach (var k in list) {
-                if (kb[k].wasPressedThisFrame) {
-                    return true;
-                }
-            }
-            return false;
+        private static bool Pressed(Keyboard kb, Key k) {
+            return k != Key.None && kb[k].wasPressedThisFrame;
         }
     }
 
-    /// <summary>게임패드: A 점프 · X 공격 · B 구르기 · Y 무기 · RT/RB 마법 · LB 속성 · Select 건설 · 오른쪽 스틱 조준.</summary>
+    /// <summary>게임패드: A 점프 · X 공격 · B 구르기 · Y 무기 · RT 마법 · LB 속성 · Select 건설 · 오른쪽 스틱 조준.</summary>
     public sealed class GamepadSource : IInputSource {
         private readonly int index;
 
@@ -155,7 +132,7 @@ namespace Erth.Input {
             c.Jump |= pad.buttonSouth.wasPressedThisFrame;
             c.Roll |= pad.buttonEast.wasPressedThisFrame;
             c.Swap |= pad.buttonNorth.wasPressedThisFrame;
-            c.Cast |= pad.rightTrigger.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame;
+            c.Cast |= pad.rightTrigger.wasPressedThisFrame;
             c.Element |= pad.leftShoulder.wasPressedThisFrame;
             c.Build |= pad.selectButton.wasPressedThisFrame;
         }
@@ -252,17 +229,11 @@ namespace Erth.Input {
         }
     }
 
-    /// <summary>"다음/확인" 공용 판정 (대화 넘기기 등).</summary>
+    /// <summary>게임패드의 "다음". 키보드 · 화면은 버튼을 직접 눌러야 해서 여기에 없다.</summary>
     public static class ConfirmInput {
         public static bool Pressed() {
-            var k = Keyboard.current;
-            if (k != null && (k.xKey.wasPressedThisFrame || k.jKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame
-                || k.spaceKey.wasPressedThisFrame || k.zKey.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame
-                || k.numpadEnterKey.wasPressedThisFrame)) {
-                return true;
-            }
             foreach (var pad in Gamepad.all) {
-                if (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame) {
+                if (pad.buttonSouth.wasPressedThisFrame) {
                     return true;
                 }
             }

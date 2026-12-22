@@ -31,6 +31,8 @@ namespace Erth.EditorTools {
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
+            // 주인공 부품은 실행 중에 겹쳐야 해서 읽을 수 있게 둔다
+            importer.isReadable = assetPath.StartsWith(AssetBaker.ArtFolder + "/hero/");
         }
     }
 }

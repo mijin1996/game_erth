@@ -1,6 +1,5 @@
 using Erth.Input;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -12,17 +11,42 @@ namespace Erth.UI {
     public sealed class TouchControls : MonoBehaviour {
         public static bool ForceInEditor;
 
-        private Canvas canvas;
+        [Tooltip("이동 조이스틱 (Joystick Pack). 비우면 코드가 그린 스틱을 쓴다")]
+        public global::Joystick joystick;
+
+        [Header("화면 조각 (하이어라키에서 고치기)")]
+        public Canvas canvas;
+        public Button pauseButton;
+
+        private Canvas stickCanvas;
+        private bool bound;
 
         public bool Enabled => Application.isMobilePlatform || ForceInEditor || (Touchscreen.current != null && Mouse.current == null);
 
         private void Awake() {
-            canvas = UiKit.MakeCanvas(transform, "TouchCanvas", 20);
-            var t = canvas.transform;
+            Build();
+        }
+
+        public void Build() {
+            if (canvas == null) {
+                canvas = UiKit.MakeCanvas(transform, "TouchCanvas", 20);
+                CreateLayout(canvas.transform);
+            }
+            if (!bound) {
+                bound = true;
+                Bind();
+            }
+            Show(false);
+        }
+
+        /// <summary>터치 버튼 조각을 만든다 (씬에 미리 놓을 때와 실행 때 없을 때 같은 모양). 조이스틱 프리팹이 있으면 코드 스틱은 만들지 않는다.</summary>
+        public void CreateLayout(Transform t) {
             var th = UiKit.Theme;
-            var stickBase = UiKit.Circle(t, "Stick", new Vector2(0f, 0f), new Vector2(24f, 24f), 96f, new Color(1f, 1f, 1f, 0.16f));
-            var knob = UiKit.Circle(stickBase.transform, "Knob", new Vector2(0.5f, 0.5f), Vector2.zero, 40f, new Color(1f, 1f, 1f, 0.45f));
-            stickBase.gameObject.AddComponent<TouchStick>().Bind(knob.rectTransform);
+            if (joystick == null) {
+                var stickBase = UiKit.Circle(t, "Stick", new Vector2(0f, 0f), new Vector2(24f, 24f), 96f, new Color(1f, 1f, 1f, 0.16f));
+                var knob = UiKit.Circle(stickBase.transform, "Knob", new Vector2(0.5f, 0.5f), Vector2.zero, 40f, new Color(1f, 1f, 1f, 0.45f));
+                stickBase.gameObject.AddComponent<TouchStick>().knob = knob.rectTransform;
+            }
             Btn(t, "attack", "공격", new Vector2(-24f, 24f), 52f, th.touchAttack);
             Btn(t, "jump", "점프", new Vector2(-84f, 30f), 40f, th.touchJump);
             Btn(t, "roll", "구르기", new Vector2(-30f, 84f), 40f, th.touchRoll);
@@ -30,63 +54,51 @@ namespace Erth.UI {
             Btn(t, "element", "속성", new Vector2(-132f, 54f), 34f, th.touchElement);
             Btn(t, "swap", "무기", new Vector2(-132f, 14f), 34f, th.touchWeapon);
             Btn(t, "build", "건설", new Vector2(-24f, 140f), 34f, th.touchBuild);
-            var pause = UiKit.MakeButton(t, "Pause", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(52f, 22f), "일시정지", () => Game.I.Overlays.TogglePause());
-            pause.GetComponentInChildren<Text>().fontSize = 10;
-            UiKit.Ghost(pause);
-            Show(false);
+            pauseButton = UiKit.MakeButton(t, "Pause", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(52f, 22f), "일시정지", null);
+            pauseButton.GetComponentInChildren<Text>().fontSize = 10;
+            UiKit.Ghost(pauseButton);
+        }
+
+        // 실행 때 코드가 하는 일: 일시정지 단추 잇기, 씬의 조이스틱을 기기 UI 크기에 맞추기
+        private void Bind() {
+            pauseButton.onClick.AddListener(() => Game.I.Overlays.TogglePause());
+            if (joystick != null) {
+                stickCanvas = joystick.GetComponentInParent<Canvas>(true);
+                var scaler = stickCanvas.GetComponent<CanvasScaler>();
+                if (scaler != null) {
+                    scaler.referenceResolution = UiKit.ReferenceResolution;
+                    scaler.matchWidthOrHeight = UiKit.MatchWidthOrHeight;
+                }
+            }
         }
 
         private static void Btn(Transform parent, string id, string label, Vector2 pos, float size, Color color) {
             var img = UiKit.Circle(parent, id, new Vector2(1f, 0f), pos, size, color);
             UiKit.Label(img.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), 11, TextAnchor.MiddleCenter, Color.white, label);
-            img.gameObject.AddComponent<TouchButton>().Id = id;
+            img.gameObject.AddComponent<TouchButton>().id = id;
+        }
+
+        /// <summary>대화 중에는 조작 버튼을 가린다 (대화는 Next · Skip 만 쓴다).</summary>
+        public void Concentrate(bool on) {
+            canvas.enabled = !on;
+            if (stickCanvas != null) {
+                stickCanvas.enabled = !on;
+            }
         }
 
         public void Show(bool on) {
             canvas.gameObject.SetActive(on && Enabled);
-        }
-
-        /// <summary>누르는 동안 TouchSource에 알리는 버튼.</summary>
-        private sealed class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler {
-            public string Id;
-
-            public void OnPointerDown(PointerEventData e) {
-                Game.I.Touch.Press(Id);
-                transform.localScale = Vector3.one * 0.9f;
-            }
-
-            public void OnPointerUp(PointerEventData e) {
-                Game.I.Touch.Release(Id);
-                transform.localScale = Vector3.one;
+            if (stickCanvas != null) {
+                stickCanvas.gameObject.SetActive(on && Enabled);
             }
         }
 
-        /// <summary>끌면 방향이 되는 가상 스틱.</summary>
-        private sealed class TouchStick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler {
-            private RectTransform knob;
-            private RectTransform area;
-
-            public void Bind(RectTransform knobRect) {
-                knob = knobRect;
-                area = (RectTransform)transform;
+        private void Update() {
+            if (stickCanvas == null || Game.I == null) {
+                return;
             }
-
-            public void OnPointerDown(PointerEventData e) {
-                OnDrag(e);
-            }
-
-            public void OnDrag(PointerEventData e) {
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out var local);
-                float radius = area.rect.width * 0.5f;
-                var v = Vector2.ClampMagnitude((local - area.rect.center) / radius, 1f);
-                knob.anchoredPosition = v * (radius - 16f);
-                Game.I.Touch.Stick = v;
-            }
-
-            public void OnPointerUp(PointerEventData e) {
-                knob.anchoredPosition = Vector2.zero;
-                Game.I.Touch.Stick = Vector2.zero;
-            }
+            bool live = stickCanvas.isActiveAndEnabled && !Game.I.Paused;
+            Game.I.Touch.Stick = live ? joystick.Direction : Vector2.zero;
         }
     }
 }

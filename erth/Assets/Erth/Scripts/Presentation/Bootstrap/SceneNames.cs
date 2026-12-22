@@ -7,6 +7,7 @@ namespace Erth {
         // 씬 (Assets/Scenes/*.unity, 빌드 순서 = 이 순서)
         public const string TitleScene = "Title";
         public const string CharacterScene = "Character";
+        public const string PrologueScene = "Prologue";
         public const string PlayScene = "Play";
 
         public const string Bootstrap = "GameBootstrap";
@@ -27,6 +28,7 @@ namespace Erth {
         public const string Hud = "HUD (Hud)";
         public const string Touch = "TouchControls";
         public const string Menus = "Menus (Overlays)";
+        public const string Wardrobe = "Wardrobe (WardrobeScreen)";
         public const string Guide = "ControlsGuide";
 
         /// <summary>예전 이름(짧은 영어 · 한글) → 지금 이름 (이미 만든 씬을 열 때 바꿔 준다).</summary>

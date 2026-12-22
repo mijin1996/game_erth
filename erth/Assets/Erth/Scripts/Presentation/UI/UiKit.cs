@@ -1,5 +1,6 @@
 using System;
 using Erth.Art;
+using Erth.Fx;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -156,7 +157,7 @@ namespace Erth.UI {
             SetOutline(t, false);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             b.onClick.AddListener(() => {
-                Game.I?.Sfx.Play("pick");
+                Sfx.Click();
                 onClick?.Invoke();
             });
             return b;

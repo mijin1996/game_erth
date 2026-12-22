@@ -156,11 +156,26 @@ namespace Erth.Art {
                 p.Rect(1, 12, 14, 3, Pal.Hex("#5a3a1e"));
                 p.Rect(3, 10, 3, 4, Pal.Hex("#6b4423"));
                 p.Rect(10, 10, 3, 4, Pal.Hex("#6b4423"));
-                p.Rect(5, 6 - frame, 6, 6 + frame, Pal.Hex("#ff8a2a"));
-                p.Rect(6, 3 + frame, 4, 5, Pal.Gold);
-                p.Rect(7, 7, 2, 3, Pal.Hex("#fff7d6"));
-                p.Rect(6, 8, 1, 1, Pal.Ink);
-                p.Rect(9, 8, 1, 1, Pal.Ink);
+                // 불꽃 혀와 튀는 불씨가 장마다 자리를 바꿔 피어오르는 느낌을 낸다
+                var flame = Pal.Hex("#ff8a2a");
+                p.Rect(4, 8, 8, 4, flame);
+                p.Rect(5, 6, 6, 2, flame);
+                if (frame == 0) {
+                    p.Rect(7, 3, 2, 3, flame);
+                    p.Rect(10, 4, 1, 2, flame);
+                    p.Rect(4, 2, 1, 1, Pal.Gold);
+                } else if (frame == 1) {
+                    p.Rect(6, 2, 2, 4, flame);
+                    p.Rect(4, 5, 1, 2, flame);
+                    p.Rect(10, 1, 1, 1, Pal.Gold);
+                } else {
+                    p.Rect(8, 4, 2, 2, flame);
+                    p.Rect(9, 1, 1, 2, flame);
+                    p.Rect(5, 0, 1, 1, Pal.Gold);
+                }
+                p.Rect(6, 7, 4, 4, Pal.Gold);
+                p.Rect(7, 5 + frame % 2, 2, 2, Pal.Gold);
+                p.Rect(7, 9, 2, 2, Pal.Hex("#fff7d6"));
                 return p.ToSprite(new Vector2(0.5f, 0.1f));
             });
         }

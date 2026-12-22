@@ -40,6 +40,21 @@ namespace Erth.Enemies {
 
         private float SpeedFactor => Time.time < slowUntil ? 1f - Mathf.Clamp01(slowAmount) : 1f;
 
+        private bool isInvader;
+        private float shootScale = 1f;
+
+        /// <summary>침공 몬스터: 할 일이 없으면 마을로 향한다.</summary>
+        public void MakeInvader() {
+            isInvader = true;
+        }
+
+        /// <summary>엘리트: 체력 배수, 1.5배 크기, 탄 2배.</summary>
+        public void MakeElite(float hpMultiplier) {
+            Hp = Mathf.RoundToInt(Hp * hpMultiplier);
+            shootScale = 0.5f;
+            transform.localScale = Vector3.one * 1.5f;
+        }
+
         private State state = State.Idle;
         private float stateTimer, shootTimer, hitTimer, bob;
         private int phase;
@@ -79,7 +94,7 @@ namespace Erth.Enemies {
 
         private void Update() {
             var g = Game.I;
-            if (g == null || g.Paused || g.Over) {
+            if (g == null || g.Paused) {
                 return;
             }
             float dt = Time.deltaTime * SpeedFactor;
@@ -106,7 +121,12 @@ namespace Erth.Enemies {
                         stateTimer = Random.Range(1f, 2.5f);
                         wander = Random.insideUnitCircle.normalized * (12f * Map.Px);
                     }
-                    transform.position = Position + wander * dt;
+                    if (isInvader) {
+                        Vector2 march = (g.Map.Fire - Position).normalized;
+                        transform.position = Position + march * Def.Speed * Map.Px * dt;
+                    } else {
+                        transform.position = Position + wander * dt;
+                    }
                     if (d < Def.AggroRange) {
                         state = State.Alert;
                         stateTimer = 0.45f;
@@ -138,7 +158,7 @@ namespace Erth.Enemies {
                         g.Fx.Play("muzzle", Position, 0f, null, Palette);
                         BulletPatterns.Fire(this, target.Position, Time.time, 0, false);
                         state = State.Chase;
-                        shootTimer = Def.ShootInterval * (g.DayNight.IsNight ? g.Data.Rules.NightShootMultiplier : 1f);
+                        shootTimer = Def.ShootInterval * shootScale * (g.DayNight.IsNight ? g.Data.Rules.NightShootMultiplier : 1f);
                     }
                     break;
             }
@@ -225,7 +245,7 @@ namespace Erth.Enemies {
                 g.Fx.Play("bossdie", Position);
                 g.Director.OnGuardianPurified();
             } else {
-                g.Kills++;
+                g.CountKill();
                 g.Fx.Play("kill", Position, 0f, null, Palette);
                 g.Cam.HitStop(0.06f);
                 for (int i = 0; i < Def.Gold; i++) {

@@ -76,9 +76,9 @@ namespace Erth.Player {
         }
 
         /// <summary>사람이 조작: 키보드 한 벌 + 게임패드 + (1P면) 마우스 조준 + (모바일이면) 터치.</summary>
-        public void UseHuman(KeyScheme keys, int pad, bool mouse, bool arrowsToo, TouchSource touch) {
+        public void UseHuman(KeyScheme keys, int pad, bool mouse, TouchSource touch) {
             Controls = new CompositeInput(
-                new KeyboardSource(keys, arrowsToo),
+                new KeyboardSource(keys),
                 new GamepadSource(pad),
                 mouse ? new MouseAimSource(() => Position + Vector2.up * (4f * Map.Px)) : null,
                 touch);
@@ -134,7 +134,7 @@ namespace Erth.Player {
 
         // ---------- 루프 ----------
         private void Update() {
-            if (G == null || !G.Running || G.Paused || Hidden || G.Over) {
+            if (G == null || !G.Running || G.Paused || Hidden) {
                 UpdateVisual(0f);
                 return;
             }
@@ -154,11 +154,16 @@ namespace Erth.Player {
             Caster.Tick(dt, D.Magic.ManaRegen);
             Controls.Poll();
             var c = Controls.Current;
-            if (Time.frameCount - G.Dialogue.ClosedFrame <= 1) {
+            if (Time.frameCount - G.Dialogue.ClosedFrame <= 1 || Time.frameCount - G.Wardrobe.ClosedFrame <= 1) {
                 c = new PlayerCommands { Move = c.Move };
             }
             AimDir = c.Aim.sqrMagnitude > 0.01f ? c.Aim.normalized : Facing;
             HandleActions(c);
+            if (G.Build.IsActiveFor(this)) {
+                // 건설 중에는 캐릭터가 아니라 건물 자리가 움직인다
+                G.Build.Steer(c.Move, dt);
+                c = new PlayerCommands();
+            }
             Move(c, dt);
             UpdateVisual(dt);
         }
@@ -177,6 +182,9 @@ namespace Erth.Player {
                 return;
             }
             if (c.Attack && !IsAi && G.Director.TryTalk(this)) {
+                return;
+            }
+            if (c.Attack && !IsAi && G.Wardrobe.TryOpen(this)) {
                 return;
             }
             if (c.Swap) {
@@ -308,7 +316,7 @@ namespace Erth.Player {
             cooldown = w.Cooldown;
             attackTimer = AttackShow;
             animTime = 0f;
-            int dmg = CombatService.Damage(D, w, G.Village.LevelOf("smith"));
+            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith"));
             Vector2 chest = Position + Vector2.up * (3f * Map.Px);
             Vector2 dir = AimDir;
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -373,6 +381,13 @@ namespace Erth.Player {
             }
         }
 
+        /// <summary>자고 일어남: 체력 · 마나 가득.</summary>
+        public void RestoreFull() {
+            Downed.Clear();
+            Hp = MaxHp;
+            Caster.Mana.Restore(Caster.Mana.Max);
+        }
+
         public void RespawnAtVillage(bool penalty) {
             int lost = penalty ? G.Wallet.LoseFraction("gold", D.Rules.RespawnGoldLoss) : 0;
             Downed.Clear();
@@ -423,19 +438,22 @@ namespace Erth.Player {
             if (frames == null || Hidden) {
                 return;
             }
-            var list = frames.For(pose);
+            bool front = HeroArt.ShowsFront(pose, Facing);
+            bool back = HeroArt.ShowsBack(pose, Facing);
+            var view = front ? frames.Front : back ? frames.Back : frames;
+            var list = view.For(pose);
             float fps = pose == HeroPose.Run ? 13f : pose == HeroPose.Roll ? 24f : pose == HeroPose.Walk ? 9f : pose == HeroPose.Win ? 6f : 2.2f;
             var sprite = list[Mathf.FloorToInt(animTime * fps) % list.Length];
             if ((blinkTimer -= dt) < 0f) {
                 if (pose == HeroPose.Idle) {
-                    sprite = frames.Blink;
+                    sprite = view.Blink;
                 }
                 if (blinkTimer < -0.12f) {
                     blinkTimer = Random.Range(2f, 4f);
                 }
             }
             body.sprite = sprite;
-            bool left = Facing.x < -0.2f;
+            bool left = !front && !back && Facing.x < -0.2f;
             body.flipX = left;
             body.transform.localPosition = new Vector3(0f, Z, 0f);
             shadow.transform.localPosition = new Vector3(0f, -0.02f, 0f);
@@ -444,7 +462,7 @@ namespace Erth.Player {
             body.color = flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
             bool blinkOut = invuln > 0f && rollLeft <= 0f && flash <= 0f && !IsDown && Mathf.FloorToInt(Time.time * 20f) % 2 == 1;
             body.enabled = !blinkOut;
-            UpdateWeaponVisual(left);
+            UpdateWeaponVisual(left, front);
             UpdateOrb(left);
         }
 
@@ -468,7 +486,7 @@ namespace Erth.Player {
             orb.sortingOrder = Mathf.Sin(a) < 0f ? 1 : 4;
         }
 
-        private void UpdateWeaponVisual(bool left) {
+        private void UpdateWeaponVisual(bool left, bool front) {
             bool show = pose != HeroPose.Roll && pose != HeroPose.Down;
             weapon.enabled = show && body.enabled;
             if (!show) {
@@ -482,7 +500,9 @@ namespace Erth.Player {
                 weapon.transform.localPosition = new Vector3(Facing.x * 4f * Map.Px, Z + 5f * Map.Px + Facing.y * 3f * Map.Px, 0f);
                 weapon.transform.localRotation = Quaternion.Euler(0f, 0f, baseAng + swing);
             } else {
-                weapon.transform.localPosition = new Vector3(side * 5f * Map.Px, Z + 3f * Map.Px, 0f);
+                // 칼자루가 손에 닿게: 앞모습은 손이 몸 옆, 옆모습은 몸 안쪽 앞
+                var grip = front ? new Vector2(5f, 3f) : new Vector2(4f, 5f);
+                weapon.transform.localPosition = new Vector3(side * grip.x * Map.Px, Z + grip.y * Map.Px, 0f);
                 weapon.transform.localRotation = Quaternion.identity;
             }
             weapon.flipX = left;

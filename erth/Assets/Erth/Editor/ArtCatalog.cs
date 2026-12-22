@@ -9,7 +9,7 @@ namespace Erth.EditorTools {
     /// <summary>
     /// 게임이 쓰는 모든 고정 스프라이트를 코드로 한 번씩 그려 (키 → 스프라이트)로 모은다.
     /// 키는 SpriteStore가 알려 주므로 여기서 이름을 따로 짓지 않는다.
-    /// 주인공(외형 조합)과 파티클은 굽지 않는다.
+    /// 주인공은 부품 그림으로 따로 굽고(AssetBaker), 파티클은 굽지 않는다.
     /// </summary>
     public static class ArtCatalog {
         public static IReadOnlyDictionary<string, Sprite> GenerateAll(GameConfig config) {

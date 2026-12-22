@@ -18,6 +18,7 @@ namespace Erth.Data.Dto {
         public bool boriHome;
         public bool guardian;
         public bool haruJoined;
+        public bool haruResting;
         public float gray;
         public float playTime;
         public int maxHp0;
@@ -25,6 +26,20 @@ namespace Erth.Data.Dto {
         public int kills;
         public int combos;
         public string[] foundCombos;
+        public int day;
+        public float daySeconds;
+        public int dayKills;
+        public int dayGold;
+        public int dayBuilt;
+        public int threat;
+        public long[] ownedLooks;   // 옷장에서 산 것 (없으면 기본만)
+        // 오늘의 의뢰 (requestDay 0 = 없음)
+        public int requestDay;
+        public int[] requestKinds;
+        public int[] requestProgress;
+        public bool[] requestDone;
+        public bool requestBonus;
+        public bool requestCollapsed;
     }
 
     [Serializable]
@@ -33,5 +48,6 @@ namespace Erth.Data.Dto {
         public int x;
         public int y;
         public int level;
+        public bool damaged;
     }
 }

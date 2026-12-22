@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Erth.Data.Dto;
 using Erth.Domain.Model;
 
@@ -17,7 +18,7 @@ namespace Erth.Data.Mapper {
             if (d.buildings != null) {
                 foreach (var b in d.buildings) {
                     if (b != null && !string.IsNullOrEmpty(b.id)) {
-                        buildings.Add(new PlacedBuildingState(b.id, b.x, b.y, b.level));
+                        buildings.Add(new PlacedBuildingState(b.id, b.x, b.y, b.level, b.damaged));
                     }
                 }
             }
@@ -29,14 +30,36 @@ namespace Erth.Data.Mapper {
                 buildings,
                 new StorySnapshot(stage, d.pages ?? Array.Empty<bool>(), d.nightSeconds, d.boriFound, d.boriHome, d.guardian, d.gray),
                 d.haruJoined, d.playTime, d.maxHp0, d.maxHp1, d.kills, d.combos,
-                d.foundCombos ?? Array.Empty<string>());
+                d.foundCombos ?? Array.Empty<string>(),
+                new ClockState(Math.Max(1, d.day), Math.Max(0f, d.daySeconds)),
+                new DayTally(d.dayKills, d.dayGold, d.dayBuilt),
+                (ThreatLevel)Math.Max(0, Math.Min(2, d.threat)),
+                d.haruResting,
+                d.ownedLooks == null || d.ownedLooks.Length == 0 ? null : OwnedLooks.FromArray(d.ownedLooks),
+                RequestsFrom(d));
+        }
+
+        // 의뢰 칸이 없거나 모양이 맞지 않는 옛 저장은 "의뢰 없음"으로 읽는다
+        private static DailyRequestState RequestsFrom(SaveDto d) {
+            if (d.requestDay <= 0 || d.requestKinds == null || d.requestProgress == null || d.requestDone == null
+                || d.requestKinds.Length != d.requestProgress.Length || d.requestKinds.Length != d.requestDone.Length) {
+                return null;
+            }
+            var slots = new List<RequestSlot>();
+            for (int i = 0; i < d.requestKinds.Length; i++) {
+                int kind = d.requestKinds[i];
+                if (Enum.IsDefined(typeof(RequestKind), kind)) {
+                    slots.Add(new RequestSlot((RequestKind)kind, Math.Max(0, d.requestProgress[i]), d.requestDone[i]));
+                }
+            }
+            return new DailyRequestState(d.requestDay, slots, d.requestBonus, d.requestCollapsed);
         }
 
         public static SaveDto ToDto(this SaveState s) {
             var buildings = new PlacedBuildingDto[s.Buildings.Count];
             for (int i = 0; i < buildings.Length; i++) {
                 var b = s.Buildings[i];
-                buildings[i] = new PlacedBuildingDto { id = b.Id, x = b.X, y = b.Y, level = b.Level };
+                buildings[i] = new PlacedBuildingDto { id = b.Id, x = b.X, y = b.Y, level = b.Level, damaged = b.IsDamaged };
             }
             var found = new string[s.FoundCombos.Count];
             for (int i = 0; i < found.Length; i++) {
@@ -57,13 +80,27 @@ namespace Erth.Data.Mapper {
                 boriHome = s.Story.BoriHome,
                 guardian = s.Story.Guardian,
                 haruJoined = s.HaruJoined,
+                haruResting = s.HaruResting,
                 gray = s.Story.Gray,
                 playTime = s.PlayTime,
                 maxHp0 = s.MaxHp0,
                 maxHp1 = s.MaxHp1,
                 kills = s.Kills,
                 combos = s.Combos,
-                foundCombos = found
+                foundCombos = found,
+                day = (s.Clock ?? ClockState.Start).Day,
+                daySeconds = (s.Clock ?? ClockState.Start).Seconds,
+                dayKills = (s.Today ?? DayTally.Empty).Kills,
+                dayGold = (s.Today ?? DayTally.Empty).Gold,
+                dayBuilt = (s.Today ?? DayTally.Empty).Built,
+                threat = (int)s.Threat,
+                ownedLooks = s.Owned?.ToArray(),
+                requestDay = s.Requests?.Day ?? 0,
+                requestKinds = s.Requests == null ? null : s.Requests.Slots.Select(r => (int)r.Kind).ToArray(),
+                requestProgress = s.Requests == null ? null : s.Requests.Slots.Select(r => r.Progress).ToArray(),
+                requestDone = s.Requests == null ? null : s.Requests.Slots.Select(r => r.IsDone).ToArray(),
+                requestBonus = s.Requests?.BonusGiven ?? false,
+                requestCollapsed = s.Requests?.IsCollapsed ?? false
             };
         }
     }

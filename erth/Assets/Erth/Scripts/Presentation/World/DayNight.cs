@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using Erth.Domain.Model;
 using Erth.Domain.Service;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,18 +7,17 @@ using UnityEngine.Rendering.Universal;
 
 namespace Erth.World {
     /// <summary>
-    /// 현실 시계로 낮밤 밝기를 정한다 (URP 2D Global Light 2D).
+    /// 게임 시계로 낮밤 밝기를 정한다 (URP 2D Global Light 2D).
     /// 이야기 진행에 따른 회색 세상(채도)과 쓰러짐 연출도 여기서 Volume으로 처리.
     /// </summary>
     public sealed class DayNight : MonoBehaviour {
-        public bool FastMode { get; private set; }
-        public float Hour { get; private set; } = 12f;
+        public ClockState Clock { get; private set; } = ClockState.Start;
+        public float Hour { get; private set; }
         public bool IsNight { get; private set; }
         public LightState State { get; private set; }
 
         private Light2D globalLight;
         private ColorAdjustments color;
-        private float fastHour;
         private readonly List<(Light2D light, float baseIntensity)> pointLights = new List<(Light2D, float)>();
 
         private void Awake() {
@@ -41,6 +40,20 @@ namespace Erth.World {
             }
         }
 
+        /// <summary>새 이야기 · 이어 하기 때 저장된 시각으로 맞춘다.</summary>
+        public void Restore(ClockState clock) {
+            Clock = clock;
+        }
+
+        /// <summary>잠자기: 다음 날 아침으로.</summary>
+        public void Sleep() {
+            int ended = Clock.Day;
+            // 1웨이브 전에 자면 침공은 없던 일이 된다 (성공 · 실패 뒤에도 같다)
+            Game.I.Invasion.Abort();
+            Clock = DayClockService.Sleep(Clock);
+            Game.I.OnNewDay(ended);
+        }
+
         public GameObject AddPointLight(Transform parent, Color c, float radius, float intensity) {
             var go = new GameObject("Light");
             go.transform.SetParent(parent, false);
@@ -55,23 +68,20 @@ namespace Erth.World {
             return go;
         }
 
-        public void ToggleFast() {
-            FastMode = !FastMode;
-            fastHour = Hour;
-        }
-
         private void Update() {
             var g = Game.I;
             if (g == null) {
                 return;
             }
-            if (FastMode) {
-                fastHour = (fastHour + Time.deltaTime * 24f / 120f) % 24f;
-                Hour = fastHour;
-            } else {
-                var now = DateTime.Now;
-                Hour = now.Hour + now.Minute / 60f + now.Second / 3600f;
+            var spec = g.Data.DayNight.Clock;
+            if (g.Running && !g.Paused) {
+                int day = Clock.Day;
+                Clock = DayClockService.Advance(Clock, Time.deltaTime, spec);
+                if (Clock.Day != day) {
+                    g.OnNewDay(day);
+                }
             }
+            Hour = DayClockService.Hour(Clock, spec);
             float nightDark = g.Data.Rules.NightDarkness;
             State = DayNightService.Evaluate(Hour, g.Data.DayNight, nightDark);
             IsNight = DayNightService.IsNight(State, nightDark);
@@ -87,7 +97,7 @@ namespace Erth.World {
 
         private void ApplyColor(Game g) {
             var me = g.Players[0];
-            bool dim = g.Over || (me != null && me.IsDown);
+            bool dim = me != null && me.IsDown;
             float gray = g.Story == null ? 0f : g.Story.Gray;
             if (dim) {
                 gray = Mathf.Max(gray, 0.75f);

@@ -68,6 +68,11 @@ namespace Erth.World {
                     }
                     if (d < 7f * Map.Px) {
                         g.Wallet.Add(res, amount);
+                        if (res == "wood") {
+                            g.CountRequest(Erth.Domain.Model.RequestKind.Wood, amount);
+                        } else if (res == "stone") {
+                            g.CountRequest(Erth.Domain.Model.RequestKind.Stone, amount);
+                        }
                         g.Fx.Play(res == "gold" ? "coin" : "pick", pos);
                         Destroy(gameObject);
                         return;

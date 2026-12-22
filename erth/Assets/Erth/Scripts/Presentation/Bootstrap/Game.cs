@@ -24,7 +24,7 @@ namespace Erth {
     /// 퍼사드(Facade): 도메인 서비스와 화면 시스템을 한곳에서 잇는다. GameBootstrap(조립 지점)이 만든다.
     /// 화면 코드는 Game을 통해 Service를 부르고, Service는 Repository 인터페이스만 안다.
     /// </summary>
-    public sealed class Game : MonoBehaviour {
+    public sealed partial class Game : MonoBehaviour {
         public static Game I { get; private set; }
 
         // ---------- 설정·저장소 (주입됨) ----------
@@ -45,9 +45,11 @@ namespace Erth {
         public GameMode Mode { get; private set; }
         public string PlayerName { get; set; } = "나";
         public Look PlayerLook { get; set; } = Look.Default;
+        /// <summary>옷장에서 산(가진) 외모. 새 게임은 기본만, 불러오면 저장된 것.</summary>
+        public OwnedLooks Owned { get; private set; } = OwnedLooks.Default;
+        public WardrobeScreen Wardrobe { get; private set; }
         public float PlayTime { get; private set; }
         public bool Running { get; private set; }
-        public bool Over { get; private set; }
         public bool Won { get; private set; }
         public Font Font { get; private set; }
         public int Kills { get; set; }
@@ -55,7 +57,7 @@ namespace Erth {
         public int Combos { get; private set; }
         public IReadOnlyCollection<string> FoundCombos => foundCombos;
         public IReadOnlyList<ElementSpec> LearnedMagic { get; private set; } = new ElementSpec[0];
-        public int MagicBonus => Magic.DamageBonus(Village.LevelOf(LibraryId));
+        public int MagicBonus => Magic.DamageBonus(Village.PowerOf(LibraryId));
         public TouchSource Touch { get; } = new TouchSource();
         public bool SaveExists => saves.Exists;
 
@@ -81,6 +83,8 @@ namespace Erth {
         private readonly HashSet<string> foundCombos = new HashSet<string>();
         private readonly HashSet<string> knownElements = new HashSet<string>();
         private float saveTimer;
+        private int lastGold;
+        private DayTally today = DayTally.Empty;
         private string LibraryId { get; set; } = "";
 
         public bool Paused => pauseRequests.Count > 0;
@@ -115,9 +119,11 @@ namespace Erth {
             Spawner = Add<EnemySpawner>(SceneNames.Enemies);
             Director = Add<StoryDirector>(SceneNames.Story);
             Dialogue = Add<DialogueBox>(SceneNames.Dialogue);
+            Dialogue.Host = new GameDialogueHost(this);
             Hud = Add<Hud>(SceneNames.Hud);
             TouchControls = Add<TouchControls>(SceneNames.Touch);
             Overlays = Add<Overlays>(SceneNames.Menus);
+            Wardrobe = Add<WardrobeScreen>(SceneNames.Wardrobe);
             Guide = Add<ControlsGuide>(SceneNames.Guide);
             ApplySettings(settingsRepo.Load(), false);
         }
@@ -158,13 +164,20 @@ namespace Erth {
         }
 
         // ---------- 시작 · 저장 ----------
-        public void StartNew(GameMode mode) {
+        /// <param name="introDone">프롤로그 씬에서 인트로를 이미 봤으면 true — 할머니에게 말 걸기부터 시작한다.</param>
+        public void StartNew(GameMode mode, bool introDone = false) {
             Mode = mode;
+            Owned = OwnedLooks.Default.WithLook(PlayerLook);
             ResetState();
-            Story.Restore(new StorySnapshot(StoryStage.Intro, null, 0f, false, false, false, Data.Rules.GrayStart));
-            Players[1].SetHidden(mode == GameMode.Solo);
+            var stage = introDone ? StoryStage.TalkToGrandma : StoryStage.Intro;
+            Story.Restore(new StorySnapshot(stage, null, 0f, false, false, false, Data.Rules.GrayStart));
+            SetCompanion(mode == GameMode.Solo ? CompanionState.None : CompanionState.None.Join());
             BeginPlay();
-            Director.PlayIntro();
+            if (introDone) {
+                Guide.ShowFirstTime();
+            } else {
+                Director.PlayIntro();
+            }
             Save();
         }
 
@@ -176,6 +189,7 @@ namespace Erth {
             Mode = GameMode.Solo;
             PlayerName = s.PlayerName;
             PlayerLook = s.Look.Clamped(Data.Look);
+            Owned = (s.Owned ?? OwnedLooks.Default).WithLook(PlayerLook);
             ResetState();
             Wallet.Set("wood", s.Wood);
             Wallet.Set("stone", s.Stone);
@@ -188,9 +202,16 @@ namespace Erth {
             foreach (var id in s.FoundCombos) {
                 foundCombos.Add(id);
             }
+            DayNight.Restore(s.Clock);
+            // 위협도는 저장값이 아니라 끝낸 페이지에서 계산한다 (옛 저장의 값은 무시)
+            Threat = CurrentThreat;
+            RestoreRequests(s.Requests);
+            // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
+            today = s.Today;
+            lastGold = s.Gold;
             Players[0].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp0));
             Players[1].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp1));
-            Players[1].SetHidden(!s.HaruJoined);
+            SetCompanion(new CompanionState(s.HaruJoined, s.HaruResting));
             RefreshMagic(false);
             VillageView.RebuildAll();
             WorldView.RefreshGate();
@@ -199,13 +220,32 @@ namespace Erth {
             return true;
         }
 
+        /// <summary>옷장에서 산 것으로 기록한다 (골드는 부른 쪽이 낸다).</summary>
+        public void BuyLook(LookPart part, int index) {
+            Owned = Owned.With(part, index);
+            Save();
+        }
+
+        /// <summary>입은 모습을 바꾼다 (주인공 그림 · 저장 · 대화 초상화가 따라간다).</summary>
+        public void ChangeLook(Look look) {
+            PlayerLook = look.Clamped(Data.Look);
+            Players[0].SetLook(PlayerLook);
+            Save();
+        }
+
         public void Save() {
             if (Story == null) {
                 return;
             }
+            // 침공 중에 끄면 그 밤의 처음부터 다시 한다
+            var clock = DayNight.Clock;
+            if (Invasion.IsActive) {
+                var c = Data.DayNight.Clock;
+                clock = new ClockState(clock.Day, c.MorningSeconds + c.NoonSeconds + c.DuskSeconds);
+            }
             var state = new SaveState(PlayerName, PlayerLook, Wallet.Get("wood"), Wallet.Get("stone"), Wallet.Get("gold"),
-                Village.Snapshot(), Story.Snapshot(), !Players[1].Hidden, PlayTime, Players[0].MaxHp, Players[1].MaxHp,
-                Kills, Combos, new List<string>(foundCombos));
+                Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp, Players[1].MaxHp,
+                Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요");
             }
@@ -213,18 +253,25 @@ namespace Erth {
 
         private void ResetState() {
             ClearPause();
-            Over = false;
             Won = false;
             PlayTime = 0f;
             Kills = 0;
             Grazes = 0;
             Combos = 0;
+            Requests = DailyRequestState.None;
             foundCombos.Clear();
             knownElements.Clear();
             Wallet = new WalletService();
+            Wallet.Changed += TrackGold;
+            lastGold = 0;
+            today = DayTally.Empty;
+            DayNight.Restore(ClockState.Start);
+            ResetNight(ThreatLevel.Calm);
             Village = new VillageService(Data);
             Story = new StoryService(Data);
             Village.Built += OnBuilt;
+            Village.Damaged += OnDamaged;
+            Village.Repaired += OnRepaired;
             Story.StageChanged += OnStageChanged;
             Spawner.Clear();
             SpellProjectile.ClearAll();
@@ -246,9 +293,9 @@ namespace Erth {
             Players[1].Setup(1, Look.Haru, "하루", spawnPoints[1] ?? start + new Vector2(14f * Map.Px, 0f));
             Players[0].SetHidden(false);
             bool coop = Mode == GameMode.LocalCoop;
-            Players[0].UseHuman(KeyScheme.Player1, 0, true, !coop, TouchControls.Enabled ? Touch : null);
+            Players[0].UseHuman(KeyScheme.Player1, 0, true, TouchControls.Enabled ? Touch : null);
             if (coop) {
-                Players[1].UseHuman(KeyScheme.Player2, 1, false, false, null);
+                Players[1].UseHuman(KeyScheme.Player2, 1, false, null);
             } else {
                 Players[1].UseAi(Players[0]);
             }
@@ -263,7 +310,38 @@ namespace Erth {
             Cam.SnapTo(Players[0].transform.position);
         }
 
+        // ---------- 하루 ----------
+        private void TrackGold() {
+            int gold = Wallet.Get("gold");
+            today = today.AddGold(gold - lastGold);
+            lastGold = gold;
+        }
+
+        public void CountKill() {
+            Kills++;
+            today = today.AddKill();
+            CountRequest(RequestKind.Purify);
+        }
+
+        /// <summary>하루가 끝남: 회복하고 정산을 보여 준 뒤 저장.</summary>
+        public void OnNewDay(int endedDay) {
+            if (Invasion.IsActive) {
+                FailInvasion();
+            }
+            Invasion.Abort();
+            ClearInvaders();
+            foreach (var p in Players) {
+                p.RestoreFull();
+            }
+            RollRequests();
+            Overlays.ShowDaySummary(endedDay, today, Director.QuestText().objective, nightResult);
+            nightResult = "";
+            today = DayTally.Empty;
+            Save();
+        }
+
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
+            today = today.AddBuilt();
             var spec = Data.FindBuilding(b.Id);
             if (spec.Effect == BuildingEffect.MaxHp) {
                 foreach (var p in Players) {
@@ -298,7 +376,7 @@ namespace Erth {
         /// <summary>배운 속성·최대 마나를 다시 계산. announce면 새로 배운 마법을 연출한다.</summary>
         private void RefreshMagic(bool announce) {
             LearnedMagic = Magic.Learned(Story);
-            int max = Magic.MaxMana(LearnedMagic.Count, Village.LevelOf(LibraryId));
+            int max = Magic.MaxMana(LearnedMagic.Count, Village.PowerOf(LibraryId));
             foreach (var e in LearnedMagic) {
                 if (knownElements.Add(e.Id) && announce) {
                     foreach (var p in Players) {
@@ -317,6 +395,7 @@ namespace Erth {
 
         public void OnComboTriggered(ComboSpec combo) {
             Combos++;
+            CountRequest(RequestKind.Combo);
             Achieve(AchievementIds.FirstCombo);
             if (foundCombos.Add(combo.Id)) {
                 if (foundCombos.Count >= Data.Magic.Combos.Count) {
@@ -348,7 +427,7 @@ namespace Erth {
 
         // ---------- 루프 ----------
         private void Update() {
-            if (!Running || Paused || Over) {
+            if (!Running || Paused) {
                 return;
             }
             PlayTime += Time.deltaTime;
@@ -358,8 +437,10 @@ namespace Erth {
             }
             Sfx.SetTrack(BossFight());
             if (Players[0].IsDown && Players[1].IsDown) {
-                GameOver();
+                WipeOut();
+                return;
             }
+            UpdateNight(Time.deltaTime);
             if ((saveTimer += Time.deltaTime) > 30f) {
                 saveTimer = 0f;
                 Save();
@@ -368,13 +449,13 @@ namespace Erth {
 
         /// <summary>모바일에서 홈 버튼 등으로 앱이 뒤로 가면 바로 저장한다.</summary>
         private void OnApplicationPause(bool paused) {
-            if (paused && Running && !Over) {
+            if (paused && Running) {
                 Save();
             }
         }
 
         private void OnApplicationQuit() {
-            if (Running && !Over) {
+            if (Running) {
                 Save();
             }
         }
@@ -390,6 +471,19 @@ namespace Erth {
                 }
             }
             return false;
+        }
+
+        /// <summary>하루를 만났는지 · 쉬는 중인지.</summary>
+        public CompanionState Companion { get; private set; } = CompanionState.None;
+
+        // 쉬던 하루가 돌아오면 주인공 옆에 선다 (체력 · 쓰러짐은 그대로라 껐다 켜서 회복할 수 없다)
+        public void SetCompanion(CompanionState next) {
+            var haru = Players[1];
+            if (haru.Hidden && next.IsActive) {
+                haru.PlaceAt(Players[0].Position + new Vector2(14f * Map.Px, 0f));
+            }
+            Companion = next;
+            haru.SetHidden(!next.IsActive);
         }
 
         public PlayerController Partner(PlayerController p) {
@@ -417,31 +511,12 @@ namespace Erth {
             return best;
         }
 
-        private void GameOver() {
-            Over = true;
-            Sfx.Mood(MusicMood.Over);
-            Overlays.ShowGameOver();
-            RequestPause(this);
-        }
-
-        public void RetryFromVillage() {
-            Wallet.Set("gold", Mathf.FloorToInt(Wallet.Get("gold") * Data.Rules.WipeGoldKeep));
-            foreach (var p in Players) {
-                p.RespawnAtVillage(false);
-            }
-            Spawner.ClearNearVillage();
-            Over = false;
-            ReleasePause(this);
-            Sfx.Mood(MusicMood.Normal);
-        }
-
         /// <summary>저장하고 타이틀 씬으로.</summary>
         public void ReturnToTitle() {
-            if (Running && !Over) {
+            if (Running) {
                 Save();
             }
             Running = false;
-            Over = false;
             ClearPause();
             Build.Close();
             Spawner.Clear();

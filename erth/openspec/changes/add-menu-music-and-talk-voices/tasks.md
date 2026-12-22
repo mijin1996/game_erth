@@ -1,0 +1,5 @@
+- [x] 명세
+- [x] `SceneMusic` (씬 오브젝트, 곡은 인스펙터) · 씬에 `Music (SceneMusic)` 배치 (채우기 메뉴)
+- [x] 글자 소리 6종(`talk_*`)을 `SoundBank`에 추가, `DialogueBox`가 두 글자마다 재생
+- [x] 프롤로그에 `Sound (Sfx)` (배경음 끔) 배치
+- [ ] ▶ Play 확인 (타이틀 → 캐릭터 → 프롤로그 → 플레이)

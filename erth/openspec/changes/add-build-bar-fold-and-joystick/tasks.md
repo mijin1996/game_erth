@@ -1,0 +1,4 @@
+- [x] 1 테스트 (`SceneContentTests` 접기)
+- [x] 2 건설 막대 접기
+- [x] 3 조이스틱 연결 (asmdef · TouchControls · 씬 채우기)
+- [ ] 4 ▶ Play (GameBootstrap 기기 = Phone) 확인, 테스트 전체 통과

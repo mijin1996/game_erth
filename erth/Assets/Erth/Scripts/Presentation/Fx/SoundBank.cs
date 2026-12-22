@@ -12,6 +12,14 @@ namespace Erth.Fx {
         public const int Rate = 22050;
         public const string FieldMusic = "music_field";
         public const string BossMusic = "music_boss";
+        public const string NightMusic = "music_night";
+        public const string MenuMusic = "music_menu";   // 타이틀 · 캐릭터 만들기 (잔잔한 기타풍)
+        public const string TalkHaru = "talk_haru";
+        public const string TalkGrandma = "talk_grandma";
+        public const string TalkBori = "talk_bori";
+        public const string TalkFire = "talk_fire";
+        public const string TalkBoss = "talk_boss";
+        public const string TalkNarration = "talk_narr";
 
         private static readonly Dictionary<string, Func<AudioClip>> Recipes = BuildRecipes();
 
@@ -99,7 +107,12 @@ namespace Erth.Fx {
             Add("break", 0.3f, s => { s.Noise(0.25f, 0.6f, 2000f, 200f, false); s.Tone('q', 180f, 60f, 0.15f, 0.2f); });
             Add("kill", 0.35f, s => { s.Noise(0.3f, 0.6f, 2500f, 150f, false); s.Tone('q', 600f, 90f, 0.25f, 0.2f); });
             Add("alert", 0.18f, s => { s.Tone('q', 880f, 880f, 0.06f, 0.2f); s.Tone('q', 1320f, 1320f, 0.08f, 0.2f, 0.07f); });
-            Add("spawn", 0.4f, s => { s.Tone('s', 200f, 700f, 0.35f, 0.2f); s.Noise(0.3f, 0.12f, 600f, 2400f, false); });
+            Add("spawn", 0.4f, s => {
+                // 높은 음 세 개가 빠르게 반짝이며 사라진다
+                s.Tone('s', 1320f, 1346f, 0.12f, 0.16f);
+                s.Tone('s', 1760f, 1795f, 0.12f, 0.16f, 0.05f);
+                s.Tone('s', 2350f, 2397f, 0.12f, 0.16f, 0.1f);
+            });
             Add("charge", 0.5f, s => { s.Tone('s', 220f, 950f, 0.48f, 0.18f); s.Tone('t', 330f, 1400f, 0.48f, 0.08f); });
             Add("shoot", 0.1f, s => s.Tone('q', 700f, 260f, 0.08f, 0.15f));
             Add("boom", 0.5f, s => { s.Noise(0.45f, 0.8f, 1600f, 60f, false); s.Tone('s', 140f, 30f, 0.4f, 0.7f); });
@@ -180,6 +193,13 @@ namespace Erth.Fx {
             Add("nomana", 0.1f, s => s.Tone('q', 220f, 150f, 0.09f, 0.1f));
             Add("pause", 0.15f, s => { s.Tone('q', 660f, 660f, 0.05f, 0.1f); s.Tone('q', 990f, 990f, 0.07f, 0.1f, 0.06f); });
             Add("talk", 0.04f, s => s.Tone('q', 600f, 520f, 0.03f, 0.05f));
+            // 대사 글자 소리: 말하는 사람마다 높이 · 음색이 다르다
+            Add(TalkHaru, 0.05f, s => s.Tone('q', 520f, 500f, 0.045f, 0.05f));
+            Add(TalkGrandma, 0.08f, s => s.Tone('t', 300f, 290f, 0.07f, 0.09f));
+            Add(TalkBori, 0.04f, s => s.Tone('q', 760f, 720f, 0.03f, 0.045f));
+            Add(TalkFire, 0.06f, s => s.Noise(0.05f, 0.1f, 6000f, 3000f, true));
+            Add(TalkBoss, 0.1f, s => s.Tone('w', 110f, 100f, 0.09f, 0.07f));
+            Add(TalkNarration, 0.07f, s => s.Tone('s', 240f, 230f, 0.06f, 0.07f));
             Add("page", 1f, s => {
                 float[] notes = { 523f, 659f, 784f, 1047f, 1319f };
                 for (int i = 0; i < notes.Length; i++) {

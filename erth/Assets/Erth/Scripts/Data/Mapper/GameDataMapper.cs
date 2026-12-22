@@ -38,8 +38,12 @@ namespace Erth.Data.Mapper {
             if (d.look == null || d.look.skins == null || d.look.skins.Length == 0) {
                 return "look";
             }
-            if (d.daynight == null) {
+            if (d.daynight == null || d.daynight.morningSeconds <= 0f || d.daynight.noonSeconds <= 0f
+                || d.daynight.duskSeconds <= 0f || d.daynight.nightSeconds <= 0f) {
                 return "daynight";
+            }
+            if (d.invasion == null || d.invasion.threats == null || d.invasion.threats.Length != 3) {
+                return "invasion";
             }
             if (d.magic == null || d.magic.elements == null || d.magic.combos == null) {
                 return "magic";
@@ -58,8 +62,24 @@ namespace Erth.Data.Mapper {
                 Map(d.buildings, ToModel),
                 d.story.ToModel(),
                 d.look.ToModel(),
-                new DayNightSpec(d.daynight.dawnStart, d.daynight.dayStart, d.daynight.duskStart, d.daynight.nightStart),
-                d.magic.ToModel());
+                d.daynight.ToModel(),
+                d.magic.ToModel(),
+                d.invasion.ToModel());
+        }
+
+        private static InvasionSpec ToModel(this InvasionDto d) {
+            var threats = new ThreatSpec[d.threats.Length];
+            for (int i = 0; i < threats.Length; i++) {
+                var t = d.threats[i];
+                threats[i] = new ThreatSpec(t.waves, t.perWave, t.eliteWaves, t.reward);
+            }
+            return new InvasionSpec(d.firstWaveDelay, d.waveGap, d.damagedCount, d.repairRate, d.eliteHpMultiplier, threats);
+        }
+
+        private static DayNightSpec ToModel(this DayNightDto d) {
+            return new DayNightSpec(d.dawnStart, d.dayStart, d.duskStart, d.nightStart,
+                new DayClockSpec(d.morningHour, d.noonHour, d.duskHour, d.nightHour,
+                    d.morningSeconds, d.noonSeconds, d.duskSeconds, d.nightSeconds));
         }
 
         private static WorldSpec ToModel(this WorldDto w) {

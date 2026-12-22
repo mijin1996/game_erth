@@ -11,7 +11,7 @@ namespace Erth.Domain.Model {
         public int Level { get; private set; }
         public int MaxLevel { get; }
 
-        public PlacedBuilding(string id, int x, int y, int level, int maxLevel) {
+        public PlacedBuilding(string id, int x, int y, int level, int maxLevel, bool isDamaged = false) {
             if (string.IsNullOrEmpty(id)) {
                 throw new ArgumentException("건물 id가 비어 있어요.", nameof(id));
             }
@@ -20,9 +20,20 @@ namespace Erth.Domain.Model {
             Y = y;
             MaxLevel = Math.Max(1, maxLevel);
             Level = Math.Max(1, Math.Min(level, MaxLevel));
+            IsDamaged = isDamaged;
         }
 
+        public bool IsDamaged { get; private set; }
+
         public bool CanUpgrade => Level < MaxLevel;
+
+        public void Damage() {
+            IsDamaged = true;
+        }
+
+        public void Repair() {
+            IsDamaged = false;
+        }
 
         public void Upgrade() {
             if (!CanUpgrade) {
@@ -32,7 +43,7 @@ namespace Erth.Domain.Model {
         }
 
         public PlacedBuildingState ToState() {
-            return new PlacedBuildingState(Id, X, Y, Level);
+            return new PlacedBuildingState(Id, X, Y, Level, IsDamaged);
         }
     }
 }

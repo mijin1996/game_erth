@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Erth.Combat;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
@@ -24,13 +25,33 @@ namespace Erth.Enemies {
             timer = 2f;
         }
 
-        public void ClearNearVillage() {
-            foreach (var e in Enemy.All.ToArray()) {
-                if (!e.IsBoss && e.Position.x < 24f) {
-                    Destroy(e.gameObject);
+        /// <summary>침공 웨이브: 균열을 돌아가며, 잿방울과 불잿방울 절반씩. 엘리트는 첫 마리.</summary>
+        public List<Enemy> SpawnWave(Wave wave, float eliteHpMultiplier) {
+            var g = Game.I;
+            var rifts = g.Data.World.Rifts;
+            var spawned = new List<Enemy>();
+            for (int i = 0; i < wave.Count; i++) {
+                var r = rifts[i % rifts.Count];
+                Vector2 pos = g.Map.Tile(r.X, r.Y) + new Vector2(Random.Range(-18f, 18f), Random.Range(-18f, 10f)) * Map.Px;
+                var e = Enemy.Spawn(g.Data.FindEnemy(i % 2 == 0 ? "slime" : "red"), pos);
+                e.MakeInvader();
+                if (i == 0 && wave.HasElite) {
+                    e.MakeElite(eliteHpMultiplier);
                 }
+                g.Fx.Play("spawn", pos);
+                spawned.Add(e);
+            }
+            return spawned;
+        }
+
+        /// <summary>보스전에서 둘 다 쓰러지면 보스는 처음부터.</summary>
+        public void RestartBoss() {
+            if (boss != null) {
+                Destroy(boss.gameObject);
+                boss = null;
             }
             EnemyBullet.ClearAll();
+            EnsureBoss();
         }
 
         public void EnsureBoss() {
@@ -45,7 +66,7 @@ namespace Erth.Enemies {
 
         private void Update() {
             var g = Game.I;
-            if (g == null || !g.Running || g.Paused || g.Over) {
+            if (g == null || !g.Running || g.Paused || g.Invasion.IsActive) {
                 return;
             }
             if ((timer -= Time.deltaTime) > 0f) {

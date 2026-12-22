@@ -63,7 +63,7 @@ namespace Erth.Combat {
                     grazed[i] = true;
                     bool night = g.DayNight.IsNight;
                     g.Wallet.Add("gold", CombatService.GrazeGold(g.Data.Rules, night));
-                    g.Grazes++;
+                    g.CountGraze();
                     g.Fx.Play("graze", p.Position + Vector2.up * 0.25f, 0f, night ? "GRAZE x2" : "GRAZE");
                 }
             }

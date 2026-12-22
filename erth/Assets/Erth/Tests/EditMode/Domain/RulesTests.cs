@@ -64,15 +64,6 @@ namespace Erth.Tests.Domain {
             Assert.IsTrue(DayNightService.IsNight(at3, night));
             Assert.IsFalse(DayNightService.IsNight(at12, night));
         }
-
-        [Test]
-        public void PhaseNames() {
-            var dn = TestConfig.Load().DayNight;
-            Assert.AreEqual("새벽", DayNightService.PhaseName(6f, dn));
-            Assert.AreEqual("낮", DayNightService.PhaseName(13f, dn));
-            Assert.AreEqual("노을", DayNightService.PhaseName(18f, dn));
-            Assert.AreEqual("밤", DayNightService.PhaseName(23f, dn));
-        }
     }
 
     public class DownedStateTests {

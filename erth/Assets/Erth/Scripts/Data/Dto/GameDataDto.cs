@@ -17,6 +17,7 @@ namespace Erth.Data.Dto {
         public LookDto look;
         public DayNightDto daynight;
         public MagicDto magic;
+        public InvasionDto invasion;
     }
 
     [Serializable]
@@ -183,11 +184,37 @@ namespace Erth.Data.Dto {
     }
 
     [Serializable]
+    public class InvasionDto {
+        public float firstWaveDelay;
+        public float waveGap;
+        public int damagedCount;
+        public float repairRate;
+        public float eliteHpMultiplier;
+        public ThreatDto[] threats;
+    }
+
+    [Serializable]
+    public class ThreatDto {
+        public int waves;
+        public int perWave;
+        public int eliteWaves;
+        public int reward;
+    }
+
+    [Serializable]
     public class DayNightDto {
         public float dawnStart;
         public float dayStart;
         public float duskStart;
         public float nightStart;
+        public float morningHour;
+        public float noonHour;
+        public float duskHour;
+        public float nightHour;
+        public float morningSeconds;
+        public float noonSeconds;
+        public float duskSeconds;
+        public float nightSeconds;
     }
 
     [Serializable]

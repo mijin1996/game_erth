@@ -529,7 +529,7 @@
                     },
                     {
                         "speaker": "모모",
-                        "text": "건설은 B 키나 건설 버튼! 꽃밭은 나무 1개면 돼. 내가 나무 3개 줄게!"
+                        "text": "건설은 Z 키나 건설 버튼! 꽃밭은 나무 1개면 돼. 내가 나무 3개 줄게!"
                     },
                     {
                         "speaker": "",
@@ -595,7 +595,7 @@
                     },
                     {
                         "speaker": "",
-                        "text": "하루가 동료가 되었다! 할머니의 이야기책 1권 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
+                        "text": "하루가 동료가 되었다! 할머니의 이야기책 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
                     }
                 ]
             },
@@ -616,7 +616,7 @@
                     },
                     {
                         "speaker": "",
-                        "text": "할머니의 이야기책 1권 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
+                        "text": "할머니의 이야기책 「숲의 이야기」가 열렸다. (왼쪽 위 목표를 누르면 이야기책)"
                     }
                 ]
             },
@@ -671,7 +671,7 @@
                     },
                     {
                         "speaker": "",
-                        "text": "할머니의 이야기책 1권 「숲의 이야기」 완성. 숲의 균열이 닫히고 봄이 돌아왔다. 남은 균열은 세 개."
+                        "text": "할머니의 이야기책 「숲의 이야기」 완성. 숲의 균열이 닫히고 봄이 돌아왔다. 남은 균열은 세 개."
                     }
                 ]
             },
@@ -707,7 +707,7 @@
             {
                 "title": "밤하늘 반딧불이",
                 "grandma": "여름밤이면 숲에 반딧불이가 춤을 췄단다.",
-                "objective": "밤에 숲에서 반딧불이 보기 (상단 시계 버튼으로 빨리 보기 가능)",
+                "objective": "밤에 숲에서 반딧불이 보기",
                 "type": "nightInZone",
                 "target": "forest",
                 "count": 0,
@@ -795,7 +795,15 @@
         "dawnStart": 5.0,
         "dayStart": 7.0,
         "duskStart": 17.0,
-        "nightStart": 20.0
+        "nightStart": 20.0,
+        "morningHour": 5.0,
+        "noonHour": 10.0,
+        "duskHour": 17.0,
+        "nightHour": 20.0,
+        "morningSeconds": 240.0,
+        "noonSeconds": 420.0,
+        "duskSeconds": 60.0,
+        "nightSeconds": 480.0
     },
     "magic": {
         "manaBase": 4,
@@ -1005,6 +1013,33 @@
                     "#ffe14d",
                     "#7ccfff"
                 ]
+            }
+        ]
+    },
+    "invasion": {
+        "firstWaveDelay": 30.0,
+        "waveGap": 10.0,
+        "damagedCount": 2,
+        "repairRate": 0.20000000298023224,
+        "eliteHpMultiplier": 3.0,
+        "threats": [
+            {
+                "waves": 3,
+                "perWave": 6,
+                "eliteWaves": 0,
+                "reward": 20
+            },
+            {
+                "waves": 4,
+                "perWave": 8,
+                "eliteWaves": 1,
+                "reward": 35
+            },
+            {
+                "waves": 5,
+                "perWave": 10,
+                "eliteWaves": 2,
+                "reward": 55
             }
         ]
     }

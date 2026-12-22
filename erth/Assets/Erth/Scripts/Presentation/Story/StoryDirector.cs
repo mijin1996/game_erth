@@ -58,7 +58,7 @@ namespace Erth.Story {
             // 할머니 · 보리 자리는 플레이 씬 MapPreview 의 표식(옮기면 그대로), 없으면 기본 자리
             var grandmaSpot = MapMarker.PositionOr(MapMarkerKind.Grandma, g.Map.Fire + new Vector2(-28f, -2f) * Map.Px);
             grandma = Npc.Create(transform, "grandma", new[] { WorldArt.Grandma(0), WorldArt.Grandma(1) }, grandmaSpot, 1.3f);
-            // 모모는 모닥불 그 자체(얼굴은 WorldArt.Campfire에 있음) — 몸 스프라이트 없이 대화 지점만 둔다.
+            // 모모는 모닥불 그 자체 — 몸 스프라이트 없이 대화 지점만 둔다.
             momo = Npc.Create(transform, "momo", new Sprite[] { null }, g.Map.Fire + Vector2.down * 0.3f, 0.9f);
             var haruFrames = HeroArt.Build(Look.Haru, g.Data.Look);
             haru = Npc.Create(transform, "haru", haruFrames.Idle, g.Map.Tile(w.Ruin.X, w.Ruin.Y) + Vector2.down * 0.3f, 1.6f);
@@ -136,8 +136,8 @@ namespace Erth.Story {
             var g = Game.I;
             switch (id) {
                 case "momo":
-                    var tips = g.Data.Story.MomoTips;
-                    SayLines(new[] { L("모모", tips.Count == 0 ? "…" : tips[UnityEngine.Random.Range(0, tips.Count)]) });
+                    // 모모는 모닥불에 산다 — 모닥불 = 자는 곳
+                    g.Overlays.ShowSleep(CanSleep(g), TellTip);
                     break;
                 case "grandma":
                     TalkGrandma(g);
@@ -151,6 +151,24 @@ namespace Erth.Story {
             }
         }
 
+        private void TellTip() {
+            var tips = Game.I.Data.Story.MomoTips;
+            SayLines(new[] { L("모모", tips.Count == 0 ? "…" : tips[UnityEngine.Random.Range(0, tips.Count)]) });
+        }
+
+        // 2인이면 둘 다 모닥불 앞에 있어야 잔다 (혼자면 AI 하루는 따라온다)
+        private bool CanSleep(Game g) {
+            if (g.Mode == GameMode.Solo) {
+                return true;
+            }
+            foreach (var p in g.Players) {
+                if (Vector2.Distance(momo.transform.position, p.Position) >= Npc.TalkRadius * 2f) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         private void TalkGrandma(Game g) {
             if (story.Stage == StoryStage.TalkToGrandma) {
                 Say("seed", () => {
@@ -160,7 +178,7 @@ namespace Erth.Story {
                 return;
             }
             if (story.Stage <= StoryStage.PlantFlower) {
-                SayLines(new[] { L("할머니", "꽃밭은 마을 땅에서 건설(B) → 꽃밭으로 심을 수 있단다.") });
+                SayLines(new[] { L("할머니", "꽃밭은 마을 땅에서 건설(Z) → 꽃밭으로 심을 수 있단다.") });
             } else if (story.Stage == StoryStage.FindForest) {
                 SayLines(new[] { L("할머니", "동쪽으로 가 보렴. 무너진 성벽 근처에 누가 있을지도 몰라.") });
             } else if (story.Stage == StoryStage.Book) {
@@ -198,11 +216,11 @@ namespace Erth.Story {
             }
             meeting = true;
             var g = Game.I;
-            bool solo = g.Players[1].Hidden;
+            bool solo = !g.Companion.Joined;
             Say(solo ? "meet" : "meetCoop", () => {
                 if (solo) {
                     var h = g.Players[1];
-                    h.SetHidden(false);
+                    g.SetCompanion(g.Companion.Join());
                     h.PlaceAt(haru.transform.position);
                     h.HealFull();
                     g.Fx.Play("revive", h.Position);
@@ -266,8 +284,8 @@ namespace Erth.Story {
             if (g == null || story == null || !g.Running) {
                 return;
             }
-            bool hidden = g.Players[1].Hidden;
-            haru.gameObject.SetActive(hidden && story.Stage >= StoryStage.FindForest);
+            bool notMet = !g.Companion.Joined;
+            haru.gameObject.SetActive(notMet && story.Stage >= StoryStage.FindForest);
             bori.gameObject.SetActive(story.Stage >= StoryStage.Book);
             if (story.BoriHome) {
                 bori.SetFrames(new[] { WorldArt.Bori(0, true), WorldArt.Bori(1, true) });
@@ -285,7 +303,7 @@ namespace Erth.Story {
             }
             if (story.Stage == StoryStage.FindForest && !g.Dialogue.IsOpen) {
                 Vector2 ruin = g.Map.Tile(g.Data.World.Ruin.X, g.Data.World.Ruin.Y);
-                float r = (hidden ? 30f : 60f) * Map.Px;
+                float r = (notMet ? 30f : 60f) * Map.Px;
                 foreach (var p in g.ActivePlayers()) {
                     if (Vector2.Distance(p.Position, ruin) < r) {
                         MeetHaru();
@@ -307,7 +325,7 @@ namespace Erth.Story {
                 case StoryStage.TalkToGrandma:
                     return ("프롤로그", "할머니에게 말 걸기 (모닥불 왼쪽)");
                 case StoryStage.PlantFlower:
-                    return ("프롤로그", "마을 땅에 꽃밭 심기 (건설 B)");
+                    return ("프롤로그", "마을 땅에 꽃밭 심기 (건설 Z)");
                 case StoryStage.FindForest:
                     return ("프롤로그", "동쪽 폐허에서 이야기 속 숲 찾기");
                 case StoryStage.Book:
@@ -326,7 +344,7 @@ namespace Erth.Story {
                 case PageType.RescueNpc:
                     return !story.BoriFound ? "숲 남쪽 동굴의 보리 찾기" : "마을에 집을 지어 보리 초대하기";
                 case PageType.NightInZone:
-                    return IsNight ? $"밤의 숲에서 반딧불이 보기 {Mathf.Min(page.Seconds, story.NightSeconds):0}/{page.Seconds:0}초" : "밤에 숲에서 반딧불이 보기 (시계 버튼: 빨리 보기)";
+                    return IsNight ? $"밤의 숲에서 반딧불이 보기 {Mathf.Min(page.Seconds, story.NightSeconds):0}/{page.Seconds:0}초" : "밤에 숲에서 반딧불이 보기";
                 case PageType.PurifyBoss:
                     return g.Village.GateOpen ? "바위문 너머 수호자 정화 → 숲의 균열 닫기" : $"마을 Lv {g.Village.VillageLevel}/{g.Data.World.GateVillageLevel} → 바위문 열기";
                 default:

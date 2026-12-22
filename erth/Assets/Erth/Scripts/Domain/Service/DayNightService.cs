@@ -12,7 +12,7 @@ namespace Erth.Domain.Service {
         }
     }
 
-    /// <summary>현실 시각(0~24시)을 밝기로 바꾼다. 웹 미리보기와 같은 곡선 (순수 함수).</summary>
+    /// <summary>게임 시각(0~24시)을 밝기로 바꾼다. 웹 미리보기와 같은 곡선 (순수 함수).</summary>
     public static class DayNightService {
         public static LightState Evaluate(float hour, DayNightSpec dn, float nightDarkness) {
             if (hour < dn.DawnStart || hour >= dn.NightStart) {
@@ -31,19 +31,6 @@ namespace Erth.Domain.Service {
 
         public static bool IsNight(LightState s, float nightDarkness) {
             return s.Darkness > nightDarkness * 0.6f;
-        }
-
-        public static string PhaseName(float hour, DayNightSpec dn) {
-            if (hour < dn.DawnStart) {
-                return "밤";
-            }
-            if (hour < dn.DayStart) {
-                return "새벽";
-            }
-            if (hour < dn.DuskStart) {
-                return "낮";
-            }
-            return hour < dn.NightStart ? "노을" : "밤";
         }
 
         private static float Smooth(float k) {

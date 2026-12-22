@@ -50,7 +50,7 @@ namespace Erth.Tests.Setup {
         }
 
         [Test]
-        public void BuildSettingsStep_타이틀_캐릭터_플레이_순서로_켠다() {
+        public void BuildSettingsStep_타이틀_캐릭터_프롤로그_플레이_순서로_켠다() {
             // Given
             new MainSceneStep().Apply();
             var step = new BuildSettingsStep();
@@ -60,8 +60,9 @@ namespace Erth.Tests.Setup {
             var scenes = EditorBuildSettings.scenes;
             Assert.AreEqual(SetupPaths.TitleScene, scenes[0].path);
             Assert.AreEqual(SetupPaths.CharacterScene, scenes[1].path);
-            Assert.AreEqual(SetupPaths.MainScene, scenes[2].path);
-            Assert.IsTrue(scenes.Take(3).All(s => s.enabled));
+            Assert.AreEqual(SetupPaths.PrologueScene, scenes[2].path);
+            Assert.AreEqual(SetupPaths.MainScene, scenes[3].path);
+            Assert.IsTrue(scenes.Take(4).All(s => s.enabled));
             Assert.IsTrue(step.IsDone());
         }
 

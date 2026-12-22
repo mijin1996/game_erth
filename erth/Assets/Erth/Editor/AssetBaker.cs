@@ -24,7 +24,7 @@ namespace Erth.EditorTools {
         }
 
         public static (int art, int audio) BakeMissing() {
-            int art = BakeArt(LoadConfig());
+            int art = BakeArt(LoadConfig()) + BakeHeroParts();
             int audio = BakeAudio();
             AssetDatabase.SaveAssets();
             Debug.Log($"[erth] 굽기 완료: 그림 {art}개, 소리 {audio}개");
@@ -39,7 +39,7 @@ namespace Erth.EditorTools {
             throw new IOException("데이터 파일을 읽지 못해 그림을 구울 수 없어요: " + ((Result<GameConfig, ConfigFailure>.Failure)result).Error);
         }
 
-        private static int BakeArt(GameConfig config) {
+        public static int BakeArt(GameConfig config) {
             SetupPaths.EnsureFolder(ArtFolder);
             int written = 0;
             foreach (var pair in ArtCatalog.GenerateAll(config)) {
@@ -50,6 +50,27 @@ namespace Erth.EditorTools {
                 File.WriteAllBytes(path, pair.Value.texture.EncodeToPNG());
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
                 ApplyPivot(path, pair.Value);
+                written++;
+            }
+            return written;
+        }
+
+        /// <summary>주인공 부품 그림 (Resources/Art/hero). 이미 있는 파일은 둔다.</summary>
+        public static int BakeHeroParts() {
+            string folder = ArtFolder + "/hero";
+            SetupPaths.EnsureFolder(folder);
+            int written = 0;
+            foreach (var name in HeroParts.Names) {
+                string path = $"{folder}/{name}.png";
+                if (File.Exists(path)) {
+                    continue;
+                }
+                var sheet = HeroParts.Draw(name);
+                var texture = new Texture2D(sheet.Width, sheet.Height, TextureFormat.RGBA32, false);
+                texture.SetPixels32(sheet.Pixels);
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
                 written++;
             }
             return written;
@@ -67,7 +88,7 @@ namespace Erth.EditorTools {
             importer.SaveAndReimport();
         }
 
-        private static int BakeAudio() {
+        public static int BakeAudio() {
             SetupPaths.EnsureFolder(AudioFolder);
             int written = 0;
             foreach (var name in SoundBank.Names) {

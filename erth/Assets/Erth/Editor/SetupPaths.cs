@@ -8,6 +8,7 @@ namespace Erth.EditorTools {
         public const string SettingsFolder = Root + "/Settings";
         public const string TitleScene = ScenesFolder + "/Title.unity";
         public const string CharacterScene = ScenesFolder + "/Character.unity";
+        public const string PrologueScene = ScenesFolder + "/Prologue.unity";
         /// <summary>플레이 씬 (예전 이름 Main). 맵 · 게임 · 플레이어가 있는 곳.</summary>
         public const string MainScene = ScenesFolder + "/Play.unity";
         public const string Pipeline = SettingsFolder + "/Erth-URP2D.asset";

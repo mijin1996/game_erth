@@ -1,25 +1,59 @@
 using System;
 using System.Collections.Generic;
 using Erth.Domain.Model;
+using Erth.Fx;
 using Erth.Input;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Erth.UI {
-    /// <summary>화면 아래 대화창. 글자가 한 자씩 나오고, X·Enter·패드 A/X·클릭·터치로 넘긴다. 열려 있는 동안 게임 정지.</summary>
+    /// <summary>
+    /// 화면 아래 대화창. 글자가 한 자씩 나오고, Next · Skip 버튼을 눌러야 넘어간다 (패드는 A 가 Next). 열려 있는 동안 게임 정지.
+    /// 화면 조각(상자 · 그림 · 이름표 · 글 · 버튼)은 씬 오브젝트이며 하이어라키에서 옮기고 크기를 고친다.
+    /// 씬에 조각이 없을 때만 <see cref="CreateLayout"/> 이 코드로 만든다.
+    /// </summary>
     public sealed class DialogueBox : MonoBehaviour {
         private const float CharsPerSecond = 40f;
+        private static readonly Vector2 ButtonSize = new Vector2(64f, 24f);
+        // 처음 놓을 때의 크기 · 자리. 놓은 뒤에는 하이어라키의 Transform 값이 기준이다 (코드가 덮어쓰지 않음)
+        private const float PanelWidth = 628f;
+        private const float PanelShift = -0.5f;
+        private const float PanelHeight = 120f;
+        private const float PanelBottom = 10f;
+        private const float Margin = 14f;
+        private const float FaceSize = 66f;
+        // 프롤로그 씬에서 맞춘 배치 (이 값이 기본이 된다)
+        private const float FaceInset = 11.9f;   // 그림이 상자 안쪽 왼쪽에서 떨어진 거리
+        private const float FaceBottom = 18.2f;
+        private const float BodyLeft = 92.8f;
+        private const float BodyBottom = 17.15f;
+        private const float BodyTop = 23.95f;
+        private const float TagWidth = 66f;
+        private const float TagHeight = 18f;
+        private const float TagInset = 12f;   // 이름표가 상자 왼쪽에서 떨어진 거리
+        private const float TagRise = -10.6f;   // 이름표 윗선이 상자 윗선에서 떨어진 높이 (음수 = 상자 안쪽)
 
-        private GameObject root;
-        private Text speaker;
-        private GameObject speakerTag;
-        private Text body;
-        private Text hint;
+        [Header("대화창 조각 (하이어라키에서 고치기)")]
+        public RectTransform panel;
+        public GameObject speakerTag;
+        public Text speaker;
+        public Text body;
+        public Image portrait;
+        public Button nextButton;
+        public Button skipButton;
+
+        /// <summary>게임 · 프롤로그 씬이 넣어 주는 연결. 없으면 조용한 기본값.</summary>
+        public IDialogueHost Host { get; set; } = new SilentDialogueHost();
+
         private readonly Queue<DialogueLine> queue = new Queue<DialogueLine>();
+        private GameObject root;
         private Action onDone;
         private string full = "";
+        private string voice = SoundBank.TalkNarration;
         private float shown;
         private int openedFrame;
+        private bool bound;
 
         public bool IsOpen => root.activeSelf;
 
@@ -27,21 +61,89 @@ namespace Erth.UI {
         public int ClosedFrame { get; private set; } = -10;
 
         private void Awake() {
-            var canvas = UiKit.MakeCanvas(transform, "DialogueCanvas", 50);
-            var panel = UiKit.Box(canvas.transform, "Panel", new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(560f, 86f), UiKit.Panel);
-            var frame = panel.gameObject.AddComponent<Outline>();
-            frame.effectColor = UiKit.Gold;
-            frame.effectDistance = new Vector2(2f, -2f);
-            panel.gameObject.AddComponent<Button>().onClick.AddListener(Advance);
-            // 말하는 사람 이름표: 패널 위에 걸친 코인색 꼬리표 (내레이션이면 숨김)
-            var tag = UiKit.Box(panel.transform, "SpeakerTag", new Vector2(0f, 1f), new Vector2(12f, 13f), new Vector2(120f, 22f), UiKit.Gold);
-            speakerTag = tag.gameObject;
-            speaker = UiKit.Label(tag.transform, "Speaker", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 20f), 13, TextAnchor.MiddleCenter, UiKit.Theme.buttonText);
-            UiKit.SetOutline(speaker, false);
-            body = UiKit.Label(panel.transform, "Body", new Vector2(0f, 1f), new Vector2(14f, -16f), new Vector2(532f, 60f), 15, TextAnchor.UpperLeft, UiKit.Paper);
-            hint = UiKit.Label(panel.transform, "Hint", new Vector2(1f, 0f), new Vector2(-10f, 4f), new Vector2(200f, 14f), 10, TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.6f), "▼ X / Enter / 클릭");
+            Build();
+        }
+
+        /// <summary>씬에 놓인 조각을 잇는다 (없으면 만든다). 여러 번 불러도 한 번만 잇는다.</summary>
+        public void Build() {
+            if (panel == null) {
+                var canvas = UiKit.MakeCanvas(transform, "DialogueCanvas", 50);
+                CreateLayout(canvas.transform);
+            }
+            if (bound) {
+                return;
+            }
+            bound = true;
+            var scaler = panel.GetComponentInParent<CanvasScaler>(true);
+            if (scaler != null) {
+                scaler.referenceResolution = UiKit.ReferenceResolution;
+                scaler.matchWidthOrHeight = UiKit.MatchWidthOrHeight;
+            }
+            nextButton.onClick.AddListener(() => {
+                Host.PlaySfx("pick");
+                Press(Advance);
+            });
+            skipButton.onClick.AddListener(() => {
+                Host.PlaySfx("pick");
+                Press(Skip);
+            });
             root = panel.gameObject;
             root.SetActive(false);
+        }
+
+        /// <summary>대화창 조각을 canvas 아래에 놓는다. 편집기(씬에 빠진 조각 채우기)와 씬에 조각이 없을 때 쓴다.</summary>
+        public void CreateLayout(Transform canvas) {
+            var box = UiKit.Box(canvas, "Panel", new Vector2(0.5f, 0f), new Vector2(PanelShift, PanelBottom), new Vector2(PanelWidth, PanelHeight), UiKit.Panel);
+            panel = box.rectTransform;
+            var frame = box.gameObject.AddComponent<Outline>();
+            frame.effectColor = UiKit.Gold;
+            frame.effectDistance = new Vector2(2f, -2f);
+            // 글상자 오른쪽 위에 걸친 두 버튼 (PC · 모바일 같은 모양)
+            nextButton = UiKit.MakeButton(panel, "Next", new Vector2(1f, 1f), new Vector2(-10f, 14f), ButtonSize, "Next", null);
+            skipButton = UiKit.MakeButton(panel, "Skip", new Vector2(1f, 1f), new Vector2(-16f - ButtonSize.x, 14f), ButtonSize, "Skip", null);
+            UiKit.Ghost(skipButton);
+            nextButton.onClick.RemoveAllListeners();
+            skipButton.onClick.RemoveAllListeners();
+            // 대사일 때만: 상자 안쪽 왼쪽에 그림, 상자 윗선에 걸친 이름표 (설명이면 둘 다 숨김)
+            var tag = UiKit.Box(panel, "SpeakerTag", new Vector2(0f, 1f), new Vector2(TagInset, TagRise), new Vector2(TagWidth, TagHeight), UiKit.Gold);
+            speakerTag = tag.gameObject;
+            speaker = UiKit.Label(tag.transform, "Speaker", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(TagWidth - 4f, 20f), 13, TextAnchor.MiddleCenter, UiKit.Theme.buttonText);
+            UiKit.SetOutline(speaker, false);
+            portrait = UiKit.Picture(panel, "Portrait", new Vector2(0f, 0f), new Vector2(FaceInset, FaceBottom), new Vector2(FaceSize, FaceSize), null);
+            // 글은 상자 가장자리를 따라 늘어난다 — 상자 폭이 바뀌어도 여백이 같다
+            body = UiKit.Label(panel, "Body", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, 15, TextAnchor.UpperLeft, UiKit.Paper);
+            var b = body.rectTransform;
+            b.anchorMin = Vector2.zero;
+            b.anchorMax = Vector2.one;
+            b.pivot = new Vector2(0.5f, 0.5f);
+            ApplyDefaultLayout();
+        }
+
+        /// <summary>
+        /// 상자 · 이름표 · 그림 · 글 · 버튼을 기본 배치로 맞춘다 (그림과 이름표는 상자 안쪽 왼쪽).
+        /// 새로 놓을 때와 메뉴 erth → 대화창 배치 맞추기 에서만 쓰고, 실행 중에는 부르지 않는다.
+        /// </summary>
+        public void ApplyDefaultLayout() {
+            Place(panel, new Vector2(0.5f, 0f), new Vector2(PanelShift, PanelBottom), new Vector2(PanelWidth, PanelHeight));
+            Place(nextButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-10f, 14f), ButtonSize);
+            Place(skipButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-16f - ButtonSize.x, 14f), ButtonSize);
+            Place(speakerTag.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(TagInset, TagRise), new Vector2(TagWidth, TagHeight));
+            Place(portrait.rectTransform, new Vector2(0f, 0f), new Vector2(FaceInset, FaceBottom), new Vector2(FaceSize, FaceSize));
+            var b = body.rectTransform;
+            b.anchorMin = Vector2.zero;
+            b.anchorMax = Vector2.one;
+            b.pivot = new Vector2(0.5f, 0.5f);
+            b.offsetMin = new Vector2(BodyLeft, BodyBottom);
+            b.offsetMax = new Vector2(-Margin, -BodyTop);
+        }
+
+        // 앵커 = 기준점(pivot) 으로 놓는다
+        private static void Place(RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size) {
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
         }
 
         public void Show(IReadOnlyList<DialogueLine> lines, Action done = null) {
@@ -56,18 +158,45 @@ namespace Erth.UI {
             }
             root.SetActive(true);
             openedFrame = Time.frameCount;
-            Game.I.RequestPause(this);
+            Host.Open(this);
             Next();
+        }
+
+        public void SetSpeaker(string name, Sprite face) {
+            speaker.text = name;
+            speakerTag.SetActive(name.Length > 0);
+            portrait.sprite = face;
+            portrait.gameObject.SetActive(face != null);
+            // 상자의 크기 · 자리는 건드리지 않는다 — 하이어라키(Transform)에서 고친 값이 그대로 나온다
         }
 
         private void Next() {
             var line = queue.Dequeue();
-            string me = Game.I.PlayerName;
-            speaker.text = (line.Speaker ?? "").Replace("{me}", me);
-            speakerTag.SetActive(speaker.text.Length > 0);
+            string me = Host.PlayerName;
+            string who = line.Speaker ?? "";
+            SetSpeaker(who.Replace("{me}", me), Host.FaceOf(who));
+            voice = VoiceOf(who);
             full = (line.Text ?? "").Replace("{me}", me);
             shown = 0f;
             body.text = "";
+        }
+
+        // 말하는 사람 → 글자 소리 (이름이 없는 설명글은 낮고 부드러운 소리)
+        public static string VoiceOf(string speaker) {
+            switch (speaker) {
+                case "{me}":
+                case "하루":
+                case "???": return SoundBank.TalkHaru;
+                case "할머니": return SoundBank.TalkGrandma;
+                case "보리": return SoundBank.TalkBori;
+                case "모모": return SoundBank.TalkFire;
+                case "수호자": return SoundBank.TalkBoss;
+                default: return SoundBank.TalkNarration;
+            }
+        }
+
+        private static bool IsSpoken(char c) {
+            return !char.IsWhiteSpace(c) && !char.IsPunctuation(c);
         }
 
         private void Advance() {
@@ -80,17 +209,31 @@ namespace Erth.UI {
                 return;
             }
             if (queue.Count > 0) {
-                Game.I.Sfx.Play("pick");
+                Host.PlaySfx("pick");
                 Next();
                 return;
             }
             Finish();
         }
 
+        private void Skip() {
+            if (!IsOpen) {
+                return;
+            }
+            queue.Clear();
+            Finish();
+        }
+
+        // 누른 버튼이 선택된 채 남으면 Enter · 패드 A 가 버튼과 대화에 두 번 들어간다
+        private static void Press(Action action) {
+            EventSystem.current?.SetSelectedGameObject(null);
+            action();
+        }
+
         private void Finish() {
             root.SetActive(false);
             ClosedFrame = Time.frameCount;
-            Game.I.ReleasePause(this);
+            Host.Close(this);
             var done = onDone;
             onDone = null;
             done?.Invoke();
@@ -104,11 +247,11 @@ namespace Erth.UI {
                 int before = (int)shown;
                 shown = Mathf.Min(full.Length, shown + CharsPerSecond * Time.unscaledDeltaTime);
                 body.text = full.Substring(0, (int)shown);
-                if ((int)shown / 3 != before / 3) {
-                    Game.I.Sfx.Play("step");
+                // 두 글자마다 말하는 사람의 소리 (공백 · 문장부호는 쉼). 높이를 조금씩 달리해 기계 소리처럼 들리지 않게
+                if ((int)shown / 2 != before / 2 && IsSpoken(full[Mathf.Clamp((int)shown - 1, 0, full.Length - 1)])) {
+                    Host.PlaySfx(voice, UnityEngine.Random.Range(0.96f, 1.04f));
                 }
             }
-            hint.enabled = shown >= full.Length && Mathf.FloorToInt(Time.unscaledTime * 2f) % 2 == 0;
             if (Time.frameCount != openedFrame && ConfirmInput.Pressed()) {
                 Advance();
             }

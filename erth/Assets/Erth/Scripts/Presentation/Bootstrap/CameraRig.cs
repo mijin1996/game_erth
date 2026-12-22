@@ -32,12 +32,19 @@ namespace Erth {
         [Range(0f, 3f)]
         public float hitStopStrength = 1f;
 
+        [Header("건설 모드")]
+        [Tooltip("건물을 놓는 동안 화면을 얼마나 가깝게 보여 줄지 (1 = 그대로, 작을수록 확대)")]
+        [Range(0.3f, 1f)]
+        public float buildZoom = 0.6f;
+
+        private float baseSize;
         private float shake;
         private Coroutine stop;
         private Camera cam;
 
         private void Awake() {
             cam = GetComponent<Camera>();
+            baseSize = cam.orthographicSize;
         }
 
         public void SnapTo(Vector2 p) {
@@ -93,9 +100,12 @@ namespace Erth {
             if (g == null || g.Players[0] == null || !g.Running) {
                 return;
             }
-            Vector2 focus = g.Players[0].Position;
+            bool building = g.Build != null && g.Build.IsOpen;
+            float size = baseSize * (building ? buildZoom : 1f);
+            cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, size, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+            Vector2 focus = building ? g.Build.CursorWorld : g.Players[0].Position;
             var b = g.Players[1];
-            if (b != null && !b.Hidden) {
+            if (!building && b != null && !b.Hidden) {
                 focus = (focus + b.Position) / 2f;
             }
             focus = Clamp(focus + offset, g);

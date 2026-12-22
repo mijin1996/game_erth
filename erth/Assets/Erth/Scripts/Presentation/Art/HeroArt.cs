@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Erth.Domain.Model;
 using UnityEngine;
 
@@ -13,7 +16,7 @@ namespace Erth.Art {
         Win
     }
 
-    /// <summary>외형 하나로 만든 동작별 프레임 묶음. 오른쪽을 보고 그리고, 왼쪽은 flipX.</summary>
+    /// <summary>외형 하나로 만든 동작별 프레임 묶음. 옆모습은 오른쪽을 보고 그리고, 왼쪽은 flipX. Front 는 앞모습, Back 은 뒷모습.</summary>
     public sealed class HeroFrames {
         public Sprite[] Idle;
         public Sprite[] Walk;
@@ -24,6 +27,8 @@ namespace Erth.Art {
         public Sprite[] Down;
         public Sprite[] Win;
         public Sprite Blink;
+        public HeroFrames Front;
+        public HeroFrames Back;
 
         public Sprite[] For(HeroPose pose) {
             switch (pose) {
@@ -39,178 +44,209 @@ namespace Erth.Art {
         }
     }
 
-    /// <summary>웹 미리보기 drawHero를 그대로 옮긴 캐릭터 도트.</summary>
+    /// <summary>부품 그림(HeroParts)을 겹치고 고른 색을 입혀 동작 프레임을 만든다.</summary>
     public static class HeroArt {
-        private const int W = 24;
-        private const int H = 32;
-        private const int CX = 12;
+        private const int W = HeroParts.CellWidth;
+        private const int H = HeroParts.CellHeight;
         private const int BaseY = 25;
         private static readonly Vector2 Pivot = new Vector2(0.5f, (H - BaseY - 6f) / H);
 
         private struct Colors {
             public Color32 Skin, Hair, Top, Pants;
+
+            public Color32 Paint(Color32 c) {
+                if (c.a != 255) {
+                    return c;
+                }
+                if (Same(c, HeroParts.PantsFoldMark)) {
+                    return new Color32((byte)(Pants.r * 0.7f), (byte)(Pants.g * 0.7f), (byte)(Pants.b * 0.7f), 255);
+                }
+                return Same(c, HeroParts.SkinMark) ? Skin : Same(c, HeroParts.HairMark) ? Hair
+                    : Same(c, HeroParts.TopMark) ? Top : Same(c, HeroParts.PantsMark) ? Pants : c;
+            }
+
+            private static bool Same(Color32 a, Color32 b) {
+                return a.r == b.r && a.g == b.g && a.b == b.b;
+            }
         }
 
-        private struct Frame {
-            public int Bob, LegA, LegB, Arm, Lean;
-            public bool Jump, Blink, ArmForward;
-        }
-
-        public static HeroFrames Build(Look look, LookSpec def) {
+        /// <summary>load 를 주면 부품 그림을 그쪽에서 읽는다 (테스트용).</summary>
+        public static HeroFrames Build(Look look, LookSpec def, Func<string, Color32[]> load = null) {
             look = look.Clamped(def);
-            var c = new Colors {
+            load ??= HeroParts.Load;
+            var colors = new Colors {
                 Skin = Pal.Hex(def.Skins[look.Skin]),
                 Hair = Pal.Hex(def.HairColors[look.HairColor]),
                 Top = Pal.Hex(def.TopColors[look.TopColor]),
                 Pants = look.TopColor == def.TopColors.Count - 1 ? Pal.Hex("#4a4d70") : Pal.Hex("#2b3550")
             };
-            int[] walk = { 0, 2, 0, -2 };
-            int[] arm = { 0, -1, 0, 1 };
+            var side = Layers(look, false).Select(load).ToArray();
+            var front = Layers(look, true).Select(load).ToArray();
+            var back = BackLayers(look).Select(n => n == "head" ? HairOnly(load(n)) : load(n)).ToArray();
+            var body = new[] { load(HeroParts.Body) };
+            // 쓰러진 모습은 눈 감은 옆모습을 눕힌다 (고른 차림 그대로라 누구인지 보인다)
+            const int BlinkColumn = 14;
+            // 그림 파일의 위 줄이 옆모습, 아래 줄이 앞모습 (픽셀 배열은 아래부터)
+            Sprite Side(int column) => Compose(side, column, HeroParts.Columns, H, colors);
+            Sprite Front(int column) => Compose(front, column, HeroParts.Columns, 0, colors);
+            // 뒷모습은 앞모습 그림 줄을 쓴다 (얼굴 없이 머리색으로 덮음)
+            Sprite Back(int column) => Compose(back, column, HeroParts.Columns, 0, colors);
+            Sprite Lying(int column) => Compose(body, column, HeroParts.BodyColumns, 0, colors);
+
             var f = new HeroFrames {
-                Idle = new[] { Draw(look, c, new Frame()), Draw(look, c, new Frame { Bob = 1 }) },
-                Walk = new Sprite[4],
-                Run = new Sprite[4],
-                Jump = new[] { Draw(look, c, new Frame { LegA = -1, LegB = 1, Arm = -2, Jump = true }) },
-                Attack = new[] { Draw(look, c, new Frame { Lean = 1, ArmForward = true }) },
-                Win = new[] { Draw(look, c, new Frame { Arm = -4 }), Draw(look, c, new Frame { Arm = -4, Bob = -2 }) },
-                Roll = new Sprite[4],
-                Down = new[] { DrawDown(c) },
-                Blink = Draw(look, c, new Frame { Blink = true })
+                Idle = new[] { Side(0), Side(1) },
+                Walk = new[] { Side(2), Side(3), Side(4), Side(5) },
+                Run = new[] { Side(6), Side(7), Side(8), Side(9) },
+                Jump = new[] { Side(10) },
+                Attack = new[] { Side(11) },
+                Win = new[] { Side(12), Side(13) },
+                Blink = Side(BlinkColumn),
+                Roll = new[] { Lying(0), Lying(1), Lying(2), Lying(3) },
+                Down = new[] { Lie(Canvas(side, BlinkColumn, HeroParts.Columns, H, colors)) }
             };
-            for (int i = 0; i < 4; i++) {
-                f.Walk[i] = Draw(look, c, new Frame { LegA = walk[i], LegB = -walk[i], Arm = arm[i], Bob = i % 2 });
-                f.Run[i] = Draw(look, c, new Frame { LegA = walk[i], LegB = -walk[i], Arm = arm[i], Bob = i % 2, Lean = 1 });
-                f.Roll[i] = DrawRoll(c, i);
-            }
+            var walk = new[] { Front(2), Front(3), Front(4), Front(5) };
+            // 공격 · 구르기 · 쓰러짐은 앞모습이 없어 옆모습을 같이 쓴다
+            f.Front = new HeroFrames {
+                Idle = new[] { Front(0), Front(1) },
+                Walk = walk,
+                Run = walk,
+                Jump = new[] { Front(10) },
+                Win = new[] { Front(12), Front(13) },
+                Blink = Front(14),
+                Attack = f.Attack,
+                Roll = f.Roll,
+                Down = f.Down
+            };
+            var backWalk = new[] { Back(2), Back(3), Back(4), Back(5) };
+            f.Back = new HeroFrames {
+                Idle = new[] { Back(0), Back(1) },
+                Walk = backWalk,
+                Run = backWalk,
+                Jump = new[] { Back(10) },
+                Win = new[] { Back(12), Back(13) },
+                Blink = Back(0),
+                Attack = f.Attack,
+                Roll = f.Roll,
+                Down = f.Down
+            };
             return f;
         }
 
-        private static Sprite Draw(Look L, Colors c, Frame fr) {
-            var p = new PixelCanvas(W, H);
-            int x = CX, yz = BaseY, s = 1;
-            int bob = fr.Bob, la = fr.LegA, lb = fr.LegB, lean = fr.Lean;
-            // 하의
-            int legL = x - 3 + la * s, legR = x + 1 + lb * s, ly = yz + 1 + (fr.Jump ? -1 : 0);
-            if (L.Bottom == 2) {
-                p.Rect(legL, yz + 3, 2, 2, c.Skin);
-                p.Rect(legR, yz + 3, 2, 2, c.Skin);
-                p.Rect(x - 5, yz, 10, 3, c.Pants);
-            } else if (L.Bottom == 1) {
-                p.Rect(legL, ly, 2, 2, c.Pants);
-                p.Rect(legR, yz + 1, 2, 2, c.Pants);
-                p.Rect(legL, ly + 2, 2, 3, c.Skin);
-                p.Rect(legR, yz + 3, 2, 2, c.Skin);
-            } else {
-                p.Rect(legL, ly, 2, 5, c.Pants);
-                p.Rect(legR, yz + 1, 2, 5, c.Pants);
+        // 뒷모습: 눈 · 얼굴 소품(안경 · 볼터치)은 빼고, 늘어진 머리는 머리 위로 올린다
+        private static IEnumerable<string> BackLayers(Look look) {
+            yield return "legs_" + look.Bottom;
+            yield return "arm";
+            yield return "torso_" + look.Top;
+            yield return "shade_" + look.Top;
+            if (look.Accessory == 1) {
+                yield return "acc_1";
             }
-            var shoe = Pal.Hex("#2a1f18");
-            p.Rect(legL, yz + 5, 2, 1, shoe);
-            p.Rect(legR, yz + 5, 2, 1, shoe);
-            // 상의
-            int bx = x - 4 + lean, by = yz - 5 + bob;
-            if (L.Top == 2) {
-                p.Rect(bx, by, 8, 7, Pal.Hex("#e9e2d0"));
-                p.Rect(bx + 1, by + 2, 6, 5, c.Top);
-                p.Rect(bx + 1, by, 1, 2, c.Top);
-                p.Rect(bx + 6, by, 1, 2, c.Top);
-                p.Rect(bx + 2, by + 3, 1, 1, Pal.Gold);
-            } else {
-                p.Rect(bx, by, 8, 7, c.Top);
-                if (L.Top == 1) {
-                    p.Rect(bx, by - 2, 2, 3, c.Top);
-                    p.Rect(bx + 3, by + 1, 1, 2, new Color32(255, 255, 255, 140));
+            yield return "head";
+            yield return "hair_" + look.Hair;
+            if (look.Hair == 1 || look.Hair == 2) {
+                yield return "hairback_" + look.Hair;
+            }
+            if (look.Hat > 0) {
+                yield return "hat_" + look.Hat;
+            }
+        }
+
+        // 머리 그림의 살색 · 입을 모두 머리색 표시로 바꿔 뒤통수가 되게 한다 (원본 배열은 그대로)
+        private static Color32[] HairOnly(Color32[] head) {
+            var copy = new Color32[head.Length];
+            for (int i = 0; i < head.Length; i++) {
+                var c = head[i];
+                copy[i] = c.a > 0 ? new Color32(HeroParts.HairMark.r, HeroParts.HairMark.g, HeroParts.HairMark.b, 255) : c;
+            }
+            return copy;
+        }
+
+        // 아래에서 위로 겹치는 순서. 팔은 앞모습에선 몸 뒤, 옆모습에선 맨 위.
+        private static IEnumerable<string> Layers(Look look, bool front) {
+            yield return "legs_" + look.Bottom;
+            if (front) {
+                yield return "arm";
+            }
+            yield return "torso_" + look.Top;
+            yield return "shade_" + look.Top;
+            if (look.Accessory == 1) {
+                yield return "acc_1";
+            }
+            if (look.Hair == 1 || look.Hair == 2) {
+                yield return "hairback_" + look.Hair;
+            }
+            yield return "head";
+            yield return "hair_" + look.Hair;
+            yield return "eyes_" + look.Eyes;
+            if (look.Accessory >= 2) {
+                yield return "acc_" + look.Accessory;
+            }
+            if (look.Hat > 0) {
+                yield return "hat_" + look.Hat;
+            }
+            if (!front) {
+                yield return "arm";
+            }
+        }
+
+        // 시계 반대로 90도: 머리는 왼쪽, 얼굴은 위. 서 있을 때와 같은 바닥선에 놓는다
+        private static Sprite Lie(PixelCanvas standing) {
+            var p = new PixelCanvas(H, W);
+            int minX = W, minY = H, maxY = 0;
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    if (standing.Pixels[(H - 1 - y) * W + x].a > 0) {
+                        minY = Mathf.Min(minY, y);
+                        maxY = Mathf.Max(maxY, y);
+                        minX = Mathf.Min(minX, x);
+                    }
                 }
             }
-            p.Rect(bx, by + 4, 8, 1, new Color32(0, 0, 0, 64));
-            var red = Pal.Hex("#e8432f");
-            if (L.Accessory == 1) {
-                p.Rect(bx, by - 1, 8, 2, red);
-                p.Rect(bx, by + 1, 2, 3, red);
+            int dx = (H - (maxY - minY + 1)) / 2 - minY;
+            int dy = minX - 1;
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    var c = standing.Pixels[(H - 1 - y) * W + x];
+                    if (c.a > 0) {
+                        p.Rect(y + dx, W - 1 - x + dy, 1, 1, c);
+                    }
+                }
             }
-            // 머리
-            int hx = x - 4 + lean, hy = yz - 12 + bob;
-            if (L.Hair == 1) {
-                p.Rect(hx - 1, hy - 1, 10, 9, c.Hair);
-            }
-            if (L.Hair == 2) {
-                p.Rect(hx - 2, hy + 1, 2, 4, c.Hair);
-            }
-            p.Rect(hx, hy, 8, 7, c.Skin);
-            if (L.Hair == 3) {
-                p.Rect(hx, hy - 1, 8, 2, c.Hair);
-                p.Rect(hx, hy - 3, 2, 2, c.Hair);
-                p.Rect(hx + 3, hy - 4, 2, 3, c.Hair);
-                p.Rect(hx + 6, hy - 3, 2, 2, c.Hair);
-            } else {
-                p.Rect(hx, hy - 1, 8, 3, c.Hair);
-                p.Rect(hx, hy + 1, 1, 3, c.Hair);
-            }
-            int ex = x + 1 + lean, ey = hy + 3;
-            if (fr.Blink || L.Eyes == 2) {
-                p.Rect(ex, ey + 1, 2, 1, Pal.Ink);
-            } else if (L.Eyes == 1) {
-                p.Rect(ex, ey + 1, 1, 1, Pal.Ink);
-                p.Rect(ex + 1, ey, 1, 1, Pal.Ink);
-            } else {
-                p.Rect(ex, ey, 1, 2, Pal.Ink);
-            }
-            if (L.Accessory == 2) {
-                p.Rect(hx + 1, ey, 7, 1, Pal.Ink);
-            }
-            if (L.Accessory == 3) {
-                p.Rect(ex + 1, ey + 2, 2, 1, Pal.Hex("#ff8aa8"));
-            }
-            // 모자
-            switch (L.Hat) {
-                case 1:
-                    p.Rect(hx, hy - 3, 8, 3, red);
-                    p.Rect(hx, hy - 1, 8, 1, Pal.Hex("#b0273a"));
-                    p.Rect(hx + 3, hy - 4, 2, 1, Pal.White);
-                    break;
-                case 2:
-                    p.Rect(hx - 2, hy - 1, 12, 1, Pal.Hex("#e0c070"));
-                    p.Rect(hx + 1, hy - 3, 6, 2, Pal.Hex("#e0c070"));
-                    p.Rect(hx + 1, hy - 2, 6, 1, Pal.Hex("#c94a4a"));
-                    break;
-                case 3:
-                    p.Rect(hx + 4, hy - 4, 1, 3, Pal.Hex("#3c9a4c"));
-                    p.Rect(hx + 1, hy - 5, 3, 2, Pal.Hex("#7bd36a"));
-                    p.Rect(hx + 5, hy - 6, 3, 2, Pal.Hex("#7bd36a"));
-                    break;
-                case 4:
-                    p.Rect(hx + 1, hy - 3, 6, 2, Pal.Gold);
-                    p.Rect(hx + 1, hy - 4, 1, 1, Pal.Gold);
-                    p.Rect(hx + 3, hy - 5, 2, 2, Pal.Gold);
-                    p.Rect(hx + 6, hy - 4, 1, 1, Pal.Gold);
-                    p.Rect(hx + 3, hy - 3, 2, 1, red);
-                    break;
-            }
-            // 팔
-            if (fr.ArmForward) {
-                p.Rect(x + 3 + lean, yz - 4 + bob, 3, 2, c.Skin);
-            } else {
-                p.Rect(x + 4 + lean, yz - 3 + bob + fr.Arm, 2, 4, c.Skin);
-            }
-            return p.ToSprite(Pivot);
+            return p.ToSprite(new Vector2(0.5f, 1f / W));
         }
 
-        private static Sprite DrawRoll(Colors c, int f) {
-            var p = new PixelCanvas(W, H);
-            int[] ox = { 0, 1, 0, -1 };
-            int[] oy = { -1, 0, 1, 0 };
-            p.Rect(CX - 5, BaseY - 6, 10, 10, c.Top);
-            p.Rect(CX - 4 + ox[f] * 2, BaseY - 3 + oy[f] * 2, 5, 4, c.Skin);
-            p.Rect(CX - 3 - ox[f] * 2, BaseY - 2 - oy[f] * 2, 4, 3, c.Hair);
-            return p.ToSprite(Pivot);
+        private static Sprite Compose(Color32[][] sheets, int column, int columns, int bottom, Colors colors) {
+            return Canvas(sheets, column, columns, bottom, colors).ToSprite(Pivot);
         }
 
-        private static Sprite DrawDown(Colors c) {
+        private static PixelCanvas Canvas(Color32[][] sheets, int column, int columns, int bottom, Colors colors) {
             var p = new PixelCanvas(W, H);
-            p.Rect(CX - 7, BaseY + 1, 14, 5, c.Top);
-            p.Rect(CX - 11, BaseY, 5, 6, c.Skin);
-            p.Rect(CX - 11, BaseY - 1, 5, 2, c.Hair);
-            return p.ToSprite(Pivot);
+            foreach (var sheet in sheets) {
+                for (int y = 0; y < H; y++) {
+                    for (int x = 0; x < W; x++) {
+                        var c = sheet[(bottom + H - 1 - y) * (W * columns) + column * W + x];
+                        if (c.a > 0) {
+                            p.Rect(x, y, 1, 1, colors.Paint(c));
+                        }
+                    }
+                }
+            }
+            return p;
+        }
+
+        /// <summary>아래를 보며 서기 · 이동 · 점프 · 기쁨일 때만 앞모습 (대각선은 옆모습).</summary>
+        public static bool ShowsFront(HeroPose pose, Vector2 facing) {
+            return HasFrontAndBack(pose) && -facing.y > Mathf.Abs(facing.x);
+        }
+
+        /// <summary>위를 보며 서기 · 이동 · 점프 · 기쁨일 때만 뒷모습 (대각선은 옆모습).</summary>
+        public static bool ShowsBack(HeroPose pose, Vector2 facing) {
+            return HasFrontAndBack(pose) && facing.y > Mathf.Abs(facing.x);
+        }
+
+        // 공격 · 구르기 · 쓰러짐은 앞 · 뒷모습이 없어 옆모습을 같이 쓴다
+        private static bool HasFrontAndBack(HeroPose pose) {
+            return pose != HeroPose.Attack && pose != HeroPose.Roll && pose != HeroPose.Down;
         }
 
         public static Sprite Shadow() {

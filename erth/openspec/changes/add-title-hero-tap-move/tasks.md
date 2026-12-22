@@ -1,0 +1,3 @@
+- [x] 1 테스트 (`SceneContentTests`)
+- [x] 2 `TitleScreen` 터치 이동
+- [ ] 3 ▶ Play 타이틀에서 확인, 테스트 전체 통과

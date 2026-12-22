@@ -3,6 +3,7 @@
     "rootNamespace": "Erth",
     "references": [
         "Erth.Domain",
+        "JoystickPack",
         "Erth.Data",
         "Unity.InputSystem",
         "UnityEngine.UI",
