@@ -3,6 +3,9 @@ using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Domain.Repository;
+using Erth.Photo;
+using System;
+using UnityEngine;
 
 namespace Erth {
     /// <summary>
@@ -12,6 +15,12 @@ namespace Erth {
     public static class SceneServices {
         public static ISettingsRepository CreateSettings() {
             return new PlayerPrefsSettingsRepository();
+        }
+
+        /// <summary>이 기기의 사진 저장 자리.</summary>
+        public static IPhotoStore CreatePhotoStore() {
+            return new FilePhotoStore(PhotoFile.Folder(Application.isMobilePlatform, Application.persistentDataPath,
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)));
         }
 
         public static Result<GameConfig, ConfigFailure> LoadConfig() {

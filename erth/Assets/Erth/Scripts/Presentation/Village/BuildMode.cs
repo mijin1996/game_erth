@@ -4,6 +4,7 @@ using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
 using Erth.Player;
+using Erth.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -65,7 +66,10 @@ namespace Erth.Village {
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
             g.Hud.ShowBuildBar(true);
-            g.Hud.Toast("끌거나 화살표로 자리를 옮겨요 · F = 설치/강화 · Z = 닫기");
+            bool touch = g.TouchControls.Enabled;
+            g.Hud.Toast("끌거나 화살표로 자리를 옮겨요 · "
+                + $"{ControlHints.Name(GuideAction.Attack, touch, "F", "공격")} = 설치/강화 · "
+                + $"{ControlHints.Name(GuideAction.Build, touch, "Z", "건설")} = 닫기");
         }
 
         public void Close() {
@@ -334,7 +338,7 @@ namespace Erth.Village {
             if (moving != null) {
                 if (g.Village.Move(moving, targetX, targetY).IsSuccess) {
                     moving = null;
-                    g.Sfx.Play("coin");
+                    g.Sfx.Play(Erth.Fx.SoundBank.Place);
                     g.Save();
                 } else {
                     g.Hud.Toast("거기에는 놓을 수 없어요");

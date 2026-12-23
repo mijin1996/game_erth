@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.Linq;
+using Erth.Art;
+using Erth.Domain.Common;
+using Erth.Domain.Model;
+using Erth.Domain.Service;
+using Erth.Player;
+using Erth.UI;
+using UnityEngine;
+
+namespace Erth {
+    /// <summary>Game 의 주민 소식 · 생일 · 선물 (명세 update-neighbor-news-gifts).</summary>
+    public sealed partial class Game {
+        private const float GiftConfirmSeconds = 3f;
+
+        private NeighborState neighbors = NeighborState.None;
+        private int announcedNeighborDay;
+        private string armedGift;
+        private float armedUntil;
+
+        private bool NeighborsOpen => Story.Stage >= StoryStage.Book;   // 하루를 만난 뒤부터
+
+        private void RestoreNeighbors(NeighborState state) {
+            neighbors = state ?? NeighborState.None;
+            announcedNeighborDay = 0;
+            armedGift = null;
+        }
+
+        private List<string> PresentNeighbors() {
+            return Data.Neighbors.Where(n => n.Id != "bori" || Story.BoriHome).Select(n => n.Id).ToList();
+        }
+
+        private NeighborSpec PresentSpec(string id) {
+            return NeighborsOpen && PresentNeighbors().Contains(id) ? Data.Neighbors.First(n => n.Id == id) : null;
+        }
+
+        private void UpdateNeighbors() {
+            int day = DayNight.Clock.Day;
+            if (!NeighborsOpen || announcedNeighborDay == day || Dialogue.IsOpen) {
+                return;
+            }
+            announcedNeighborDay = day;
+            var present = PresentNeighbors();
+            neighbors = NeighborService.Roll(neighbors, day, present);
+            var today = NeighborService.BirthdayOf(day, Data.Neighbors, present);
+            var tomorrow = NeighborService.BirthdayOf(day + 1, Data.Neighbors, present);
+            if (today != null) {
+                Hud.Toast($"오늘은 {today.Name}의 생일이에요 — 곁에서 선물해 보세요");
+            }
+            if (tomorrow != null) {
+                Hud.Toast($"내일은 {tomorrow.Name}의 생일이에요");
+            }
+            if (!neighbors.IsNewsHeard && PresentSpec(neighbors.News) is NeighborSpec news) {
+                Hud.Toast($"{news.Name}에게 소식이 있어요");
+            }
+        }
+
+        /// <summary>머리 위 표시: 생일인 주민.</summary>
+        public bool IsBirthday(string id) => PresentSpec(id) is NeighborSpec s && NeighborService.IsBirthday(s, DayNight.Clock.Day);
+
+        /// <summary>머리 위 표시: 안 들은 소식이 있는 주민.</summary>
+        public bool HasNews(string id) {
+            return neighbors.News == id && !neighbors.IsNewsHeard && neighbors.Day == DayNight.Clock.Day && PresentSpec(id) != null;
+        }
+
+        /// <summary>말을 걸 때: 안 들은 소식이 있으면 들려주고 true. 그날 첫 대화는 호감만 오른다.</summary>
+        public bool TryNeighborNews(string id) {
+            var spec = PresentSpec(id);
+            if (spec == null) {
+                return false;
+            }
+            var talk = NeighborService.Talk(neighbors, spec, DayNight.Clock.Day);
+            neighbors = talk.State;
+            if (talk.News == null) {
+                return false;
+            }
+            Dialogue.Show(new[] { new DialogueLine(spec.Name, talk.News) }, null);
+            Hud.Toast($"{spec.Name} 호감 +{NeighborService.NewsAffinity} ({neighbors.Of(id).Affinity}/{NeighborService.MaxAffinity})");
+            Save();
+            return true;
+        }
+
+        // 곁에 있는 주민에게 지금 줄 수 있는 것. 오늘 이미 줬거나 가진 것이 없으면 false (속성 버튼은 원래대로)
+        private bool GiftAt(Vector2 pos, out NeighborSpec spec, out ItemId item, out Vector2 at) {
+            item = 0;
+            spec = PresentSpec(Director.NpcNear(pos, out at));
+            if (spec == null || neighbors.Of(spec.Id).GiftDay == DayNight.Clock.Day) {
+                return false;
+            }
+            var choice = NeighborService.GiftChoice(spec, id => LifeService.CountOf(Life, id));
+            item = choice ?? 0;
+            return choice != null;
+        }
+
+        private InteractionPrompt GiftPrompt(Vector2 pos) {
+            if (!GiftAt(pos, out var spec, out var item, out var at)) {
+                return null;
+            }
+            bool armed = armedGift == spec.Id && Time.time < armedUntil;
+            string label = armed ? $"한 번 더: {LifeService.NameOf(item)} 드리기" : $"{LifeService.NameOf(item)} 선물";
+            return new InteractionPrompt(at + new Vector2(0f, 0.7f), new Vector2(1.2f, 1.6f), "", label);
+        }
+
+        /// <summary>속성 버튼: 주민 곁이면 선물. 잘못 누르지 않게 두 번 눌러야 건넨다. 처리했으면 true.</summary>
+        public bool TryGift(PlayerController p) {
+            if (!GiftAt(p.Position, out var spec, out var item, out _)) {
+                return false;
+            }
+            if (armedGift != spec.Id || Time.time >= armedUntil) {
+                armedGift = spec.Id;
+                armedUntil = Time.time + GiftConfirmSeconds;
+                return true;
+            }
+            armedGift = null;
+            if (NeighborService.Give(neighbors, spec, item, DayNight.Clock.Day) is Result<GiftOutcome, NeighborError>.Success ok) {
+                neighbors = ok.Data.State;
+                Life = LifeService.Give(Life, item);
+                string extra = "";
+                if (ok.Data.IsFavorite) {
+                    Wallet.Add("gold", spec.ThanksGold);
+                    extra += $" · 감사 {spec.ThanksGold}골드";
+                }
+                if (ok.Data.IsFirstBirthday) {
+                    extra += GiveClothes(spec.Clothes);
+                }
+                Hud.Toast($"{spec.Name} 호감 +{ok.Data.Gain} ({neighbors.Of(spec.Id).Affinity}/{NeighborService.MaxAffinity}){extra}");
+                Fx.PopItem(WorldArt.Item(item), p.Position, $"+{ok.Data.Gain}");
+                Sfx.Play(Erth.Fx.SoundBank.Reward);
+                Save();
+            }
+            return true;
+        }
+    }
+}

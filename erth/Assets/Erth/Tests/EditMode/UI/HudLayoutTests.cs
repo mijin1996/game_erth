@@ -103,7 +103,8 @@ namespace Erth.Tests.UI {
             string text = LifeScreen.CollectionText(0);
 
             StringAssert.DoesNotContain("???", text);
-            Assert.AreEqual(21, text.Split('□').Length - 1);
+            Assert.AreEqual(21 + 4, text.Split('□').Length - 1);   // 뒤의 4는 행사 기념품
+            StringAssert.Contains("꽃맞이 화환", text);
             StringAssert.Contains("산천어", text);
         }
 

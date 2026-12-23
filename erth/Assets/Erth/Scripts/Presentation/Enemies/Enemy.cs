@@ -48,11 +48,30 @@ namespace Erth.Enemies {
             isInvader = true;
         }
 
-        /// <summary>엘리트: 체력 배수, 1.5배 크기, 탄 2배.</summary>
+        public bool IsElite { get; private set; }
+
+        /// <summary>엘리트: 체력 배수, 1.5배 크기, 탄 2배. 마을로 보내려면 MakeInvader 도 부른다.</summary>
         public void MakeElite(float hpMultiplier) {
+            IsElite = true;
             Hp = Mathf.RoundToInt(Hp * hpMultiplier);
             shootScale = 0.5f;
             transform.localScale = Vector3.one * 1.5f;
+        }
+
+        /// <summary>하루 사건의 황금 잿방울: 체력 배수, 금빛.</summary>
+        public void MakeGolden(int hpRate) {
+            IsGolden = true;
+            Hp *= Mathf.Max(1, hpRate);
+        }
+
+        public bool IsGolden { get; private set; }
+        /// <summary>황금 잿방울의 빛깔. 골드 글자 · 반짝임도 같은 색을 쓴다.</summary>
+        public static readonly Color GoldenGlow = new Color(1f, 0.85f, 0.25f);
+
+        /// <summary>연습 침공: 마을로 오되 탄은 드물게.</summary>
+        public void MakePractice(float shootRate) {
+            MakeInvader();
+            shootScale = Mathf.Max(1f, shootRate);
         }
 
         private State state = State.Idle;
@@ -67,7 +86,7 @@ namespace Erth.Enemies {
             go.transform.position = pos;
             var e = go.AddComponent<Enemy>();
             e.Def = def;
-            e.Hp = def.Hp;
+            e.Hp = DifficultyService.MonsterHp(Game.I.DifficultyRule, def.Hp, def.IsBoss);
             e.home = pos;
             e.shootTimer = 0.5f;
             e.bob = Random.value * 6f;
@@ -227,7 +246,7 @@ namespace Erth.Enemies {
             g.Cam.HitStop(0.035f);
             Vector2 dir = (Position - from).normalized;
             g.Fx.Play("hit", Position, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-            g.Fx.FloatText(Position + Vector2.up * 0.4f, amount.ToString(), new Color(1f, 0.85f, 0.25f));
+            g.Fx.FloatText(Position + Vector2.up * 0.4f, amount.ToString(), GoldenGlow);
             if (!IsBoss) {
                 transform.position = Position + dir * (knockbackPx * Map.Px);
                 if (state == State.Idle) {
@@ -246,6 +265,10 @@ namespace Erth.Enemies {
                 g.Director.OnGuardianPurified();
             } else {
                 g.CountKill();
+                g.ZoneKill(this);
+                if (IsGolden) {
+                    g.OnGoldenDefeated(Position);
+                }
                 g.Fx.Play("kill", Position, 0f, null, Palette);
                 g.Cam.HitStop(0.06f);
                 for (int i = 0; i < Def.Gold; i++) {
@@ -266,7 +289,7 @@ namespace Erth.Enemies {
             bool chargeBlink = state == State.Charge && Mathf.FloorToInt(Time.time * 20f) % 2 == 0;
             bool slowed = Time.time < slowUntil;
             sr.color = flash ? new Color(1f, 1f, 1f, 0.55f) : chargeBlink ? new Color(1f, 0.85f, 1f)
-                : slowed ? new Color(0.72f, 0.88f, 1f) : Color.white;
+                : slowed ? new Color(0.72f, 0.88f, 1f) : IsGolden ? GoldenGlow : Color.white;
             RefreshMark();
         }
 

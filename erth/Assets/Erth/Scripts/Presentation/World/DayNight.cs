@@ -16,6 +16,8 @@ namespace Erth.World {
         public bool IsNight { get; private set; }
         public LightState State { get; private set; }
 
+        private static readonly Color RAIN_TINT = new Color(0.78f, 0.86f, 1f);
+
         private Light2D globalLight;
         private ColorAdjustments color;
         private readonly List<(Light2D light, float baseIntensity)> pointLights = new List<(Light2D, float)>();
@@ -104,7 +106,8 @@ namespace Erth.World {
             }
             color.saturation.Override(-100f * gray);
             color.postExposure.Override(dim ? -0.6f : 0f);
-            color.colorFilter.Override(Color.Lerp(Color.white, new Color(1f, 0.75f, 0.55f), State.Warmth * 0.35f));
+            var tint = Color.Lerp(Color.white, new Color(1f, 0.75f, 0.55f), State.Warmth * 0.35f);
+            color.colorFilter.Override(g.IsRaining ? tint * RAIN_TINT : tint);
         }
     }
 }

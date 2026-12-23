@@ -3,6 +3,7 @@ using System.Linq;
 using Erth.Art;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using Erth.Fx;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -31,6 +32,8 @@ namespace Erth.UI {
         public Button nextButton;
         public Button randomButton;
         public Button quickStartButton;
+        [Tooltip("난이도 고르기. 비워 두면 실행할 때 아래 가운데에 만든다")]
+        public Button difficultyButton;
         [Tooltip("미리보기 방향 넘기기: 앞 → 왼쪽 → 뒤 → 오른쪽")]
         public Button viewPrevButton;
         public Button viewNextButton;
@@ -46,6 +49,8 @@ namespace Erth.UI {
         private Look look = Look.Default;
         private int step;
         private int view;
+        private IReadOnlyList<DifficultySpec> difficulties = DifficultyService.Defaults;
+        private DifficultyId difficulty = DifficultyId.Normal;
         private HeroFrames frames;
         private readonly List<Image> dots = new List<Image>();
         private LookOption[] options = new LookOption[0];
@@ -61,6 +66,7 @@ namespace Erth.UI {
             UiKit.EnsureEventSystem();
             if (SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok) {
                 spec = ok.Data.Look;
+                difficulties = ok.Data.Difficulties;
             }
             look = Look.Default;   // 시작 모습은 기본 모습 고정
             if (nameField != null && GameSession.PlayerName != GameSession.DefaultName) {
@@ -72,9 +78,33 @@ namespace Erth.UI {
             Bind(quickStartButton, Finish);
             Bind(viewPrevButton, () => TurnView(-1));
             Bind(viewNextButton, () => TurnView(1));
+            EnsureDifficultyButton();
+            Bind(difficultyButton, NextDifficulty);
+            RefreshDifficulty();
             TurnView(0);
             HideOldSteps();
             ShowStep(CreatorSteps.All.Count - 1);
+        }
+
+        // ---------- 난이도 ----------
+        public static string DifficultyLabel(DifficultySpec d) {
+            return d.DamagesBuildings ? $"난이도: {d.Name}" : $"난이도: {d.Name} (쉬움 · 파손 없음)";
+        }
+
+        private void EnsureDifficultyButton() {
+            if (difficultyButton == null && nextButton != null) {
+                difficultyButton = UiKit.MakeButton(nextButton.transform.parent, "Difficulty", new Vector2(0.5f, 0f),
+                    new Vector2(0f, 14f), new Vector2(260f, 26f), "난이도: 보통", null);
+            }
+        }
+
+        private void NextDifficulty() {
+            difficulty = DifficultyService.Next(difficulties, difficulty);
+            RefreshDifficulty();
+        }
+
+        private void RefreshDifficulty() {
+            SetLabel(difficultyButton, DifficultyLabel(DifficultyService.Find(difficulties, difficulty)));
         }
 
         // 옛 6단계 조각(점 · 선택지 · 무작위 · 바로 시작)을 숨긴다. 씬에서 지워도 된다
@@ -123,7 +153,7 @@ namespace Erth.UI {
         }
 
         private void Finish() {
-            GameSession.RequestNew(nameField != null ? nameField.text : "", look);
+            GameSession.RequestNew(nameField != null ? nameField.text : "", look, difficulty);
             SceneFlow.ToPrologue();
         }
 

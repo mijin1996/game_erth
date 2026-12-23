@@ -378,6 +378,7 @@ namespace Erth.EditorTools {
             sfx.PlaceParts();
             sfx.fieldMusic = sfx.fieldMusic != null ? sfx.fieldMusic : LoadSound(SoundBank.FieldMusic);
             sfx.bossMusic = sfx.bossMusic != null ? sfx.bossMusic : LoadSound(SoundBank.BossMusic);
+            sfx.nightMusic = sfx.nightMusic != null ? sfx.nightMusic : LoadSound(SoundBank.NightMusic);
             var slots = (sfx.sounds ?? new Sfx.SoundSlot[0]).ToList();
             foreach (var name in SoundBank.Names.Where(n => n != SoundBank.FieldMusic && n != SoundBank.BossMusic).OrderBy(n => n)) {
                 var slot = slots.FirstOrDefault(s => s.name == name);
@@ -419,8 +420,11 @@ namespace Erth.EditorTools {
             screen.sfx = sfx;
         }
 
-        private static AudioClip LoadSound(string name) {
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(AssetBaker.AudioFolder + "/" + name + ".wav");
+        public static AudioClip LoadSound(string name) {
+            // 긴 곡은 mp3 로 넣기도 한다
+            string path = AssetBaker.AudioFolder + "/" + name;
+            var wav = AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".wav");
+            return wav != null ? wav : AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".mp3");
         }
 
         // 대화창 조각(상자 · 그림 · 이름표 · 글 · 버튼)을 `Game/Dialogue (DialogueBox)` 아래에 놓는다. 이미 있으면 건드리지 않는다

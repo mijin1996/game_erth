@@ -10,6 +10,8 @@ namespace Erth.Story {
         public string Id { get; private set; }
         public bool Wants { get; set; }
 
+        public Color MarkerColor { set => marker.color = value; }
+
         private Sprite[] frames;
         private SpriteRenderer body;
         private SpriteRenderer marker;

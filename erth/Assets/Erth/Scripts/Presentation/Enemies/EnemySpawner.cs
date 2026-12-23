@@ -44,6 +44,21 @@ namespace Erth.Enemies {
             return spawned;
         }
 
+        /// <summary>연습 침공: 마을 동쪽 밖에 잿방울만.</summary>
+        public List<Enemy> SpawnPractice(int count, float shootRate) {
+            var g = Game.I;
+            var village = g.Data.World.Village;
+            var spawned = new List<Enemy>();
+            for (int i = 0; i < count; i++) {
+                Vector2 pos = g.Map.Tile(village.X1 + 3f, (village.Y0 + village.Y1) / 2f + (i - (count - 1) / 2f) * 2f);
+                var e = Enemy.Spawn(g.Data.FindEnemy("slime"), pos);
+                e.MakePractice(shootRate);
+                g.Fx.Play("spawn", pos);
+                spawned.Add(e);
+            }
+            return spawned;
+        }
+
         /// <summary>보스전에서 둘 다 쓰러지면 보스는 처음부터.</summary>
         public void RestartBoss() {
             if (boss != null) {
@@ -98,7 +113,14 @@ namespace Erth.Enemies {
                     return;
                 }
             }
-            Enemy.Spawn(g.Data.FindEnemy(red ? "red" : "slime"), pos);
+            if (g.IsZoneCleared(pos)) {
+                return;
+            }
+            bool golden = g.IsGoldenWaiting && !Enemy.All.Exists(e => e.IsGolden);
+            var spawned = Enemy.Spawn(g.Data.FindEnemy(red && !golden ? "red" : "slime"), pos);
+            if (golden) {
+                spawned.MakeGolden(g.Data.Events.GoldenHpRate);
+            }
             g.Fx.Play("spawn", pos);
         }
     }

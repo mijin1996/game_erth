@@ -125,6 +125,30 @@ namespace Erth.Story {
             return true;
         }
 
+        /// <summary>말 걸 거리 안의 가장 가까운 주민 (없으면 null).</summary>
+        public string NpcNear(Vector2 pos, out Vector2 at) {
+            at = Vector2.zero;
+            string best = null;
+            float bd = Npc.TalkRadius;
+            foreach (var n in Active()) {
+                float d = Vector2.Distance(n.transform.position, pos);
+                if (d < bd) {
+                    bd = d;
+                    best = n.Id;
+                    at = n.transform.position;
+                }
+            }
+            return best;
+        }
+
+        // 소식은 파랑, 생일은 분홍 표시 (전용 그림이 생기기 전까지 색으로 구분)
+        private static void MarkNeighbor(Game g, Npc npc) {
+            bool birthday = g.IsBirthday(npc.Id);
+            bool news = g.HasNews(npc.Id);
+            npc.Wants |= birthday || news;
+            npc.MarkerColor = birthday ? Pal.Hex("#ff8fb1") : news ? Pal.Hex("#7fd4ff") : Color.white;
+        }
+
         private IEnumerable<Npc> Active() {
             yield return grandma;
             yield return momo;
@@ -138,7 +162,7 @@ namespace Erth.Story {
 
         private void Talk(string id) {
             var g = Game.I;
-            if (g.TryDeliver(id)) {
+            if (g.TryDeliver(id) || g.TryNeighborNews(id)) {
                 return;
             }
             switch (id) {
@@ -307,6 +331,9 @@ namespace Erth.Story {
             bori.Wants = !story.BoriFound || (story.BoriHome && Time.time - boriBread > 60f) || g.IsRequester("bori");
             grandma.Wants |= g.IsRequester("grandma");
             momo.Wants = g.IsRequester("momo");
+            MarkNeighbor(g, grandma);
+            MarkNeighbor(g, momo);
+            MarkNeighbor(g, bori);
             if (g.Paused) {
                 return;
             }
@@ -331,6 +358,9 @@ namespace Erth.Story {
 
         /// <summary>HUD 왼쪽 위 목표 (제목, 할 일).</summary>
         public (string title, string objective) QuestText() {
+            if (Game.I.TryZoneQuest(out var zoneQuest)) {
+                return zoneQuest;
+            }
             var g = Game.I;
             if (g.TryGuideText(out var guide)) {
                 return guide;

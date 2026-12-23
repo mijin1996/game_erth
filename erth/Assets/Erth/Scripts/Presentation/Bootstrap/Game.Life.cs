@@ -61,20 +61,22 @@ namespace Erth {
                 Life = LifeService.Plant(Life, f.X, f.Y, crop);
                 p.Work();
                 Fx.Dirt(Map.TileCenter(f.X, f.Y));
+                Sfx.Play(Erth.Fx.SoundBank.Plant);
             } else if (LifeService.IsRipe(plot)) {
                 Life = LifeService.Harvest(Life, f.X, f.Y);
                 p.Work();
                 Fx.Dirt(Map.TileCenter(f.X, f.Y));
                 Collect(plot.Crop, Map.TileCenter(f.X, f.Y));
                 CountRequest(RequestKind.Harvest);
+                Sfx.Play(Erth.Fx.SoundBank.Harvest);
             } else if (!plot.Watered) {
                 Life = LifeService.Water(Life, f.X, f.Y);
                 p.Work();
                 Fx.Sprinkle(Map.TileCenter(f.X, f.Y));
+                Sfx.Play(Erth.Fx.SoundBank.Water);
             } else {
                 return false;   // 오늘은 물을 줬다: 공격은 그대로
             }
-            Sfx.Play("coin");
             Save();
             return true;
         }
@@ -95,6 +97,12 @@ namespace Erth {
 
         /// <summary>지금 누를 수 있는 것 하나 (입력과 같은 우선순위: 상점 → 밭 → 모닥불). 없으면 null.</summary>
         public InteractionPrompt PromptFor(Vector2 pos) {
+            if (NearStall(pos)) {
+                return new InteractionPrompt(FestivalSpot + new Vector2(0f, 1f), new Vector2(2.7f, 2.2f), "기념품 받기", "");
+            }
+            if (GiftPrompt(pos) is InteractionPrompt gift) {
+                return gift;
+            }
             if (Wardrobe.NearShop(pos)) {
                 var shop = Village.Find("shop");
                 return AroundBuilding(shop, "옷 사기 · 팔기", "");
@@ -135,6 +143,7 @@ namespace Erth {
             Life = LifeService.Cook(Life, dish);
             Found = LivingService.Mark(Found, dish);
             cooked.Add(dish);
+            Sfx.Play(Erth.Fx.SoundBank.Cook);
             CountRequest(RequestKind.Cook);
             Save();
         }
@@ -145,6 +154,7 @@ namespace Erth {
             }
             int before = HpBonus;
             Life = LifeService.Eat(Life, dish);
+            Sfx.Play(Erth.Fx.SoundBank.Eat);
             foreach (var p in Players) {
                 p.SetMaxHp(p.MaxHp - before + HpBonus, true);
                 if (dish == ItemId.Jam) {
@@ -167,11 +177,15 @@ namespace Erth {
         // 하루가 끝남: 작물이 자라고 진열한 것이 팔리고 음식 버프가 끝난다
         private void LifeNewDay() {
             int hp = HpBonus;
-            var (state, gold) = LifeService.NextDay(Life, Village.PowerOf("shop"), Village.PowerOf("spring") >= 2);
+            // 지나간 날의 사건(비 · 상인)으로 정산한다
+            bool autoWater = Village.PowerOf("spring") >= 2 || DailyEventService.WatersFields(DailyEvent);
+            var (state, baseGold) = LifeService.NextDay(Life, Village.PowerOf("shop"), autoWater);
+            int gold = DailyEventService.SaleGold(baseGold, DailyEvent, Data.Events);
             foreach (var id in Life.Stall) {
                 daySold.Add((int)id);
             }
             daySoldGold += gold;
+            CountGoal(GoalType.Sell, Life.Stall.Count);
             soldNote = SoldNote(daySold, daySoldGold);
             grownNote = GrownNote(Life, state);
             soldToday = daySoldGold > 0;

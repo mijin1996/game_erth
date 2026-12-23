@@ -81,6 +81,7 @@ namespace Erth.UI {
                 return;
             }
             bound = true;
+            FitCanvas();   // 창 자리를 캔버스 크기로 정하므로 맨 먼저
             EnsureCompactLayout();
             EnsureQuestIcon();
             EnsureEnvelope();
@@ -92,6 +93,10 @@ namespace Erth.UI {
             EnsureGroups();
             Bind();
             BindBuildBar(canvas.transform);
+            if (Application.isPlaying) {
+                SafeAreaFitter.Fit(canvas);
+                SafeAreaFitter.Fit(buildBar);
+            }
             Show(false);
         }
 
@@ -748,15 +753,17 @@ namespace Erth.UI {
             return p;
         }
 
+        public void FitCanvas() {
+            UiKit.FitDevice(canvas);
+        }
+
         // 씬에 놓인 건설 막대를 잇는다 (씬에 없으면 새로 만든다)
         private void BindBuildBar(Transform t) {
             buildBar = FindFirstObjectByType<BuildBarView>(FindObjectsInactive.Include);
             if (buildBar == null) {
                 buildBar = BuildBarView.Create(t, Game.I.Data.Buildings);
             }
-            var scaler = buildBar.GetComponentInParent<CanvasScaler>(true);
-            scaler.referenceResolution = UiKit.ReferenceResolution;
-            scaler.matchWidthOrHeight = UiKit.MatchWidthOrHeight;
+            UiKit.FitDevice(buildBar.GetComponentInParent<Canvas>(true));
             var defs = Game.I.Data.Buildings;
             foreach (var slot in buildBar.slots) {
                 for (int i = 0; i < defs.Count; i++) {
@@ -820,10 +827,17 @@ namespace Erth.UI {
                     UiKit.Highlight(slot.GetComponent<Button>(), on);
                     if (on) {
                         buildBar.detail.text = $"{def.Name}: {def.Desc}  ·  " +
-                            (g.TouchControls.Enabled ? "공격 = 설치/강화, 건설 = 닫기" : "F = 설치/강화, Q = 다음, Z = 닫기");
+                            BuildKeys(g.TouchControls.Enabled);
                     }
                 }
             }
+        }
+
+        private static string BuildKeys(bool isTouch) {
+            string confirm = ControlHints.Name(GuideAction.Attack, isTouch, "F", "공격");
+            string close = ControlHints.Name(GuideAction.Build, isTouch, "Z", "건설");
+            string next = isTouch ? "" : $", {ControlHints.Name(GuideAction.Weapon, false, "Q", "")} = 다음";
+            return $"{confirm} = 설치/강화{next}, {close} = 닫기";
         }
 
         public void SetBuildInfo(string text) {
@@ -883,6 +897,9 @@ namespace Erth.UI {
             if (open && Overlaps((RectTransform)lvPanel.transform, quest)) {
                 requestRect.anchoredPosition -= new Vector2(0f, down);
                 quest.anchoredPosition -= new Vector2(0f, down);
+            } else if (open && Overlaps((RectTransform)lvPanel.transform, requestRect)) {
+                // 날짜 창이 아이콘 줄 아래에 열리면 편지 아이콘은 그대로, 의뢰 창만 그 아래로 (겹침 방지)
+                requestRect.anchoredPosition -= new Vector2(0f, down);
             }
         }
 
@@ -960,7 +977,7 @@ namespace Erth.UI {
             p.Name.text = pc.DisplayName + (pc.IsAi ? " (AI)" : "");
             p.Hp.fillAmount = pc.MaxHp == 0 ? 0f : (float)pc.Hp / pc.MaxHp;
             var g = Game.I;
-            p.Weapon.text = g.Data.FindWeapon(pc.WeaponId)?.Label ?? pc.WeaponId;
+            p.Weapon.text = g.Data.FindWeapon(pc.WeaponId)?.Name ?? pc.WeaponId;
             p.WeaponIcon.sprite = HeroArt.WeaponIdle(pc.WeaponId);
             p.WeaponIcon.enabled = true;
             var el = g.LearnedMagic.Count > 0 ? g.Data.Magic.FindElement(pc.Caster.Element) : null;

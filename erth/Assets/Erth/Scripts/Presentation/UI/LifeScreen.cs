@@ -324,7 +324,7 @@ namespace Erth.UI {
                 foreach (var button in buttons) {
                     button.gameObject.SetActive(false);
                 }
-                bookList.text = CollectionText(g.Found);
+                bookList.text = CollectionText(g.Found, g.Keepsakes);
                 return;
             }
             heading.text = kitchen ? "모닥불 요리" : "진열대";
@@ -383,7 +383,7 @@ namespace Erth.UI {
         }
 
         /// <summary>수집 도감 글: 21종을 처음부터 보이고, 얻은 것에만 ☑. 작물 · 물고기는 계절별.</summary>
-        public static string CollectionText(int found) {
+        public static string CollectionText(int found, int keepsakes = 0) {
             string Mark(ItemId id, string extra = "") => LivingService.Has(found, id)
                 ? $"<color=#a7f070>☑ {LifeService.NameOf(id)}{extra}</color>" : $"□ {LifeService.NameOf(id)}{extra}";
             string[] seasons = { "봄", "여름", "가을", "겨울" };
@@ -403,7 +403,17 @@ namespace Erth.UI {
                 + $"<b>요리</b> — 모닥불에서 E, 괄호 속 재료 {LifeService.IngredientCount}개\n"
                 + $"{dishes[0]}   {dishes[1]}   {dishes[2]}\n{dishes[3]}   {dishes[4]}\n\n"
                 + "<b>물고기</b> — 마을 위 연못 (앞은 낮, 뒤는 밤)\n"
-                + $"{fish[0]}      {fish[1]}\n{fish[2]}      {fish[3]}";
+                + $"{fish[0]}      {fish[1]}\n{fish[2]}      {fish[3]}\n\n"
+                + $"<b>행사 기념</b> — {KeepsakeLine(keepsakes)}";
+        }
+
+        private static string KeepsakeLine(int keepsakes) {
+            var marks = new string[4];
+            for (int i = 0; i < marks.Length; i++) {
+                marks[i] = SeasonEventService.Has(keepsakes, i)
+                    ? $"<color=#a7f070>☑ {SeasonEventService.KeepsakeName(i)}</color>" : $"□ {SeasonEventService.KeepsakeName(i)}";
+            }
+            return string.Join("  ", marks);
         }
 
         private static string Effect(ItemId dish) {

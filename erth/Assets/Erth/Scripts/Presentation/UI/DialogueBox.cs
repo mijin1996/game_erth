@@ -74,11 +74,7 @@ namespace Erth.UI {
                 return;
             }
             bound = true;
-            var scaler = panel.GetComponentInParent<CanvasScaler>(true);
-            if (scaler != null) {
-                scaler.referenceResolution = UiKit.ReferenceResolution;
-                scaler.matchWidthOrHeight = UiKit.MatchWidthOrHeight;
-            }
+            UiKit.FitDevice(panel.GetComponentInParent<Canvas>(true));
             nextButton.onClick.AddListener(() => {
                 Host.PlaySfx("pick");
                 Press(Advance);

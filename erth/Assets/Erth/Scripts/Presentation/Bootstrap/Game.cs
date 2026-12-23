@@ -175,10 +175,11 @@ namespace Erth {
 
         // ---------- 시작 · 저장 ----------
         /// <param name="introDone">프롤로그 씬에서 인트로를 이미 봤으면 true — 할머니에게 말 걸기부터 시작한다.</param>
-        public void StartNew(GameMode mode, bool introDone = false) {
+        public void StartNew(GameMode mode, bool introDone = false, DifficultyId difficulty = DifficultyId.Normal) {
             mode = LocalCoopEnabled ? mode : GameMode.Solo;
             Mode = mode;
             Owned = OwnedLooks.Default.WithLook(PlayerLook);
+            Difficulty = difficulty;
             ResetState();
             var stage = introDone ? StoryStage.TalkToGrandma : StoryStage.Intro;
             Story.Restore(new StorySnapshot(stage, null, 0f, false, false, false, Data.Rules.GrayStart));
@@ -204,6 +205,7 @@ namespace Erth {
             PlayerLook = s.Look.Clamped(Data.Look);
             Owned = (s.Owned ?? OwnedLooks.Default).WithLook(PlayerLook);
             ResetState();
+            Difficulty = s.Difficulty;
             Wallet.Set("wood", s.Wood);
             Wallet.Set("stone", s.Stone);
             Wallet.Set("gold", s.Gold);
@@ -220,10 +222,15 @@ namespace Erth {
             Threat = CurrentThreat;
             RestoreRequests(s.Requests);
             Life = s.Life ?? LifeService.Empty;
-            GuideProgress = new GuideState((GuideStep)Mathf.Clamp(s.Guide, 0, (int)GuideStep.Done), s.GuideDay);
+            GuideProgress = GuideService.Restore(s.Guide, s.GuideDay, s.HaruJoined);
             dayWood = s.DayWood;
             dayStone = s.DayStone;
             RestoreLiving(s);
+            RestoreDailyEvent(s.Event);
+            RestoreBranch(s.Branch);
+            RestoreFestival(s.Keepsakes);
+            RestoreNeighbors(s.Neighbors);
+            RestoreZones(s.Zones);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
@@ -239,6 +246,7 @@ namespace Erth {
             VillageView.RebuildAll();
             WorldView.RefreshGate();
             Spawner.EnsureBoss();
+            RollDailyEvent();
             BeginPlay();
             return true;
         }
@@ -270,7 +278,7 @@ namespace Erth {
                 Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus, Players[1].MaxHp - HpBonus,
                 Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
                 (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
-                Found, deliveredDay, daySold, daySoldGold);
+                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요");
             }
@@ -289,6 +297,12 @@ namespace Erth {
             soldToday = false;
             showBigGoal = false;
             ResetLiving();
+            RestoreDailyEvent(null);
+            RestoreBranch(null);
+            RestoreFestival(0);
+            RestoreNeighbors(null);
+            RestoreZones(null);
+            ResetPractice();
             HideLivingPieces();
             dayWood = 0;
             dayStone = 0;
@@ -342,6 +356,7 @@ namespace Erth {
             Running = true;
             Overlays.HideAll();
             Hud.Show(true);
+            BranchPicker.Ensure(Hud);
             TouchControls.Show(true);
             Cam.SnapTo(Players[0].transform.position);
         }
@@ -377,7 +392,11 @@ namespace Erth {
                 p.RestoreFull();
             }
             RollRequests();
+            RollDailyEvent();
             AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
+            if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
+                Sfx.Play(Erth.Fx.SoundBank.Morning);
+            }
             Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
             nightResult = "";
             today = DayTally.Empty;
@@ -391,6 +410,9 @@ namespace Erth {
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
             today = today.AddBuilt();
+            if (upgraded) {
+                Sfx.Play(Erth.Fx.SoundBank.Upgrade);
+            }
             var spec = Data.FindBuilding(b.Id);
             if (spec.Effect == BuildingEffect.MaxHp) {
                 foreach (var p in Players) {
@@ -484,17 +506,23 @@ namespace Erth {
             if (!Dialogue.IsOpen) {
                 ShowBigGoal();
                 AdvanceGuide();
+                UpdateBranch();
+                UpdatePractice(Time.deltaTime);
             }
             if (Magic.Learned(Story).Count != LearnedMagic.Count) {
                 RefreshMagic(true);
             }
-            Sfx.SetTrack(BossFight());
+            Sfx.SetTrack(Erth.Fx.Sfx.TrackFor(BossFight(), Invasion.IsActive || IsPracticing, Phase));
             if (Players[0].IsDown && Players[1].IsDown) {
                 WipeOut();
                 return;
             }
             UpdateNight(Time.deltaTime);
             UpdateLiving(Time.deltaTime);
+            UpdateDailyEvent(Time.deltaTime);
+            UpdateNeighbors();
+            UpdateFestival();
+            UpdateZones(Time.deltaTime);
             if ((saveTimer += Time.deltaTime) > 30f) {
                 saveTimer = 0f;
                 Save();
@@ -578,7 +606,7 @@ namespace Erth {
             ComboField.ClearAll();
             Hud.Show(false);
             TouchControls.Show(false);
-            Sfx.SetTrack(false);
+            Sfx.SetTrack(Erth.Fx.MusicTrack.Field);
             Sfx.Mood(MusicMood.Normal);
             SceneFlow.ToTitle();
         }

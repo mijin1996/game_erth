@@ -40,6 +40,14 @@ namespace Erth.UI {
         /// <summary>0 = 가로에 맞춤(태블릿 4:3), 1 = 세로에 맞춤(긴 휴대폰), 0.5 = 반반(PC 16:9).</summary>
         public static float MatchWidthOrHeight { get; set; } = 0.5f;
 
+        /// <summary>씬에 놓인 캔버스를 실행 기기의 UI 배율에 맞춘다 (씬 값은 PC 기준).</summary>
+        public static void FitDevice(Canvas canvas) {
+            if (canvas != null && canvas.TryGetComponent<CanvasScaler>(out var scaler)) {
+                scaler.referenceResolution = ReferenceResolution;
+                scaler.matchWidthOrHeight = MatchWidthOrHeight;
+            }
+        }
+
         public static void SetFont(Font f) {
             font = f;
         }
@@ -135,8 +143,8 @@ namespace Erth.UI {
             return t;
         }
 
-        /// <summary>코인색 둥근 버튼 (웹 미리보기와 같은 노란 버튼 + 진한 글자). 어두운 버튼은 Ghost().</summary>
-        public static Button MakeButton(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string text, Action onClick) {
+        /// <summary>코인색 둥근 버튼 (웹 미리보기와 같은 노란 버튼 + 진한 글자). 어두운 버튼은 Ghost(). 누름 소리를 따로 붙이는 화면은 playsClick 을 끈다.</summary>
+        public static Button MakeButton(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string text, Action onClick, bool playsClick = true) {
             var img = Box(parent, name, anchor, pos, size, Theme.button);
             Shape(img, Theme.Button);
             var b = img.gameObject.AddComponent<Button>();
@@ -157,7 +165,9 @@ namespace Erth.UI {
             SetOutline(t, false);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             b.onClick.AddListener(() => {
-                Sfx.Click();
+                if (playsClick) {
+                    Sfx.Click();
+                }
                 onClick?.Invoke();
             });
             return b;

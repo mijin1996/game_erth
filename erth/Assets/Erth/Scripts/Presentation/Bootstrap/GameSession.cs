@@ -15,13 +15,17 @@ namespace Erth {
         /// <summary>프롤로그 씬에서 인트로 대화를 이미 봤는가. 플레이 씬은 이 값이면 인트로를 건너뛴다.</summary>
         public static bool PrologueSeen { get; private set; }
 
+        /// <summary>새 게임에서 고른 난이도.</summary>
+        public static DifficultyId Difficulty { get; private set; }
+
         public const string DefaultName = "나";
 
         public static void ChooseMode(GameMode mode) {
             Mode = mode;
         }
 
-        public static void RequestNew(string name, Look look) {
+        public static void RequestNew(string name, Look look, DifficultyId difficulty = DifficultyId.Normal) {
+            Difficulty = difficulty;
             PlayerName = string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim();
             PlayerLook = look ?? Look.Default;
             WantsContinue = false;

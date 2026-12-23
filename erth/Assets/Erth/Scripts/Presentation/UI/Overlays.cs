@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Text;
 using Erth.Art;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
+using Erth.Fx;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -12,18 +14,24 @@ namespace Erth.UI {
     public sealed class Overlays : MonoBehaviour {
         [Header("화면 조각 (하이어라키에서 고치기 — 화면마다 체크를 켜서 보며 고쳐요)")]
         public Canvas canvas;
+        /// <summary>버튼 누름 소리 (테스트에서는 바꿔 끼운다).</summary>
+        public Action playClick = Sfx.Click;
         public GameObject pause, settings, codex, clear, sleep, summary;
         [Header("글자 (실행 때 내용이 채워지는 칸)")]
         public Text bookText, clearText, codexText, musicText, sfxText, shakeText, fullText, sleepText, threatText, summaryTitle, summaryText;
         [Header("단추")]
         public Button resumeButton, codexButton, settingsButton, titleButton, haruButton;
         public Button musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose;
+        public Button difficultyButton;
         public Button keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton;
 
         public SummaryCard summaryCard;
         public GameObject bigGoal;
         public Button dexButton;
         public Button bigGoalClose;
+        public Button photoButton;
+        public Button branchButton;
+        private PhotoMode photo;
 
         private Action tellTip;
         private GameObject returnTo;
@@ -41,6 +49,9 @@ namespace Erth.UI {
             }
             EnsureBigGoal();
             EnsureDexButton();
+            EnsurePhotoButton();
+            EnsureDifficultyButton();
+            EnsureBranchButton();
             EnsureSummaryCard();
             if (!bound) {
                 bound = true;
@@ -58,6 +69,9 @@ namespace Erth.UI {
             LayoutSleep(t);
             LayoutSummary(t);
             EnsureBigGoal();
+            EnsurePhotoButton();
+            EnsureDifficultyButton();
+            EnsureBranchButton();
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary }) {
                 screen.SetActive(false);
             }
@@ -91,7 +105,7 @@ namespace Erth.UI {
         }
 
         private static Button CenterButton(Transform parent, string name, float y, string text, Action click) {
-            return UiKit.MakeButton(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(220f, 26f), text, click);
+            return MenuButton(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(220f, 26f), text, click);
         }
 
         private void Open(GameObject screen) {
@@ -106,11 +120,11 @@ namespace Erth.UI {
             Heading(t, "잠깐 쉬어요", -24f);
             var book = UiKit.Box(t, "Book", new Vector2(0.5f, 0.5f), new Vector2(-110f, 10f), new Vector2(300f, 200f), Pal.Hex("#5d275d"));
             bookText = UiKit.Label(book.transform, "Text", new Vector2(0f, 1f), new Vector2(10f, -8f), new Vector2(280f, 186f), 12, TextAnchor.UpperLeft, UiKit.Paper, "할머니의 이야기책 · 숲의 이야기\n\n☆ 이야기 페이지\n   목표가 여기 보여요");
-            resumeButton = UiKit.MakeButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(150f, 74f), new Vector2(170f, 26f), "X", null);
-            codexButton = UiKit.MakeButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "조작·마법 도감", null);
-            settingsButton = UiKit.MakeButton(t, "Settings", new Vector2(0.5f, 0.5f), new Vector2(150f, 10f), new Vector2(170f, 26f), "설정", null);
-            titleButton = UiKit.MakeButton(t, "Title", new Vector2(0.5f, 0.5f), new Vector2(150f, -22f), new Vector2(170f, 26f), "저장하고 타이틀로", null);
-            haruButton = UiKit.MakeButton(t, "Haru", new Vector2(0.5f, 0.5f), new Vector2(150f, -54f), new Vector2(170f, 26f), "하루와 함께: 켜짐", null);
+            resumeButton = MenuButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(150f, 74f), new Vector2(170f, 26f), "X", null);
+            codexButton = MenuButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "조작·마법 도감", null);
+            settingsButton = MenuButton(t, "Settings", new Vector2(0.5f, 0.5f), new Vector2(150f, 10f), new Vector2(170f, 26f), "설정", null);
+            titleButton = MenuButton(t, "Title", new Vector2(0.5f, 0.5f), new Vector2(150f, -22f), new Vector2(170f, 26f), "저장하고 타이틀로", null);
+            haruButton = MenuButton(t, "Haru", new Vector2(0.5f, 0.5f), new Vector2(150f, -54f), new Vector2(170f, 26f), "하루와 함께: 켜짐", null);
         }
 
         private void OpenPause() {
@@ -118,6 +132,7 @@ namespace Erth.UI {
             g.RequestPause(this);
             bookText.text = BookText(g);
             RefreshHaru(g);
+            RefreshBranch(g);
             Open(pause);
         }
 
@@ -139,12 +154,36 @@ namespace Erth.UI {
             RefreshHaru(g);
         }
 
+        /// <summary>일시정지의 목표 갈래 버튼 (패드로 고르는 곳). 없을 때만 더한다.</summary>
+        public bool EnsureBranchButton() {
+            if (branchButton != null || pause == null) {
+                return false;
+            }
+            branchButton = MenuButton(pause.transform, "Branch", new Vector2(0.5f, 0.5f), new Vector2(150f, -150f), new Vector2(170f, 26f), "목표 갈래", null);
+            return true;
+        }
+
+        private void RefreshBranch(Game g) {
+            branchButton.gameObject.SetActive(g.IsBranchUnlocked);
+            var spec = BranchService.Find(g.Data.Branches, g.Branch.Selected);
+            UiKit.SetButtonText(branchButton, "목표 갈래: " + (spec == null ? "고르기" : spec.Name));
+        }
+
+        private void NextBranch() {
+            var g = Game.I;
+            g.SelectBranch(BranchService.NextId(g.Branch, g.Data.Branches));
+            RefreshBranch(g);
+        }
+
         private static string BookText(Game g) {
             var sb = new StringBuilder();
             sb.AppendLine("할머니의 이야기책 · 숲의 이야기\n");
             var pages = g.Data.Story.Pages;
             for (int i = 0; i < pages.Count; i++) {
                 sb.AppendLine(StoryLine(g.Story.IsPageDone(i), pages[i].Title, pages[i].Objective));
+            }
+            if (g.Story.Stage >= StoryStage.Book) {
+                sb.AppendLine(ZoneService.Summary(g.Data.Zones.List, g.Zones));
             }
             sb.AppendLine($"\n세상의 색: {Mathf.RoundToInt((1f - g.Story.Gray) * 100f)}%  · 매력 {g.Village.Charm} · 조합 마법 {g.Combos}회");
             return sb.ToString();
@@ -161,17 +200,17 @@ namespace Erth.UI {
             Heading(t, "설정", -30f);
             musicText = Stepper(t, 50f, "Music", "음악 70%", out musicDown, out musicUp);
             sfxText = Stepper(t, 18f, "Sfx", "효과음 70%", out sfxDown, out sfxUp);
-            shakeButton = UiKit.MakeButton(t, "Shake", new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(260f, 26f), "화면 흔들림·번쩍임: 켜짐", null);
-            fullButton = UiKit.MakeButton(t, "Full", new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(260f, 26f), "전체 화면: 켜짐", null);
+            shakeButton = MenuButton(t, "Shake", new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(260f, 26f), "화면 흔들림·번쩍임: 켜짐", null);
+            fullButton = MenuButton(t, "Full", new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(260f, 26f), "전체 화면: 켜짐", null);
             backButton = CenterButton(t, "Back", -92f, "X", null);
             shakeText = shakeButton.GetComponentInChildren<Text>();
             fullText = fullButton.GetComponentInChildren<Text>();
         }
 
         private static Text Stepper(Transform t, float y, string id, string sample, out Button down, out Button up) {
-            down = UiKit.MakeButton(t, id + "Down", new Vector2(0.5f, 0.5f), new Vector2(-110f, y), new Vector2(36f, 26f), "◀", null);
+            down = MenuButton(t, id + "Down", new Vector2(0.5f, 0.5f), new Vector2(-110f, y), new Vector2(36f, 26f), "◀", null);
             var text = UiKit.Label(t, id, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(160f, 26f), 14, TextAnchor.MiddleCenter, UiKit.Paper, sample);
-            up = UiKit.MakeButton(t, id + "Up", new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(36f, 26f), "▶", null);
+            up = MenuButton(t, id + "Up", new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(36f, 26f), "▶", null);
             return text;
         }
 
@@ -183,6 +222,7 @@ namespace Erth.UI {
 
         private void RefreshSettings() {
             var s = Game.I.Settings;
+            UiKit.SetButtonText(difficultyButton, CharacterCreator.DifficultyLabel(Game.I.DifficultyRule));
             musicText.text = $"음악 {Mathf.RoundToInt(s.Music * 100f)}%";
             sfxText.text = $"효과음 {Mathf.RoundToInt(s.Sfx * 100f)}%";
             shakeText.text = "화면 흔들림·번쩍임: " + (s.ScreenShake ? "켜짐" : "꺼짐");
@@ -350,12 +390,40 @@ namespace Erth.UI {
             Game.I.ReleasePause(sleep);
         }
 
+        /// <summary>일시정지의 사진 모드 버튼. 없을 때만 더한다.</summary>
+        public bool EnsurePhotoButton() {
+            if (photoButton != null || pause == null) {
+                return false;
+            }
+            photoButton = MenuButton(pause.transform, "Photo", new Vector2(0.5f, 0.5f), new Vector2(150f, -118f), new Vector2(170f, 26f), "사진 모드", null);
+            return true;
+        }
+
+        /// <summary>설정의 난이도 버튼. 없을 때만 더한다.</summary>
+        public bool EnsureDifficultyButton() {
+            if (difficultyButton != null || settings == null) {
+                return false;
+            }
+            difficultyButton = MenuButton(settings.transform, "Difficulty", new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(260f, 26f), "난이도: 보통", null);
+            return true;
+        }
+
+        // 처음 열 때 만든다. 닫으면 일시정지 창으로 돌아온다
+        private void OpenPhotoMode() {
+            if (photo == null) {
+                photo = gameObject.AddComponent<PhotoMode>();
+                photo.store = SceneServices.CreatePhotoStore();
+            }
+            ClosePause();
+            photo.Open(OpenPause);
+        }
+
         /// <summary>일시정지의 수집 도감 버튼. 없을 때만 더한다.</summary>
         public bool EnsureDexButton() {
             if (dexButton != null || pause == null) {
                 return false;
             }
-            dexButton = UiKit.MakeButton(pause.transform, "Dex", new Vector2(0.5f, 0.5f), new Vector2(150f, -86f), new Vector2(170f, 26f), "수집 도감", null);
+            dexButton = MenuButton(pause.transform, "Dex", new Vector2(0.5f, 0.5f), new Vector2(150f, -86f), new Vector2(170f, 26f), "수집 도감", null);
             return true;
         }
 
@@ -369,7 +437,7 @@ namespace Erth.UI {
             var t = bigGoal.transform;
             UiKit.Label(t, "Message", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600f, 30f), 16, TextAnchor.MiddleCenter, UiKit.Gold,
                 "사라진 사람들을 데려오려면, 마을에 다시 불을 밝혀야 해.");
-            bigGoalClose = UiKit.MakeButton(t, "Close", Vector2.one, new Vector2(-26f, -26f), new Vector2(28f, 28f), "X", null);
+            bigGoalClose = MenuButton(t, "Close", Vector2.one, new Vector2(-26f, -26f), new Vector2(28f, 28f), "X", null);
             bigGoal.SetActive(false);
             return true;
         }
@@ -427,13 +495,26 @@ namespace Erth.UI {
         }
 
         // 단추를 코드와 잇는다 (글자 · 위치 · 크기는 씬에 있는 그대로)
+        // 누름 소리는 Bind 가 모든 버튼에 한 번만 붙인다 (씬에서 불러온 버튼과 같은 길)
+        private static Button MenuButton(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string text, Action onClick) {
+            return UiKit.MakeButton(parent, name, anchor, pos, size, text, onClick, false);
+        }
+
         private void Bind() {
             EnsureCloseDocked();
+            // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
+            foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
+                musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
+                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, bigGoalClose, photoButton, branchButton, difficultyButton }) {
+                button.onClick.AddListener(() => playClick());
+            }
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
+            photoButton.onClick.AddListener(OpenPhotoMode);
             settingsButton.onClick.AddListener(() => OpenSettings(pause));
             UiKit.ConfirmTwice(titleButton, titleButton.GetComponentInChildren<Text>().text, () => Game.I.ReturnToTitle());
             haruButton.onClick.AddListener(ToggleHaru);
+            branchButton.onClick.AddListener(NextBranch);
             musicDown.onClick.AddListener(() => Change(s => s.With(music: Mathf.Clamp01(s.Music - 0.1f))));
             musicUp.onClick.AddListener(() => Change(s => s.With(music: Mathf.Clamp01(s.Music + 0.1f))));
             sfxDown.onClick.AddListener(() => Change(s => s.With(sfx: Mathf.Clamp01(s.Sfx - 0.1f))));
@@ -441,12 +522,17 @@ namespace Erth.UI {
             shakeButton.onClick.AddListener(() => Change(s => s.With(screenShake: !s.ScreenShake)));
             fullButton.onClick.AddListener(() => Change(s => s.With(fullscreen: !s.Fullscreen)));
             backButton.onClick.AddListener(CloseSettings);
+            difficultyButton.onClick.AddListener(() => {
+                Game.I.ChangeDifficulty();
+                RefreshSettings();
+            });
             codexClose.onClick.AddListener(CloseCodex);
             keepButton.onClick.AddListener(HideAll);
             clearTitleButton.onClick.AddListener(() => Game.I.ReturnToTitle());
             notYetButton.onClick.AddListener(CloseSleep);
             sleepButton.onClick.AddListener(() => {
                 CloseSleep();
+                Game.I.Sfx.Play(SoundBank.Sleep);
                 Game.I.DayNight.Sleep();
             });
             tipButton.onClick.AddListener(() => {
@@ -520,6 +606,10 @@ namespace Erth.UI {
 
         private void Update() {
             if (!PausePressed()) {
+                return;
+            }
+            // 사진 모드의 Esc · B 는 사진 모드가 처리한다
+            if (photo != null && (photo.IsOpen || Time.frameCount - photo.ClosedFrame <= 1)) {
                 return;
             }
             // 옷장이 열려 있거나 방금 Esc로 닫았으면 일시정지를 열지 않는다

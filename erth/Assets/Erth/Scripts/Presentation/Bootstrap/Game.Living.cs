@@ -92,7 +92,7 @@ namespace Erth {
                 Living.bobber.transform.position = Vector2.Lerp(p.Position, Living.PondCenter, 0.6f);
                 Living.bobber.gameObject.SetActive(true);
                 Fx.Water(Living.bobber.transform.position);
-                Sfx.Play("jump");
+                Sfx.Play(Erth.Fx.SoundBank.FishCast);
                 return true;
             }
             var (next, happened) = LivingService.Reel(fishing);
@@ -103,10 +103,11 @@ namespace Erth {
                 p.Work();
                 Fx.Splash(Living.bobber.transform.position);
                 Collect(fish, p.Position);
-                Sfx.Play("coin");
+                Sfx.Play(Erth.Fx.SoundBank.FishCatch);
                 Save();
             } else {
                 Hud.Toast("너무 일찍 당겼어요");
+                Sfx.Play(Erth.Fx.SoundBank.FishMiss);
             }
             EndFishing();
             return true;
@@ -135,6 +136,7 @@ namespace Erth {
                 Sfx.Play("alert");
             } else if (happened == FishEvent.Missed) {
                 Hud.Toast("놓쳤어요");
+                Sfx.Play(Erth.Fx.SoundBank.FishMiss);
                 EndFishing();
             }
         }
@@ -194,13 +196,15 @@ namespace Erth {
         }
 
         private void BuyFromStall() {
-            var (next, item, gold) = LivingService.SellOne(Life, Village.PowerOf("shop"));
+            var (next, item, basePrice) = LivingService.SellOne(Life, Village.PowerOf("shop"));
+            int gold = DailyEventService.SaleGold(basePrice, DailyEvent, Data.Events);
             if (item == null) {
                 Living.bubble.text = "다음에 올게요";
                 return;
             }
             Life = next;
             daySold.Add((int)item.Value);
+            CountGoal(GoalType.Sell);
             daySoldGold += gold;
             soldToday = true;
             Wallet.Add("gold", gold);
@@ -237,10 +241,11 @@ namespace Erth {
             int gold = LivingService.RequestReward(item);
             Life = LifeService.Give(Life, item);
             deliveredDay = DayNight.Clock.Day;
+            CountGoal(GoalType.Deliver);
             Wallet.Add("gold", gold);
             Hud.Toast($"{ResidentNames[who]}: 고마워! +{gold}골드");
             Fx.PopItem(WorldArt.Item(item), Players[0].Position, $"+{gold}골드");
-            Sfx.Play("coin");
+            Sfx.Play(Erth.Fx.SoundBank.Reward);
             Save();
             return true;
         }

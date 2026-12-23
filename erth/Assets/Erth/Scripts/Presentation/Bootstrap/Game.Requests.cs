@@ -44,6 +44,7 @@ namespace Erth {
         }
 
         public void CountRequest(RequestKind kind, int amount = 1) {
+            CountGoal(kind, amount);   // 의뢰가 열리기 전에도 갈래는 센다
             if (Requests.Day == 0) {
                 return;
             }
@@ -54,7 +55,7 @@ namespace Erth {
             }
             if (step.Gold > 0) {
                 Wallet.Add("gold", step.Gold);
-                Sfx.Play("coin");
+                Sfx.Play(Erth.Fx.SoundBank.Reward);
             }
             if (step.BonusEarned) {
                 // 야간 레어 재료가 생기면 여기서 1개를 준다 (규칙은 daily-requests 명세)

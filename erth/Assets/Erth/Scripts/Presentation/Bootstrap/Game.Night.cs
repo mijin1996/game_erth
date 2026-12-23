@@ -45,7 +45,7 @@ namespace Erth {
             if (Phase == DayPhase.Dusk && warnedDay != day && InvasionUnlocked) {
                 warnedDay = day;
                 Hud.Toast("균열이 술렁여요 — 밤에 침공이 와요! 마을 앞을 지켜요");
-                Sfx.Play("nomana");
+                Sfx.Play(Erth.Fx.Sfx.InvasionWarning);
             }
             if (Phase == DayPhase.Night && invasionDay != day) {
                 invasionDay = day;
@@ -65,13 +65,16 @@ namespace Erth {
             if (Invasion.State == InvasionState.Won) {
                 nightResult = $"침공을 막았어요! 골드 +{Invasion.Reward}";
                 Wallet.Add("gold", Invasion.Reward);
+                Sfx.Play(Erth.Fx.SoundBank.InvasionWon);
                 DayNight.Sleep();
             }
         }
 
         private void FailInvasion() {
             Invasion.Fail();
-            var damaged = Village.DamageNearest(Data.World.Rifts, Data.Invasion.DamagedCount);
+            Sfx.Play(Erth.Fx.SoundBank.InvasionLost);
+            var damaged = Village.DamageNearest(Data.World.Rifts,
+                DifficultyService.DamagedCount(DifficultyRule, Data.Invasion.DamagedCount));
             var names = new List<string>();
             foreach (var b in damaged) {
                 names.Add(Data.FindBuilding(b.Id).Name);
@@ -91,6 +94,7 @@ namespace Erth {
 
         /// <summary>둘 다 쓰러져도 게임은 끝나지 않는다.</summary>
         private void WipeOut() {
+            ResetSpringZones();
             if (Invasion.IsActive) {
                 FailInvasion();
                 RespawnAll(true);
@@ -103,12 +107,16 @@ namespace Erth {
                     p.transform.position = retry;
                 }
             } else {
-                RespawnAll(true);
+                RespawnAll(!IsPracticing);
+                if (IsPracticing) {
+                    ResetPractice();   // 처음부터 다시 (목표는 그대로라 잠시 뒤 다시 온다)
+                    Combat.EnemyBullet.ClearAll();
+                }
             }
         }
 
         private void RespawnAll(bool losesGold) {
-            int lost = losesGold ? Wallet.LoseFraction("gold", Data.Rules.RespawnGoldLoss) : 0;
+            int lost = losesGold ? Wallet.LoseFraction("gold", GoldLossFraction) : 0;
             foreach (var p in Players) {
                 p.RespawnAtVillage(false);
             }
@@ -132,10 +140,12 @@ namespace Erth {
 
         private void OnDamaged(PlacedBuilding b) {
             ApplyDamageEffect(b, 1);
+            Sfx.Play(Erth.Fx.SoundBank.Damage);
         }
 
         private void OnRepaired(PlacedBuilding b) {
             ApplyDamageEffect(b, -1);
+            Sfx.Play(Erth.Fx.SoundBank.Repair);
             Hud.Toast($"{Data.FindBuilding(b.Id).Name}을(를) 고쳤어요");
             Save();
         }

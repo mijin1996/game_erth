@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
+using Erth.UI;
 
 namespace Erth {
     /// <summary>Game 의 첫 1시간 안내: 목표 판단 · 보상 · 목표 글 (규칙은 GuideService).</summary>
     public sealed partial class Game {
-        private const int GuideCount = (int)GuideStep.Sell;
-
         public GuideState GuideProgress { get; private set; } = new GuideState(GuideStep.Off, 1);
         private bool soldToday, showBigGoal;
 
@@ -44,19 +43,26 @@ namespace Erth {
         }
 
         private void Reward(GuideStep step) {
+            string gift = GiveClothes(GuideService.GiftOf(step));
             switch (step) {
                 case GuideStep.Flower:
                     Hud.Toast("완료! 할머니: 밤이슬은 피해야지. 나무를 해 와서 집부터 짓자.");
+                    break;
+                case GuideStep.Forest:
+                    break;   // 만남 대화와 새 마법 알림이 대신한다
+                case GuideStep.Raid:
+                    Wallet.Add("gold", Data.Invasion.Practice.Reward);
+                    Hud.Toast($"연습 침공을 막았어요! +{Data.Invasion.Practice.Reward}골드 · 밤 침공도 이렇게 막아요{gift}");
                     break;
                 case GuideStep.Fields:
                     Wallet.Add("gold", GuideService.SeedGift);
                     Hud.Toast($"완료! +{GuideService.SeedGift}골드 · 할머니: 씨앗값이다. 굶으면 아무것도 못 해.");
                     break;
                 default:
-                    Hud.Toast("완료!");
+                    Hud.Toast("완료!" + gift);
                     break;
             }
-            Sfx.Play("coin");
+            Sfx.Play(Erth.Fx.SoundBank.Reward);
         }
 
         private GuideFacts Facts() {
@@ -78,19 +84,19 @@ namespace Erth {
             }
             return new GuideFacts(Story.Stage >= StoryStage.PlantFlower, Village.Count("flower"), Village.Count("house"),
                 Village.Count(LifeService.FieldId), watered, dry, Story.Stage >= StoryStage.Book, crops, dishes,
-                Village.Count("shop"), soldToday, DayNight.Clock.Day);
+                Village.Count("shop"), soldToday, DayNight.Clock.Day, practiceDone);
         }
 
-        // 끝낸 안내의 이름 (GuideStep 1번부터). 진행 수는 지난 뒤에 달라져서 뺀다
+        // 끝낸 안내의 이름 (GuideService 순서). 진행 수는 지난 뒤에 달라져서 뺀다
         private static readonly string[] DoneNames = {
-            "할머니에게 말 걸기", "꽃밭 심기", "집 짓기", "밭 4칸 만들기", "작물 4칸 심고 물 주기", "첫 잠자기", "밭에 물 주기",
-            "이야기 속 숲 찾기", "하루 더 자기", "작물 거두기", "요리하기", "상점 짓기", "물건 진열해 팔기"
+            "할머니에게 말 걸기", "꽃밭 심기", "집 짓기", "이야기 속 숲 찾기", "연습 침공 막기", "밭 4칸 만들기",
+            "작물 4칸 심고 물 주기", "첫 잠자기", "밭에 물 주기", "하루 더 자기", "작물 거두기", "요리하기", "상점 짓기", "물건 진열해 팔기"
         };
 
         /// <summary>끝낸 목표: 지나온 안내 다음에 완성한 이야기 쪽. 오래된 것이 앞.</summary>
         public static List<string> DoneObjectives(GuideStep step, IReadOnlyList<string> pageTitles, IReadOnlyList<bool> pageDone) {
             var list = new List<string>();
-            for (int i = 0; i < DoneNames.Length && i + 1 < (int)step; i++) {
+            for (int i = 0; i < DoneNames.Length && i + 1 < GuideService.NumberOf(step); i++) {
                 list.Add(DoneNames[i]);
             }
             for (int i = 0; i < pageTitles.Count; i++) {
@@ -149,14 +155,14 @@ namespace Erth {
             if (!GuideService.IsActive(GuideProgress)) {
                 return false;
             }
-            text = ($"할 일 {(int)GuideProgress.Step}/{GuideCount}", GuideObjective(GuideProgress.Step));
+            text = ($"할 일 {GuideService.NumberOf(GuideProgress.Step)}/{GuideService.Count}", GuideObjective(GuideProgress.Step));
             return true;
         }
 
         private string GuideObjective(GuideStep step) {
             var f = Facts();
-            string press = TouchControls.Enabled ? "공격" : "F";
-            string cook = TouchControls.Enabled ? "속성" : "E";
+            string press = ControlHints.Name(GuideAction.Attack, TouchControls.Enabled, "F", "공격");
+            string cook = ControlHints.Name(GuideAction.Element, TouchControls.Enabled, "E", "속성");
             string crop = LifeService.NameOf(SeedCrop);
             switch (step) {
                 case GuideStep.Grandma: return "할머니에게 말 걸기 (모닥불 왼쪽)";
@@ -168,6 +174,7 @@ namespace Erth {
                 case GuideStep.Sleep2: return $"집 앞에서 {press} → 잠자기";
                 case GuideStep.Water: return "밭에 물 주기";
                 case GuideStep.Forest: return "동쪽 폐허에서 이야기 속 숲 찾기";
+                case GuideStep.Raid: return $"연습 침공 막기 — {ControlHints.Name(GuideAction.Magic, TouchControls.Enabled, "V", "마법")} 마법을 하루와 섞기";
                 case GuideStep.Harvest: return $"작물 거두기 {System.Math.Min(f.Crops + 2 * f.Dishes, GuideService.CropGoal)}/{GuideService.CropGoal}";
                 case GuideStep.Cook: return $"모닥불에서 {cook} → 요리하기";
                 case GuideStep.Shop: return "상점 짓기 (나무 8 · 돌 4)";
