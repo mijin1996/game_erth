@@ -3443,7 +3443,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 549768b2f9273414fa5acad461b8a20b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Erth.Presentation::Erth.Fx.SceneMusic
-  clip: {fileID: 0}
+  clip: {fileID: 8300000, guid: 0353d32cd2a01ce49ae27f28b8f106fd, type: 3}
   volume: 0.35
 --- !u!82 &2132718855
 AudioSource:
