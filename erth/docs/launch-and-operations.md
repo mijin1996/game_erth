@@ -8,7 +8,7 @@
 | 화면 | 1920×1080, Fullscreen Window (설정에서 전환) | 가로 고정 (코드에서도 고정) |
 | 빌드 | Standalone | IL2CPP · ARM64 · 대상 API는 Play 요구 버전 이상 · AAB |
 | 업적 | `Steamworks.NET` 설치 → 정의 `STEAMWORKS_NET` → `Erth.Data.asmdef`에 참조 → `GameBootstrap`에서 `SteamAchievementRepository`로 교체 | Play 게임즈 게이트웨이 (예정) |
-| 저장 | Steam 클라우드: `persistentDataPath/erth-save.json` | 앱이 뒤로 가면 자동 저장 (`OnApplicationPause`) |
+| 저장 | Steam 클라우드: `persistentDataPath/erth-save.json` (임시 파일에 쓴 뒤 `File.Replace`로 교체) | 앱이 뒤로 가면 자동 저장 (`OnApplicationPause`) |
 | 글꼴 | 갈무리11(`Assets/Erth/Fonts`)이 `GameBootstrap > Korean Font`에 연결됨 — 크레딧에 "Galmuri © Lee Minseo, SIL OFL 1.1" 표시 | 같음 |
 
 - 업적 id: `first_flower` · `meet_haru` · `first_magic` · `first_combo` · `all_combos` · `gate_open` · `book_one` (`AchievementIds`)

@@ -97,7 +97,7 @@
 - 비밀값(API 키 · `.env` · 인증서)은 git에 올리지 않는다
 
 **이 프로젝트**
-- 아직 git 저장소가 아니다. 만들 때 `Library/` · `Logs/` · `UserSettings/`는 올리지 않는다
+- git 저장소는 상위 `game_erth` 폴더. `Library/` · `Logs/` · `UserSettings/`는 `.gitignore`로 올리지 않는다
 - 스토어 올리기 · 로그인 · 결제 설정은 사람이 직접 한다 ([launch-and-operations.md](launch-and-operations.md))
 
 ## 7. 넘기기 전 체크리스트

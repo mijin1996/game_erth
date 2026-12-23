@@ -12,7 +12,7 @@
 ## 씬 (`Assets/Scenes`, 실행 순서) — **erth → 씬 열기**
 | 씬 | 화면 | 수정 필요 항목 |
 |---|---|---|
-| `Title` | 로고 · 섬 그림 · 혼자/둘이/이어 하기/끝내기 | 화면 조각은 씬 오브젝트, 버튼 연결은 `Title (TitleScreen)` |
+| `Title` | 로고 · 섬 그림 · 혼자 하기(저장이 있으면 이어서) · 끝내기 (둘이 하기는 꺼 둠 — `Game.LocalCoopEnabled`) | 화면 조각은 씬 오브젝트, 버튼 연결은 `Title (TitleScreen)` |
 | `Character` | 캐릭터 만들기 6단계 (피부 → 머리 → 눈 → 옷 → 꾸미기 → 이름) | 화면 조각은 씬 오브젝트, 연결 · 선택지 크기는 `Character Creator (CharacterCreator)`, 단계 묶음은 `UI/CreatorSteps.cs`. 선택지는 `Options` 아래 `Step 1`~`Step 5` 묶음 (편집 때 다른 단계는 켜서 고침) · 빠진 조각은 **erth → 씬에 빠진 조각 채우기** |
 | `Prologue` | 모닥불 앞 회상 대화 (데이터 `intro`) — 끝나거나 Skip 이면 플레이로 | 그림 · 배경 · 대화창 조각은 씬 오브젝트, 연결은 `Prologue (PrologueScreen)`. 대화창 조각은 `Dialogue (DialogueBox)` 아래 · 빠진 조각은 **erth → 씬에 빠진 조각 채우기** |
 | `Play` | 게임 (아래 표) | |
@@ -25,9 +25,9 @@
 | `MapPreview` | 표식(Campfire · Ruin · Cave · Rift · Village Corner · Rock Gate · Boss Zone Line)을 끌고 Ctrl+S 또는 ▶ → `erth-data.json` 에 저장 · `TreesAndRocks` · `Grandma` · `Bori` · `Guardian` 은 놓은 자리 그대로 게임에 나옴 · 바닥 · 도감 그림은 하이어라키에 숨김(클릭 안 됨, 저장 안 됨) |
 | `GameBootstrap` | 기기(자동 · PC · 휴대폰 · 태블릿) · UI 크기 · 씬 오브젝트 연결 + 게임 데이터 전체 탭 (= 메뉴 erth → 데이터 편집기) |
 | `Main Camera` | 위치 · Size(확대) · 배경색 + `Camera Rig` 따라가기 · 오프셋 · 흔들림 · 히트스톱 |
-| `Game` + 자식 13개 | ▶ 때 시스템이 붙는 자리 (`Effects (FxSystem)` … `ControlsGuide`) — 각 메모 컴포넌트에 하는 일 · 파일 위치 |
-| `HUD (Hud)` 아래 `HudCanvas` | 목표 · 플레이어 카드 · 자원 · 시계 · 오늘의 의뢰 · 수호자 체력 — 화면 조각을 옮기고 고침. 빠진 조각은 **erth → 씬에 빠진 조각 채우기** (이미 있는 것은 그대로) |
-| `Menus (Overlays)` 아래 `OverlayCanvas` | 일시정지 · 설정 · 도감 · 1권 완성 · 잠자기 · 하루 정산 화면 6개 — 처음엔 모두 꺼져 있으니 이름 앞 체크를 켜서 보며 옮기고 고침 (빠진 조각은 **erth → 씬에 빠진 조각 채우기**) |
+| `Game` + 자식 16개 | ▶ 때 시스템이 붙는 자리 (`Effects (FxSystem)` … `ControlsGuide`) — 각 메모 컴포넌트에 하는 일 · 파일 위치 |
+| `HUD (Hud)` 아래 `HudCanvas` | 목표 · 플레이어 카드 · 자원 · 시계 · 오늘의 의뢰 · 수호자 체력 — 화면 조각을 옮기고 고침. 빠진 조각은 **erth → 씬에 빠진 조각 채우기** (이미 있는 것은 그대로) · 목표 3갈래 선택 칸은 목표 창 아래에 실행 때 붙음 (씬에 놓이지 않음) |
+| `Menus (Overlays)` 아래 `OverlayCanvas` | 일시정지 · 설정 · 도감 · 1권 완성 · 잠자기 · 큰 목표 · 하루 정산 화면 7개 — 처음엔 모두 꺼져 있으니 이름 앞 체크를 켜서 보며 옮기고 고침 (빠진 조각은 **erth → 씬에 빠진 조각 채우기**) · 일시정지의 `사진 모드`는 열 때 `PhotoCanvas`가 만들어짐 (씬에 놓이지 않음) · 하루 사건은 화면 없이 알림 한 줄 |
 | `TouchControls` 아래 `TouchCanvas` | 휴대폰 · 태블릿 터치 버튼 7개와 일시정지 — 위치 · 크기 · 색을 고침 (PC에서는 꺼져 있음) |
 | `ControlsGuide` 아래 `GuideCanvas` | 처음 플레이 조작 익히기 화면 — 처음엔 꺼져 있으니 `Guide` 앞 체크를 켜서 보며 고침. 키 칸은 실행 때 단계마다 그려짐 |
 | `BuildBar Canvas` | Z 건설 막대 — 칸 · 글자 · 그림을 옮기고 고침 (화면 폭에 맞춘 전체 위치는 실행 때 잡음) |

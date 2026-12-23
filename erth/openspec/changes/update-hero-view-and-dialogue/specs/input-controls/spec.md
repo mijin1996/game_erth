@@ -28,7 +28,7 @@
 - **THEN** 대화만 닫히고 같은 입력으로 공격하거나 다시 말을 걸지 않는다
 
 ### Requirement: PC keyboard layout
-헷갈리지 않게 동작마다 키는 하나여야 한다(SHALL). 1P는 WASD 이동 · F 공격 · Space 점프 · C 구르기 · V 마법 · E 속성 · Q 무기 · B 건설 · Esc 일시정지다. 보조 키는 두지 않는다.
+헷갈리지 않게 동작마다 키는 하나여야 한다(SHALL). 1P는 WASD 이동 · F 공격 · Space 점프 · C 구르기 · V 마법 · E 속성 · Q 무기 · Z 건설 · Esc 일시정지다. 보조 키는 두지 않는다.
 
 #### Scenario: Attack with F
 - **WHEN** 1P가 F를 누른다
@@ -36,7 +36,7 @@
 
 #### Scenario: Jump with Space
 - **WHEN** 1P가 Space를 누른다
-- **THEN** 점프한다 (Z 는 아무 일도 하지 않는다)
+- **THEN** 점프한다
 
 ### Requirement: Gamepad layout
 게임패드는 X 공격 · A 점프 · B 구르기 · Y 무기 · RT 마법 · LB 속성 · Select 건설 · Start 일시정지 · 왼쪽 스틱 이동 · 오른쪽 스틱 조준이어야 한다(SHALL).
