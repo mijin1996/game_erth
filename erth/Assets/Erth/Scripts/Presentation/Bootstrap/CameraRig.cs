@@ -69,11 +69,23 @@ namespace Erth {
             if (g == null || g.Paused || seconds <= 0f) {
                 return;
             }
+            float now = Time.realtimeSinceStartup;
             if (stop != null) {
+                if (!ShouldRestartStop(now, stopUntil, seconds)) {
+                    return;
+                }
                 StopCoroutine(stop);
             }
+            stopUntil = now + seconds;
             stop = StartCoroutine(StopRoutine(seconds));
         }
+
+        /// <summary>남은 멈춤보다 늦게 끝날 때만 새로 시작 — 긴 조합 멈춤이 짧은 타격에 끊기지 않게.</summary>
+        public static bool ShouldRestartStop(float now, float until, float seconds) {
+            return now + seconds > until;
+        }
+
+        private float stopUntil;
 
         private IEnumerator StopRoutine(float seconds) {
             Time.timeScale = 0f;

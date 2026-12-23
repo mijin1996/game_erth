@@ -22,7 +22,7 @@ namespace Erth.Combat {
             sr.sprite = WorldArt.Bullet(Mathf.Clamp(palette, 0, 2));
             sr.sortingOrder = 20000;
             var b = go.AddComponent<EnemyBullet>();
-            b.velocity = velocity;
+            b.velocity = velocity * Game.I.DifficultyRule.BulletSpeedScale;
             b.palette = palette;
             b.life = 5f;
         }

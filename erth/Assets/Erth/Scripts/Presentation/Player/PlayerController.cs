@@ -37,6 +37,7 @@ namespace Erth.Player {
         public bool Invulnerable => invuln > 0f || rollLeft > 0f || Z > 5f * Map.Px || IsDown || Hidden;
 
         private float vz, cooldown, rollCd, rollLeft, invuln, flash, runTime, animTime, stepTimer, attackTimer, castTimer;
+        private float damageCarry;   // 1 이 안 된 받은 피해 (이야기 난이도)
         private float blinkTimer = 3f;
         private Vector2 rollDir;
         private HeroPose pose;
@@ -135,6 +136,7 @@ namespace Erth.Player {
         // ---------- 루프 ----------
         private void Update() {
             if (G == null || !G.Running || G.Paused || Hidden) {
+                gate.Block(Time.frameCount);
                 UpdateVisual(0f);
                 return;
             }
@@ -153,7 +155,7 @@ namespace Erth.Player {
             castTimer -= dt;
             Caster.Tick(dt, D.Magic.ManaRegen * G.ManaBonus);
             Controls.Poll();
-            var c = Controls.Current;
+            var c = gate.Filter(Controls.Current, Time.frameCount);
             if (Time.frameCount - G.Dialogue.ClosedFrame <= 1 || Time.frameCount - G.Wardrobe.ClosedFrame <= 1 || Time.frameCount - G.LifeScreen.ClosedFrame <= 1) {
                 c = new PlayerCommands { Move = c.Move };
             }
@@ -178,6 +180,8 @@ namespace Erth.Player {
             }
         }
 
+        private readonly InputGate gate = new InputGate();
+        private const float SwordShake = 0.1f;
         private const float WorkSeconds = 0.35f;
         private float workTimer;
 
@@ -223,6 +227,10 @@ namespace Erth.Player {
                 attackUsed = true;
                 return;
             }
+            if (c.Attack && !IsAi && G.TryFestival(this)) {
+                attackUsed = true;
+                return;
+            }
             if (c.Attack && !IsAi && G.TryFarm(this)) {
                 attackUsed = true;
                 return;
@@ -231,7 +239,7 @@ namespace Erth.Player {
                 attackUsed = true;
                 return;
             }
-            if (c.Element && !IsAi && G.TryLifeAction(this)) {
+            if (c.Element && !IsAi && (G.TryGift(this) || G.TryLifeAction(this))) {
                 c.Element = false;
             }
             if (c.Swap) {
@@ -379,6 +387,9 @@ namespace Erth.Player {
             foreach (var e in Enemy.All.ToArray()) {
                 if (Vector2.Distance(e.Position, hit) < r + (e.IsBoss ? 10f * Map.Px : 0f)) {
                     e.TakeDamage(dmg, Position);
+                    if (!heavy) {
+                        G.Cam.Shake(SwordShake);   // 망치는 "smash" 연출이 흔든다
+                    }
                 }
             }
             foreach (var n in ResourceNode.All.ToArray()) {
@@ -392,7 +403,9 @@ namespace Erth.Player {
             if (Invulnerable) {
                 return;
             }
-            Hp -= amount;
+            var hit = DifficultyService.Damage(G.DifficultyRule, amount, damageCarry);
+            damageCarry = hit.carry;
+            Hp -= hit.damage;
             invuln = D.Player.InvulnAfterHit;
             flash = 0.15f;
             G.Fx.Play("hurt", Position + Vector2.up * 0.25f);
@@ -424,20 +437,22 @@ namespace Erth.Player {
                 invuln = 1.5f;
                 G.Fx.Play("revive", Position);
             } else if (ev == DownedEvent.BledOut) {
-                RespawnAtVillage(true);
+                RespawnAtVillage(!G.IsPracticing);   // 연습 침공에서는 잃는 것이 없다
             }
         }
 
         /// <summary>자고 일어남: 체력 · 마나 가득.</summary>
         public void RestoreFull() {
+            damageCarry = 0f;
             Downed.Clear();
             Hp = MaxHp;
             Caster.Mana.Restore(Caster.Mana.Max);
         }
 
         public void RespawnAtVillage(bool penalty) {
-            int lost = penalty ? G.Wallet.LoseFraction("gold", D.Rules.RespawnGoldLoss) : 0;
+            int lost = penalty ? G.Wallet.LoseFraction("gold", G.GoldLossFraction) : 0;
             Downed.Clear();
+            damageCarry = 0f;
             Hp = penalty ? Mathf.CeilToInt(MaxHp / 2f) : MaxHp;
             invuln = 2f;
             rollLeft = 0f;

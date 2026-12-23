@@ -11,6 +11,9 @@ namespace Erth.Combat {
         private Vector2 velocity;
         private int damage;
         private float life;
+        private bool fromPlayer;
+
+        private const float ArrowShake = 0.1f;
 
         public static void Spawn(Vector2 pos, Vector2 velocity, int damage, bool fromPlayer) {
             var go = new GameObject(fromPlayer ? "Arrow" : "TowerArrow");
@@ -23,6 +26,7 @@ namespace Erth.Combat {
             p.velocity = velocity;
             p.damage = damage;
             p.life = fromPlayer ? 0.7f : 0.8f;
+            p.fromPlayer = fromPlayer;
         }
 
         private void OnEnable() {
@@ -48,6 +52,9 @@ namespace Erth.Combat {
             foreach (var e in Enemy.All.ToArray()) {
                 if (Vector2.Distance(e.Position, pos) < (e.IsBoss ? 16f : 8f) * Map.Px) {
                     e.TakeDamage(damage, pos - velocity.normalized);
+                    if (fromPlayer) {
+                        g.Cam.Shake(ArrowShake);
+                    }
                     life = 0f;
                     break;
                 }

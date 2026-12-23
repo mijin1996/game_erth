@@ -94,6 +94,9 @@ namespace Erth.Input {
             c.Build |= Pressed(kb, keys.Build);
             c.Cast |= Pressed(kb, keys.Cast);
             c.Element |= Pressed(kb, keys.Element);
+            if (kb.anyKey.wasPressedThisFrame) {
+                ActiveDevice.Use(InputKind.Keyboard);
+            }
         }
 
         // Key.None = 그 사람에게 없는 동작 (2P 건설)
@@ -135,6 +138,15 @@ namespace Erth.Input {
             c.Cast |= pad.rightTrigger.wasPressedThisFrame;
             c.Element |= pad.leftShoulder.wasPressedThisFrame;
             c.Build |= pad.selectButton.wasPressedThisFrame;
+            if (stick.sqrMagnitude > 0.25f || aim.sqrMagnitude > 0.25f || AnyButton(pad)) {
+                ActiveDevice.Use(InputKind.Gamepad);
+            }
+        }
+
+        private static bool AnyButton(Gamepad pad) {
+            return pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame
+                || pad.buttonNorth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame
+                || pad.selectButton.wasPressedThisFrame || pad.startButton.wasPressedThisFrame;
         }
     }
 
@@ -172,6 +184,9 @@ namespace Erth.Input {
             c.Attack |= left;
             c.AttackHeld |= !overUi && mouse.leftButton.isPressed;
             c.Cast |= right;
+            if (left || right) {
+                ActiveDevice.Use(InputKind.Keyboard);
+            }
         }
     }
 
@@ -191,6 +206,9 @@ namespace Erth.Input {
         }
 
         public void Read(ref PlayerCommands c) {
+            if (Stick != Vector2.zero || tapped.Count > 0) {
+                ActiveDevice.Use(InputKind.Touch);
+            }
             c.Move += Stick;
             c.Attack |= tapped.Contains("attack");
             c.AttackHeld |= held.Contains("attack");
@@ -226,6 +244,19 @@ namespace Erth.Input {
         public void Poll() {
             Current = pending;
             pending = new PlayerCommands { Move = pending.Move, Aim = pending.Aim, AttackHeld = pending.AttackHeld };
+        }
+    }
+
+    /// <summary>창이 열려 있던 프레임 바로 뒤에는 이동만 통한다 — 창을 닫은 입력이 점프 · 공격이 되지 않게.</summary>
+    public sealed class InputGate {
+        private int blocked = -10;
+
+        public void Block(int frame) {
+            blocked = frame;
+        }
+
+        public PlayerCommands Filter(PlayerCommands c, int frame) {
+            return frame - blocked <= 1 ? new PlayerCommands { Move = c.Move } : c;
         }
     }
 

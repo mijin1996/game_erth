@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Erth.Art;
+using Erth.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -191,6 +192,9 @@ namespace Erth.UI {
             if (blocked) {
                 return;
             }
+            if (Kind() != shownKind) {
+                Redraw();
+            }
             float since = Time.unscaledTime - shownAt;
             if (summary) {
                 if (since > 0.6f && AnyPressed()) {
@@ -268,6 +272,7 @@ namespace Erth.UI {
             screen.SetActive(true);
             isOpen = true;
             shownAt = Time.unscaledTime;
+            shownKind = Kind();
             stepRoot.SetActive(!summary);
             summaryRoot.SetActive(summary);
             if (summary) {
@@ -276,6 +281,21 @@ namespace Erth.UI {
                 FillStep(steps[index]);
             }
         }
+
+        // 장치를 바꾸면 키 그림만 다시 그린다 (진행 · 시간은 그대로)
+        private void Redraw() {
+            shownKind = Kind();
+            caps.Clear();
+            Clear(keysArea);
+            Clear(summaryArea);
+            if (summary) {
+                FillSummary();
+            } else {
+                FillStep(steps[index]);
+            }
+        }
+
+        private InputKind shownKind;
 
         private static void Clear(RectTransform area) {
             for (int i = area.childCount - 1; i >= 0; i--) {
@@ -288,7 +308,7 @@ namespace Erth.UI {
             bool touch = IsTouch();
             counterText.text = $"조작 익히기  {index + 1} / {steps.Count}";
             labelText.text = tile.label;
-            Keycaps(keysArea, KeysOf(tile, touch), Vector2.zero, keyFontSize, touch, caps);
+            Keycaps(keysArea, KeysOf(tile, Kind()), Vector2.zero, keyFontSize, touch, caps);
             tipText.gameObject.SetActive(!string.IsNullOrEmpty(tile.tip));
             tipText.text = tile.tip;
             howText.text = touch ? "해 보거나 화면을 누르면 다음" : $"직접 해 보면 다음으로 · {skipKey} 건너뛰기";
@@ -316,7 +336,7 @@ namespace Erth.UI {
                 int col = i / rows, row = i % rows;
                 float colX = cols == 1 ? 0f : (col == 0 ? -150f : 150f);
                 float y = top - row * rowH;
-                string keys = KeysOf(items[i], touch);
+                string keys = KeysOf(items[i], Kind());
                 if (cols == 2) {
                     keys = keys.Split('/')[0].Trim();
                 }
@@ -326,8 +346,22 @@ namespace Erth.UI {
             }
         }
 
-        private static string KeysOf(GuideTile tile, bool touch) {
-            return touch && !string.IsNullOrEmpty(tile.touch) ? tile.touch : tile.keys ?? "";
+        public static string KeysOf(GuideTile tile, InputKind kind) {
+            if (kind == InputKind.Touch && !string.IsNullOrEmpty(tile.touch)) {
+                return tile.touch;
+            }
+            if (kind == InputKind.Gamepad && tile.action != GuideAction.None) {
+                return ControlHints.Pad(tile.action);
+            }
+            return tile.keys ?? "";
+        }
+
+        // 터치 화면은 누르기 전부터 터치 안내, 그 밖에는 마지막에 쓴 장치
+        private static InputKind Kind() {
+            if (IsTouch()) {
+                return InputKind.Touch;
+            }
+            return ActiveDevice.Kind == InputKind.Gamepad ? InputKind.Gamepad : InputKind.Keyboard;
         }
 
         // "W A S D / 방향키" → [W][A][S][D] / [방향키] — 가운데 정렬, 글자 크기에 맞춰 키 칸 크기

@@ -48,13 +48,13 @@ namespace Erth.UI {
                 stickBase.gameObject.AddComponent<TouchStick>().knob = knob.rectTransform;
             }
             Btn(t, "attack", "공격", new Vector2(-24f, 24f), 52f, th.touchAttack);
-            Btn(t, "jump", "점프", new Vector2(-84f, 30f), 40f, th.touchJump);
-            Btn(t, "roll", "구르기", new Vector2(-30f, 84f), 40f, th.touchRoll);
-            Btn(t, "cast", "마법", new Vector2(-84f, 80f), 40f, th.touchMagic);
-            Btn(t, "element", "속성", new Vector2(-132f, 54f), 34f, th.touchElement);
-            Btn(t, "swap", "무기", new Vector2(-132f, 14f), 34f, th.touchWeapon);
-            Btn(t, "build", "건설", new Vector2(-24f, 140f), 34f, th.touchBuild);
-            pauseButton = UiKit.MakeButton(t, "Pause Button", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(52f, 22f), "일시정지", null);
+            Btn(t, "jump", "점프", new Vector2(-84f, 24f), 42f, th.touchJump);
+            Btn(t, "roll", "구르기", new Vector2(-24f, 84f), 42f, th.touchRoll);
+            Btn(t, "cast", "마법", new Vector2(-80f, 80f), 42f, th.touchMagic);
+            Btn(t, "element", "속성", new Vector2(-134f, 60f), 42f, th.touchElement);
+            Btn(t, "swap", "무기", new Vector2(-134f, 10f), 42f, th.touchWeapon);
+            Btn(t, "build", "건설", new Vector2(-24f, 134f), 42f, th.touchBuild);
+            pauseButton = UiKit.MakeButton(t, "Pause Button", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(60f, 42f), "일시정지", null);
             pauseButton.GetComponentInChildren<Text>().fontSize = 10;
             UiKit.Ghost(pauseButton);
         }
@@ -62,13 +62,17 @@ namespace Erth.UI {
         // 실행 때 코드가 하는 일: 일시정지 단추 잇기, 씬의 조이스틱을 기기 UI 크기에 맞추기
         private void Bind() {
             pauseButton.onClick.AddListener(() => Game.I.Overlays.TogglePause());
+            FitDevice(canvas);
             if (joystick != null) {
                 stickCanvas = joystick.GetComponentInParent<Canvas>(true);
-                var scaler = stickCanvas.GetComponent<CanvasScaler>();
-                if (scaler != null) {
-                    scaler.referenceResolution = UiKit.ReferenceResolution;
-                    scaler.matchWidthOrHeight = UiKit.MatchWidthOrHeight;
-                }
+                FitDevice(stickCanvas);
+            }
+        }
+
+        private static void FitDevice(Canvas target) {
+            UiKit.FitDevice(target);
+            if (Application.isPlaying) {
+                SafeAreaFitter.Fit(target);
             }
         }
 
