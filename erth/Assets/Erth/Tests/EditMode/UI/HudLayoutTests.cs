@@ -25,7 +25,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 목표_창은_느낌표_자리에서_열리고_X_닫기_버튼이_하나_있다() {
+        public void 목표_창은_느낌표_자리에서_열린다() {
             var go = new GameObject("hud");
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {
@@ -33,10 +33,6 @@ namespace Erth.Tests.UI {
                 hud.canvas = canvas.AddComponent<Canvas>();
                 hud.CreateLayout(canvas.transform);
 
-                Assert.IsNotNull(hud.objectiveClose);
-                Assert.AreSame(hud.questTitle.transform.parent, hud.objectiveClose.transform.parent);
-                Assert.AreEqual("X", hud.objectiveClose.GetComponentInChildren<UnityEngine.UI.Text>(true).text);
-                Assert.IsFalse(hud.EnsureObjectiveClose(), "두 번 만들지 않는다");
 
                 hud.PlaceObjective();
                 var box = (RectTransform)hud.questTitle.transform.parent;
@@ -44,6 +40,27 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual(mark.anchorMin, box.anchorMin);
                 Assert.AreEqual(mark.pivot, box.pivot);
                 Assert.AreEqual(mark.anchoredPosition, box.anchoredPosition);
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 편집_화면의_목표_창은_게임처럼_목록_예시를_보인다() {
+            var go = new GameObject("hud");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var hud = go.AddComponent<Hud>();
+                hud.canvas = canvas.AddComponent<Canvas>();
+                hud.CreateLayout(canvas.transform);
+                float width = ((RectTransform)hud.questTitle.transform.parent).sizeDelta.x;
+
+                Assert.IsTrue(hud.EnsureObjectivePreview());
+
+                StringAssert.Contains("☑", hud.questText.text);
+                Assert.AreEqual(width, ((RectTransform)hud.questTitle.transform.parent).sizeDelta.x);
+                Assert.IsFalse(hud.EnsureObjectivePreview(), "두 번 바꾸지 않는다");
             } finally {
                 Object.DestroyImmediate(go);
                 Object.DestroyImmediate(canvas);
@@ -91,6 +108,30 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 숲의_이야기는_네_쪽을_한_번에_보여_준다() {
+            var text = Erth.Game.StoryLines(new[] { "꽃", "빵", "반딧불", "수호자" }, new[] { true, false, false, false }, 1, "빵 짓기 0/1");
+
+            Assert.AreEqual("☑ 꽃\n<size=10>▶</size> 빵 짓기 0/1\n<size=10>□</size> 반딧불\n<size=10>□</size> 수호자", text);
+        }
+
+        [Test]
+        public void 목표_배경은_글보다_넓어지지_않는다() {
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var box = UiKit.Box(canvas.transform, "Quest", Vector2.zero, Vector2.zero, new Vector2(230f, 36f), Color.black).rectTransform;
+                var title = UiKit.Label(box, "Title", Vector2.up, Vector2.zero, new Vector2(214f, 16f), 11, TextAnchor.UpperLeft, Color.white, "할 일");
+                var body = UiKit.Label(box, "Text", Vector2.up, Vector2.zero, new Vector2(214f, 18f), 12, TextAnchor.UpperLeft, Color.white, "집");
+
+                Hud.FitObjective(box, title, body, 230f, 22f);
+
+                Assert.Less(box.sizeDelta.x, 230f);
+                Assert.GreaterOrEqual(box.sizeDelta.y, 36f);
+            } finally {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
         public void 지난_목표는_끝낸_안내와_끝낸_이야기_쪽이_순서대로다() {
             var list = Erth.Game.DoneObjectives(Erth.Domain.Service.GuideStep.House, new[] { "꽃", "빵" }, new[] { true, false });
 
@@ -126,8 +167,8 @@ namespace Erth.Tests.UI {
                 hud.CreateLayout(canvas.transform);
                 var face = hud.questButton.transform;
 
-                Assert.IsNotNull(face.Find("Envelope Border"));
-                Assert.IsNull(face.Find("Envelope"));
+                Assert.IsNotNull(face.Find("Mail Icon").GetComponent<UnityEngine.UI.Image>().sprite);
+                Assert.IsNull(face.Find("Envelope Border"));
                 Assert.IsNotNull(hud.questDot);
                 Assert.IsFalse(hud.EnsureEnvelope(), "두 번 그리지 않는다");
             } finally {

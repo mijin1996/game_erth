@@ -165,6 +165,7 @@ namespace Erth.EditorTools {
             changed |= FillHud(scene);
             changed |= FillOverlays(scene);
             changed |= FillTouch(scene);
+            changed |= FillBuildArrows(scene);
             changed |= FillGuide(scene);
             if (changed) {
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -244,6 +245,16 @@ namespace Erth.EditorTools {
             return true;
         }
 
+        // 건설 화살표를 씬에 놓는다 (크기 · 색 · 그림을 하이어라키에서 고치게)
+        private static bool FillBuildArrows(Scene scene) {
+            var mode = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<Erth.Village.BuildMode>(true)).FirstOrDefault(c => c != null);
+            if (mode == null || !mode.EnsureArrows()) {
+                return false;
+            }
+            EditorUtility.SetDirty(mode);
+            return true;
+        }
+
         // 요리 · 진열 화면 조각을 씬에 놓는다 (이미 있으면 그대로)
         private static bool FillLife(Scene scene) {
             var screen = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<LifeScreen>(true)).FirstOrDefault(c => c != null);
@@ -296,7 +307,7 @@ namespace Erth.EditorTools {
                 return false;
             }
             if (hud.canvas != null) {
-                bool moved = hud.EnsureCompactLayout() | hud.EnsureQuestIcon() | hud.EnsureEnvelope() | hud.EnsureObjectiveClose() | hud.EnsureSettingsButton() | hud.EnsureObjectiveArrows();
+                bool moved = hud.EnsureCompactLayout() | hud.EnsureQuestIcon() | hud.EnsureEnvelope() | hud.EnsureSettingsButton() | hud.EnsureGear() | hud.EnsureSmallMarks() | hud.EnsureLvArrow() | hud.EnsureObjectiveArrows() | hud.EnsureObjectivePreview() | hud.EnsureGroups();
                 if (moved) {
                     EditorUtility.SetDirty(hud);
                 }
@@ -672,17 +683,33 @@ namespace Erth.EditorTools {
         }
 
         private static void Apply(Scene scene) {
+            UiSpreadMenu.ApplyMobilePreview(scene);
             if (EditorApplication.isPlayingOrWillChangePlaymode || !scene.isLoaded) {
                 return;
             }
             foreach (var root in scene.GetRootGameObjects()) {
                 var title = root.GetComponentInChildren<Erth.UI.TitleScreen>(true);
-                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX())) {
+                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX() | title.EnsureIcons())) {
                     EditorUtility.SetDirty(title);
                     EditorSceneManager.MarkSceneDirty(scene);
                 }
+                foreach (var touch in root.GetComponentsInChildren<Erth.UI.TouchControls>(true)) {
+                    if (touch.EnsureButtonNames()) {
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+                foreach (var screens in root.GetComponentsInChildren<Erth.UI.Overlays>(true)) {
+                    if (screens.EnsurePanelNames()) {
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+                foreach (var sound in root.GetComponentsInChildren<Erth.Fx.Sfx>(true)) {
+                    if (sound.RemoveSpareVoices()) {
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
                 foreach (var hud in root.GetComponentsInChildren<Erth.UI.Hud>(true)) {
-                    if (hud.questButton != null && hud.EnsureEnvelope()) {
+                    if (hud.questButton != null && (hud.EnsureEnvelope() | (hud.settingsButton != null && hud.EnsureGear()) | hud.EnsureSmallMarks() | hud.EnsureLvArrow() | hud.EnsureObjectivePreview() | hud.EnsureGroups())) {
                         EditorUtility.SetDirty(hud);
                         EditorSceneManager.MarkSceneDirty(scene);
                     }
@@ -697,7 +724,7 @@ namespace Erth.EditorTools {
                 }
                 foreach (var life in root.GetComponentsInChildren<Erth.UI.LifeScreen>(true)) {
                     Closed(life.closeButton, scene);
-                    if (life.EnsureFrame()) {
+                    if (life.EnsureFrame() | life.EnsureSmallKeys()) {
                         EditorUtility.SetDirty(life);
                         EditorSceneManager.MarkSceneDirty(scene);
                     }

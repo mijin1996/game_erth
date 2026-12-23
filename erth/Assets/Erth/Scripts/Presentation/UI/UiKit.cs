@@ -184,6 +184,24 @@ namespace Erth.UI {
         }
 
         /// <summary>어두운 보조 버튼 (밝은 글자).</summary>
+        /// <summary>작은 표시 버튼은 정사각형. 이미 정사각형이면 하이어라키에서 고친 크기를 둔다. 바꿨으면 true.</summary>
+        public static bool Square(Button b, float side) {
+            if (b == null) {
+                return false;
+            }
+            var r = (RectTransform)b.transform;
+            if (Mathf.Approximately(r.sizeDelta.x, r.sizeDelta.y)) {
+                return false;
+            }
+            r.sizeDelta = new Vector2(side, side);
+            var label = b.GetComponentInChildren<Text>(true);
+            if (label != null && label.rectTransform.anchorMin == label.rectTransform.anchorMax) {
+                label.rectTransform.sizeDelta = r.sizeDelta;
+                label.rectTransform.anchoredPosition = Vector2.zero;
+            }
+            return true;
+        }
+
         /// <summary>창을 닫는 버튼은 모두 X 로 적는다. 바꿨으면 true.</summary>
         public static bool CloseLabel(Button b) {
             var t = b != null ? b.GetComponentInChildren<Text>(true) : null;

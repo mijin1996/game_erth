@@ -80,7 +80,7 @@ namespace Erth.UI {
             if (toggle != null) {
                 return false;
             }
-            toggle = UiKit.MakeButton(bar, "Toggle", new Vector2(1f, 1f), new Vector2(-3f, -2f), new Vector2(30f, 16f), "∨", null);
+            toggle = UiKit.MakeButton(bar, "Toggle", new Vector2(1f, 1f), new Vector2(-3f, -2f), new Vector2(16f, 16f), "∨", null);
             return true;
         }
 
@@ -97,6 +97,7 @@ namespace Erth.UI {
         /// <summary>버튼을 잇는다 (실행할 때 한 번).</summary>
         public void Wire() {
             EnsureToggle();
+            UiKit.Square(toggle, 16f);
             EnsureMove();
             if (wired) {
                 return;

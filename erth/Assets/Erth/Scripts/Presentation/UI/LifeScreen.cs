@@ -71,6 +71,7 @@ namespace Erth.UI {
             bound = true;
             UiKit.DockClose(closeButton);
             EnsureFrame();
+            EnsureSmallKeys();
             closeButton.onClick.AddListener(Close);
             clearButton.onClick.AddListener(() => {
                 Sfx.Click();
@@ -135,6 +136,22 @@ namespace Erth.UI {
             img.raycastTarget = false;
         }
 
+        /// <summary>키 조각(E · F)이 말풍선에 꽉 끼지 않게. 처음 크기일 때만 줄인다.</summary>
+        public bool EnsureSmallKeys() {
+            bool changed = false;
+            foreach (var cap in new[] { attackCap, elementCap }) {
+                if (cap == null || cap.rectTransform.sizeDelta != new Vector2(30f, 18f)) {
+                    continue;
+                }
+                cap.rectTransform.sizeDelta = new Vector2(22f, 14f);
+                var key = cap.GetComponentInChildren<Text>(true);
+                key.rectTransform.sizeDelta = cap.rectTransform.sizeDelta;
+                key.fontSize = 10;
+                changed = true;
+            }
+            return changed;
+        }
+
         private RectTransform Row(string name, float y, out Image cap, out Text key, out Text action) {
             var row = UiKit.Area(bubble, name, new Vector2(0f, 1f), new Vector2(4f, y), new Vector2(142f, 18f));
             cap = UiKit.Box(row, "Key", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(30f, 18f), UiKit.Paper);
@@ -177,10 +194,36 @@ namespace Erth.UI {
             elementRow.gameObject.SetActive(hasElement);
             SetKey(elementKey, touch ? "속성" : "E");
             elementText.text = p.Element;
+            // 말풍선은 글 길이만큼만
+            float width = 0f;
+            if (hasAttack || hasInfo) {
+                width = Fit(attackRow, attackCap.gameObject.activeSelf ? attackCap : null, attackKey, attackText);
+            }
+            if (hasElement) {
+                width = Mathf.Max(width, Fit(elementRow, elementCap, elementKey, elementText));
+            }
+            bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             // 한 줄뿐이면 첫 줄 자리에 올린다
             bool two = (hasAttack || hasInfo) && hasElement;
             elementRow.anchoredPosition = new Vector2(elementRow.anchoredPosition.x, two ? -23f : -3f);
             bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, two ? 44f : 24f);
+        }
+
+        // 키 조각은 한 글자면 정사각형. 돌려주는 값은 이 줄에 필요한 말풍선 너비
+        private static float Fit(RectTransform row, Image cap, Text key, Text action) {
+            float x = 0f;
+            if (cap != null) {
+                float height = cap.rectTransform.sizeDelta.y;
+                float width = Mathf.Max(height, Mathf.Ceil(key.preferredWidth) + 4f);
+                cap.rectTransform.sizeDelta = new Vector2(width, height);
+                key.rectTransform.sizeDelta = cap.rectTransform.sizeDelta;
+                x = width + 5f;
+            }
+            float text = Mathf.Ceil(action.preferredWidth) + 1f;
+            action.rectTransform.anchoredPosition = new Vector2(x, action.rectTransform.anchoredPosition.y);
+            action.rectTransform.sizeDelta = new Vector2(text, action.rectTransform.sizeDelta.y);
+            row.sizeDelta = new Vector2(x + text, row.sizeDelta.y);
+            return row.anchoredPosition.x * 2f + x + text + 2f;
         }
 
         private static void SetKey(Text key, string label) {

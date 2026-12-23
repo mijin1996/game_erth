@@ -100,6 +100,24 @@ namespace Erth.Fx {
             }
         }
 
+        /// <summary>쓰지 않는 여벌 재생기(Voice)를 지운다. 쓰는 재생기가 연결돼 있을 때만.</summary>
+        public bool RemoveSpareVoices() {
+            if (voices == null || voices.Length == 0 || voices.Any(v => v == null)) {
+                return false;
+            }
+            bool changed = false;
+            for (int i = transform.childCount - 1; i >= 0; i--) {
+                var child = transform.GetChild(i);
+                var source = child.GetComponent<AudioSource>();
+                if (!child.name.StartsWith("Voice ") || voices.Contains(source)) {
+                    continue;
+                }
+                DestroyImmediate(child.gameObject);
+                changed = true;
+            }
+            return changed;
+        }
+
         private AudioClip Pick(string name) {
             var slot = sounds == null ? null : sounds.FirstOrDefault(s => s.name == name && s.clip != null);
             return slot != null ? slot.clip : SoundBank.Load(name);

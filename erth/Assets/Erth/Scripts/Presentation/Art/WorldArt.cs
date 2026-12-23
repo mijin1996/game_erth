@@ -11,6 +11,187 @@ namespace Erth.Art {
             return SpriteStore.Get(key, make);
         }
 
+        /// <summary>타이틀의 끝내기(전원) · 음량 아이콘. 28×28 버튼 크기 그대로.</summary>
+        public static Sprite Power() {
+            return Blocks("ui_power", new[] { (13, 5, 2, 10), (9, 9, 2, 2), (7, 11, 2, 2), (7, 13, 2, 2), (7, 15, 2, 2), (7, 17, 2, 2), (9, 19, 2, 2), (11, 21, 2, 2), (13, 21, 2, 2), (15, 21, 2, 2), (17, 19, 2, 2), (19, 17, 2, 2), (19, 15, 2, 2), (19, 13, 2, 2), (19, 11, 2, 2), (17, 9, 2, 2) });
+        }
+
+        public static Sprite Speaker() {
+            return Blocks("ui_speaker", new[] { (6, 11, 5, 6), (11, 9, 2, 10), (13, 7, 2, 14), (17, 11, 2, 6), (20, 8, 2, 12) });
+        }
+
+        // 왼쪽 위 기준 네모들을 한 장으로
+        private static Sprite Blocks(string key, (int x, int y, int w, int h)[] rects) {
+            return Cached(key, () => {
+                const int Side = 28;
+                var t = new Texture2D(Side, Side, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                t.SetPixels32(new Color32[Side * Side]);
+                foreach (var (x, y, w, h) in rects) {
+                    for (int i = 0; i < w * h; i++) {
+                        t.SetPixel(x + i % w, Side - 1 - y - i / w, Pal.Hex("#f4f4f4"));
+                    }
+                }
+                t.Apply();
+                return Sprite.Create(t, new Rect(0f, 0f, Side, Side), new Vector2(0.5f, 0.5f), 16f);
+            });
+        }
+
+        /// <summary>의뢰 버튼의 편지 봉투.</summary>
+        public static Sprite Envelope() {
+            return Cached("ui_envelope", () => {
+                string[] rows = {
+                    "kkkkkkkkkkkkkk",
+                    "kkkwwwwwwwwkkk",
+                    "kwkkwwwwwwkkwk",
+                    "kwwkkkwwkkkwwk",
+                    "kwwwwkkkkwwwwk",
+                    "kwwwwwkkwwwwwk",
+                    "kwwswwwwwwswwk",
+                    "kwswwwwwwwwswk",
+                    "kswwwwwwwwwwsk",
+                    "kkkkkkkkkkkkkk"
+                };
+                var t = new Texture2D(rows[0].Length, rows.Length, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                t.SetPixels32(new Color32[t.width * t.height]);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        char ch = rows[y][x];
+                        if (ch == 'k') { t.SetPixel(x, rows.Length - 1 - y, Pal.Hex("#1a1c2c")); }
+                        if (ch == 'w') { t.SetPixel(x, rows.Length - 1 - y, Pal.Hex("#f4f4f4")); }
+                        if (ch == 's') { t.SetPixel(x, rows.Length - 1 - y, Pal.Hex("#94a0b8")); }
+                    }
+                }
+                t.Apply();
+                return Sprite.Create(t, new Rect(0f, 0f, t.width, t.height), new Vector2(0.5f, 0.5f), 16f);
+            });
+        }
+
+        /// <summary>새 의뢰 · 새 목표를 알리는 빨간 점.</summary>
+        public static Sprite AlertDot() {
+            return Cached("ui_alert", () => {
+                string[] rows = {
+                    ".kkk.",
+                    "krrrk",
+                    "krrrk",
+                    "krrrk",
+                    ".kkk."
+                };
+                var t = new Texture2D(rows[0].Length, rows.Length, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                t.SetPixels32(new Color32[t.width * t.height]);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        char ch = rows[y][x];
+                        if (ch == 'k') { t.SetPixel(x, rows.Length - 1 - y, Pal.Hex("#1a1c2c")); }
+                        if (ch == 'r') { t.SetPixel(x, rows.Length - 1 - y, Pal.Hex("#e8432f")); }
+                    }
+                }
+                t.Apply();
+                return Sprite.Create(t, new Rect(0f, 0f, t.width, t.height), new Vector2(0.5f, 0.5f), 16f);
+            });
+        }
+
+        /// <summary>설정 버튼의 톱니바퀴.</summary>
+        public static Sprite Calendar() {
+            return Cached("ui_calendar", () => {
+                string[] rows = {
+                    "..kk.....kk..",
+                    ".kkkkkkkkkkk.",
+                    "krrkkrrrkkrrk",
+                    "krrrrrrrrrrrk",
+                    "kkkkkkkkkkkkk",
+                    "kwwwwwwwwwwwk",
+                    "kwkkwkkwkkwwk",
+                    "kwkkwkkwkkwwk",
+                    "kwwwwwwwwwwwk",
+                    "kwkkwkkwrrwwk",
+                    "kwkkwkkwrrwwk",
+                    "kwwwwwwwwwwwk",
+                    ".kkkkkkkkkkk."
+                };
+                var p = new PixelCanvas(13, 13);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        char c = rows[y][x];
+                        if (c != '.') {
+                            p.Rect(x, y, 1, 1, Pal.Hex(c == 'r' ? "#e8432f" : c == 'w' ? "#f4f4f4" : "#1a1c2c"));
+                        }
+                    }
+                }
+                return p.ToSprite(Center);
+            });
+        }
+
+        public static Sprite Flag() {
+            return Cached("ui_flag", () => {
+                string[] rows = {
+                    ".............",
+                    "..kk.........",
+                    "..kbkkkkkk...",
+                    "..kbkrrrrrk..",
+                    "..kbkrrrrrrk.",
+                    "..kbkrryrrrk.",
+                    "..kbkrrrrrrk.",
+                    "..kbkrrrrrk..",
+                    "..kbkkkkkk...",
+                    "..kbk........",
+                    "..kbk........",
+                    ".kbbbk.......",
+                    ".kkkkk......."
+                };
+                var p = new PixelCanvas(13, 13);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        char c = rows[y][x];
+                        if (c != '.') {
+                            p.Rect(x, y, 1, 1, Pal.Hex(c == 'r' ? "#e8432f" : c == 'y' ? "#ffd23f" : c == 'b' ? "#8a5a32" : "#1a1c2c"));
+                        }
+                    }
+                }
+                return p.ToSprite(Center);
+            });
+        }
+
+        public static Sprite Gear() {
+            return Cached("ui_gear", () => {
+                string[] rows = {
+                    "....#####....",
+                    ".##.#####.##.",
+                    ".###########.",
+                    "..#########..",
+                    "#####...#####",
+                    "####.....####",
+                    "####.....####",
+                    "####.....####",
+                    "#####...#####",
+                    "..#########..",
+                    ".###########.",
+                    ".##.#####.##.",
+                    "....#####...."
+                };
+                var p = new PixelCanvas(13, 13);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        if (rows[y][x] == '#') {
+                            p.Rect(x, y, 1, 1, Pal.Hex("#1a1c2c"));
+                        }
+                    }
+                }
+                return p.ToSprite(new Vector2(0.5f, 0.5f));
+            });
+        }
+
+        /// <summary>건설 자리의 방향 화살표 (위를 본다).</summary>
+        public static Sprite BuildArrow() {
+            return Cached("ui_arrow", () => {
+                var p = new PixelCanvas(5, 5);
+                p.Rect(2, 0, 1, 1, Pal.Gold);
+                p.Rect(1, 1, 3, 1, Pal.Gold);
+                p.Rect(0, 2, 5, 1, Pal.Gold);
+                p.Rect(1, 3, 3, 2, Pal.Gold);
+                return p.ToSprite(new Vector2(0.5f, 0.5f));
+            });
+        }
+
         // ---------- 바닥 (한 장으로 굽기) ----------
         /// <summary>바닥 한 장. PNG(ground, ground_open)는 맵 크기·마을 위치를 바꾸면 다시 구워야 한다.</summary>
         public static Sprite Ground(WorldSpec w, bool gateOpen) {
@@ -362,21 +543,71 @@ namespace Erth.Art {
             });
         }
 
+        // 도트 한 칸 = 화면 한 점이 되게 12×12 를 32 PPU 로 (땅에서 크기는 예전 6×6 과 같다)
+        private static readonly string[] WoodRows = {
+            "............",
+            "............",
+            "..bbbbbbbee.",
+            ".blllllllerr",
+            ".bbbbbbbbere",
+            ".blblllblere",
+            ".bbbbbbbbere",
+            ".bllllbbberr",
+            "..kkkkkkkee.",
+            "............",
+            "............",
+            "............"
+        };
+        private static readonly string[] StoneRows = {
+            "............",
+            "............",
+            "....wwws....",
+            "...wwwsss...",
+            "..wwsssssd..",
+            "..wsssswsdd.",
+            ".wsssssssdd.",
+            ".ssssdsssddd",
+            ".dsssssddddd",
+            "..ddddddddd.",
+            "............",
+            "............"
+        };
+        private static readonly string[] GoldRows = {
+            "............",
+            "....yyyy....",
+            "..yyhhhyyo..",
+            "..yhyyyyoo..",
+            ".yhyynnyyoo.",
+            ".yhyynyyyoo.",
+            ".yhyynyyyoo.",
+            ".yyyynnyyoo.",
+            "..yyyyyyoo..",
+            "..ooyyyooo..",
+            "....oooo....",
+            "............"
+        };
+
         public static Sprite Pickup(string res) {
             return Cached("pickup_" + res, () => {
-                var p = new PixelCanvas(6, 6);
-                if (res == "gold") {
-                    p.Rect(1, 1, 4, 4, Pal.Gold);
-                    p.Rect(1, 1, 1, 1, Pal.White);
-                } else if (res == "wood") {
-                    p.Rect(0, 2, 6, 3, Pal.Hex("#a8784a"));
-                    p.Rect(0, 2, 1, 3, Pal.Hex("#d8b98a"));
-                } else {
-                    p.Rect(1, 1, 5, 4, Pal.Hex("#a7abb2"));
-                    p.Rect(2, 1, 2, 1, Pal.Hex("#e6e9ee"));
+                string[] rows = res == "gold" ? GoldRows : res == "wood" ? WoodRows : StoneRows;
+                var p = new PixelCanvas(12, 12);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        if (rows[y][x] != '.') {
+                            p.Rect(x, y, 1, 1, Pal.Hex(PickupColor(rows[y][x])));
+                        }
+                    }
                 }
                 return p.ToSprite(new Vector2(0.5f, 0f));
             });
+        }
+
+        private static string PickupColor(char c) {
+            return c switch {
+                'b' => "#8a5a32", 'l' => "#b9824a", 'e' => "#e8c48a", 'r' => "#a8743f", 'k' => "#3b2416",
+                'd' => "#4a5163", 's' => "#8c98a8", 'w' => "#c9d2dd",
+                'y' => "#ffd23f", 'o' => "#d99a1e", 'h' => "#fff3b0", _ => "#8a5a12"
+            };
         }
 
         public static Sprite Pixel() {

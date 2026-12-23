@@ -168,24 +168,30 @@ namespace Erth.UI {
             }
         }
 
-        // 전원 모양 도트 (28×28 버튼 가운데, 왼쪽 위 기준 좌표)
         private static void PowerIcon(Transform button) {
-            var dots = new (float x, float y)[] {
-                (9, 9), (7, 11), (7, 13), (7, 15), (7, 17), (9, 19), (11, 21), (13, 21),
-                (15, 21), (17, 19), (19, 17), (19, 15), (19, 13), (19, 11), (17, 9)
-            };
-            var icon = UiKit.Area(button, "Icon", new Vector2(0f, 1f), Vector2.zero, new Vector2(28f, 28f));
-            Dot(icon, new Vector2(13f, -5f), new Vector2(2f, 10f));
-            foreach (var (x, y) in dots) {
-                Dot(icon, new Vector2(x, -y), new Vector2(2f, 2f));
-            }
+            SetIcon(UiKit.Area(button, "Icon", new Vector2(0f, 1f), Vector2.zero, new Vector2(28f, 28f)), WorldArt.Power());
         }
 
-        private static void Dot(Transform parent, Vector2 pos, Vector2 size) {
-            var img = UiKit.Area(parent, "Dot", new Vector2(0f, 1f), pos, size).gameObject.AddComponent<Image>();
-            var color = UiKit.Paper;
-            color.a = 1f;
-            img.color = color;
+        /// <summary>점 조각으로 만들었던 아이콘을 같은 자리의 그림 한 장으로. 그림이 있으면 손대지 않는다.</summary>
+        public bool EnsureIcons() {
+            return Merge(quitButton, WorldArt.Power()) | Merge(volumeButton, WorldArt.Speaker());
+        }
+
+        private static bool Merge(Button button, Sprite sprite) {
+            var icon = button == null ? null : button.transform.Find("Icon") as RectTransform;
+            if (icon == null || icon.GetComponent<Image>() != null) {
+                return false;
+            }
+            for (int i = icon.childCount - 1; i >= 0; i--) {
+                DestroyImmediate(icon.GetChild(i).gameObject);
+            }
+            SetIcon(icon, sprite);
+            return true;
+        }
+
+        private static void SetIcon(RectTransform icon, Sprite sprite) {
+            var img = icon.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
             img.raycastTarget = false;
         }
 
@@ -215,9 +221,7 @@ namespace Erth.UI {
             volumeButton = UiKit.MakeButton(root, "Volume Button", new Vector2(1f, 0f), new Vector2(-42f, 8f), new Vector2(28f, 28f), "", null);
             UiKit.Ghost(volumeButton);
             var icon = UiKit.Area(volumeButton.transform, "Icon", new Vector2(0f, 1f), Vector2.zero, new Vector2(28f, 28f));
-            foreach (var (x, y, w, h) in new (float, float, float, float)[] { (6, 11, 5, 6), (11, 9, 2, 10), (13, 7, 2, 14), (17, 11, 2, 6), (20, 8, 2, 12) }) {
-                Dot(icon, new Vector2(x, -y), new Vector2(w, h));
-            }
+            SetIcon(icon, WorldArt.Speaker());
 
             var shade = UiKit.Fill(root, "Volume Panel", new Color(0f, 0f, 0f, 0.55f));
             shade.raycastTarget = true;
@@ -239,13 +243,16 @@ namespace Erth.UI {
             foreach (var b in new[] { loginCloseButton, volumeCloseButton }) {
                 changed |= UiKit.DockClose(b, 4f, 22f);
             }
+            foreach (var b in new[] { musicDown, musicUp, sfxDown, sfxUp }) {
+                changed |= UiKit.Square(b, 28f);
+            }
             return changed;
         }
 
         private static Text Row(Transform box, string name, float y, string text, out Button down, out Button up) {
             var center = new Vector2(0.5f, 0.5f);
-            down = UiKit.MakeButton(box, name + " Down", center, new Vector2(-80f, y), new Vector2(28f, 26f), "\u2212", null);
-            up = UiKit.MakeButton(box, name + " Up", center, new Vector2(80f, y), new Vector2(28f, 26f), "+", null);
+            down = UiKit.MakeButton(box, name + " Down", center, new Vector2(-80f, y), new Vector2(28f, 28f), "\u2212", null);
+            up = UiKit.MakeButton(box, name + " Up", center, new Vector2(80f, y), new Vector2(28f, 28f), "+", null);
             return UiKit.Label(box, name + " Text", center, new Vector2(0f, y), new Vector2(120f, 18f), 13, TextAnchor.MiddleCenter, UiKit.Paper, text);
         }
 

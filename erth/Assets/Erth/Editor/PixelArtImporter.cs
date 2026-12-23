@@ -26,7 +26,9 @@ namespace Erth.EditorTools {
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = PixelCanvas.PixelsPerUnit;
+            // 줍는 아이템은 도트가 두 배라 PPU 도 두 배 (땅에서 크기 유지)
+            bool fine = System.IO.Path.GetFileName(assetPath).StartsWith("pickup_");
+            importer.spritePixelsPerUnit = PixelCanvas.PixelsPerUnit * (fine ? 2 : 1);
             importer.filterMode = UnityEngine.FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;

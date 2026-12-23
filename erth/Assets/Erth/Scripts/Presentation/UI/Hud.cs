@@ -35,7 +35,6 @@ namespace Erth.UI {
         public GameObject requestBox;
         public Text requestTitle;
         public Text[] requestRows;
-        public Button requestToggle;
         [Header("플레이어 카드 (1P · 2P)")]
         public PlayerPanel[] panels;
         [Header("수호자 체력")]
@@ -44,26 +43,25 @@ namespace Erth.UI {
         [Header("Lv 토글 (오른쪽 위) · 목표 다시 보기")]
         public Button lvToggle;
         public GameObject lvPanel;
-        public Text lvResources;
         public Button objectiveButton;
-        public Button objectiveClose;
         public Button objectivePrev, objectiveNext;
         [Header("설정 (PC · 오른쪽 아래 — 일시정지 메뉴)")]
         public Button settingsButton;
         [Header("오늘의 의뢰 메시지 아이콘")]
         public Button questButton;
         public Text questCount;
+        public Text lvArrow;
         public GameObject questDot;   // 오늘 의뢰를 아직 안 열어 봤으면 켜진다
 
-        private const float ObjectiveSeconds = 6f, ResourceSeconds = 2f;
+        private const float PanelMargin = 6f, LvPanelHeight = 36f;   // 날짜 · 행사 두 줄
         private bool lvOpen, questOpen, objectivePinned;
         private int questSeenDay = -1;
+        private bool hasGoalNews;   // 새 목표를 아직 목표 창에서 안 봤으면
+        private float objectiveWidth;   // 하이어라키의 너비 = 가장 넓을 때
         private int objectiveBack;   // 0 = 지금 목표, 1 = 바로 전에 끝낸 것
-        private float objectiveTimer, resourceTimer;
-        private string shownObjective, shownResources;
+        private string shownObjective;
         private RectTransform requestRect;
-        private Vector2 requestHome, questHome, resourceHome;
-        private RectTransform resourceBar;
+        private Vector2 requestHome, questHome;
 
         private BuildBarView buildBar;
         private bool bound;
@@ -86,9 +84,12 @@ namespace Erth.UI {
             EnsureCompactLayout();
             EnsureQuestIcon();
             EnsureEnvelope();
-            EnsureObjectiveClose();
             EnsureSettingsButton();
+            EnsureGear();
             EnsureObjectiveArrows();
+            EnsureSmallMarks();
+            EnsureLvArrow();
+            EnsureGroups();
             Bind();
             BindBuildBar(canvas.transform);
             Show(false);
@@ -98,7 +99,7 @@ namespace Erth.UI {
         public void CreateLayout(Transform t) {
             var quest = UiKit.Box(t, "Quest", new Vector2(0f, 1f), new Vector2(6f, -6f), new Vector2(230f, 40f), UiKit.Panel);
             questTitle = UiKit.Label(quest.transform, "Title", new Vector2(0f, 1f), new Vector2(8f, -4f), new Vector2(214f, 16f), 11, TextAnchor.UpperLeft, UiKit.Gold, "목표");
-            questText = UiKit.Label(quest.transform, "Text", new Vector2(0f, 1f), new Vector2(8f, -19f), new Vector2(214f, 18f), 12, TextAnchor.UpperLeft, UiKit.Paper, "이야기 목표가 여기 보여요");
+            questText = UiKit.Label(quest.transform, "Text", new Vector2(0f, 1f), new Vector2(8f, -19f), new Vector2(214f, 18f), 12, TextAnchor.UpperLeft, UiKit.Paper, ObjectivePlaceholder);
             panels = new[] { MakePanel(t, 0, new Vector2(6f, -52f)), MakePanel(t, 1, new Vector2(6f, -96f)) };
             BuildRequests(t);
 
@@ -120,12 +121,46 @@ namespace Erth.UI {
             EnsureCompactLayout();
             EnsureQuestIcon();
             EnsureEnvelope();
-            EnsureObjectiveClose();
             EnsureSettingsButton();
+            EnsureGear();
             EnsureObjectiveArrows();
+            EnsureSmallMarks();
+            EnsureLvArrow();
+            EnsureGroups();
         }
 
         /// <summary>끝낸 목표를 넘겨 보는 &lt; &gt;. 없을 때만 더한다.</summary>
+        public bool EnsureGear() {
+            var face = settingsButton.transform;
+            if (Deep(face, "Gear") != null) {
+                return false;
+            }
+            UiKit.SetButtonText(settingsButton, "");
+            ((RectTransform)face).sizeDelta = new Vector2(22f, 20f);
+            UiKit.Picture(face, "Gear", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), WorldArt.Gear());
+            return true;
+        }
+
+        // 목표 버튼은 ! 글자 대신 깃발 그림
+        private bool EnsureFlag() {
+            if (objectiveButton == null) {
+                return false;
+            }
+            var face = objectiveButton.transform;
+            var flag = (Deep(face, "Goal Icon") ?? Deep(face, "Flag"))?.GetComponent<Image>();
+            if (flag == null) {
+                UiKit.SetButtonText(objectiveButton, "");
+                flag = UiKit.Picture(face, "Flag", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), WorldArt.Flag());
+                flag.raycastTarget = false;
+                return true;
+            }
+            if (flag.sprite == null) {
+                flag.sprite = WorldArt.Flag();
+                return true;
+            }
+            return false;
+        }
+
         public bool EnsureObjectiveArrows() {
             if (objectivePrev != null) {
                 return false;
@@ -146,19 +181,84 @@ namespace Erth.UI {
             return true;
         }
 
-        /// <summary>목표 창의 닫기(X). 없을 때만 더한다.</summary>
-        public bool EnsureObjectiveClose() {
-            if (objectiveClose != null) {
+        // 만들 때의 두 자리(처음 배치 · 얇은 배치)면 손대지 않은 창
+        private static bool IsUnmoved(RectTransform box) {
+            return (box.anchorMin == new Vector2(0f, 1f) && box.anchoredPosition == new Vector2(6f, -6f))
+                || (box.anchorMin == new Vector2(0.5f, 1f) && box.anchoredPosition == new Vector2(0f, -30f));
+        }
+
+        private const string ObjectivePlaceholder = "이야기 목표가 여기 보여요";
+
+        /// <summary>편집 화면에서도 게임처럼 보이게: ! 자리에 놓고 예시 목록을 넣는다. 너비는 게임의 가장 큰 너비라 그대로 둔다.</summary>
+        public bool EnsureObjectivePreview() {
+            if (objectiveButton == null || questText == null) {
                 return false;
             }
-            objectiveClose = UiKit.MakeButton(questTitle.transform.parent, "Close", new Vector2(1f, 1f), new Vector2(-3f, -3f), new Vector2(18f, 14f), "X", null);
+            var mark = (RectTransform)objectiveButton.transform;
+            var box = (RectTransform)questTitle.transform.parent;
+            bool changed = IsUnmoved(box) && (box.anchorMin != mark.anchorMin || box.pivot != mark.pivot || box.anchoredPosition != mark.anchoredPosition);
+            PlaceObjective();
+            if (questText.text != ObjectivePlaceholder) {
+                return changed;
+            }
+            questTitle.text = "숲의 이야기 2/4";
+            questText.text = Game.StoryLines(new[] { "언덕 가득 꽃이 피었단다", "곰 아저씨네 빵 냄새", "밤하늘 반딧불이", "숲의 균열과 수호자" },
+                new[] { true, true, false, false }, 2, "밤에 숲에서 반딧불이 보기");
+            questText.resizeTextForBestFit = false;
+            float height = Mathf.Max(18f, Mathf.Ceil(questText.preferredHeight));
+            questText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + 18f);
+            if (objectivePrev != null) {
+                objectivePrev.gameObject.SetActive(false);
+                objectiveNext.gameObject.SetActive(false);
+            }
             return true;
         }
 
-        /// <summary>목표 창은 ! 버튼 자리에서 열린다 — 하이어라키에서 ! 를 옮기면 창도 따라간다.</summary>
+        private void CloseObjective() {
+            objectivePinned = false;
+            objectiveBack = 0;
+            questTitle.transform.parent.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// 편집하려고 화면 밖에 펼쳐 둔 창(날짜 · 의뢰 · 목표)은 실행 때 아이콘 줄 아래, 화면 오른쪽 끝에서 연다.
+        /// 화면 안에 놓은 창은 놓은 자리 그대로.
+        /// </summary>
+        public void DockPanels() {
+            if (canvas == null || lvArrow == null) {
+                return;
+            }
+            Canvas.ForceUpdateCanvases();
+            var space = (RectTransform)canvas.transform;
+            float top = Mathf.Min(Bounds(space, (RectTransform)lvArrow.transform.parent).yMin,
+                Bounds(space, (RectTransform)questButton.transform).yMin,
+                Bounds(space, (RectTransform)objectiveButton.transform).yMin) - 2f;
+            var screen = space.rect;
+            foreach (var panel in new[] { lvPanel.transform, requestBox.transform, questTitle.transform.parent }) {
+                var window = (RectTransform)panel;
+                var now = Bounds(space, window);
+                if (now.xMin >= screen.xMin && now.xMax <= screen.xMax && now.yMin >= screen.yMin && now.yMax <= screen.yMax) {
+                    continue;
+                }
+                window.position += space.TransformVector(new Vector2(screen.xMax - PanelMargin - now.xMax, top - now.yMax));
+            }
+        }
+
+        private static Rect Bounds(RectTransform space, RectTransform r) {
+            var c = new Vector3[4];
+            r.GetWorldCorners(c);
+            Vector2 min = space.InverseTransformPoint(c[0]), max = space.InverseTransformPoint(c[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        /// <summary>목표 창은 하이어라키에 놓은 자리에서 열린다. 아직 옮기지 않은 창만 ! 버튼 자리에 둔다.</summary>
         public void PlaceObjective() {
             var mark = (RectTransform)objectiveButton.transform;
             var box = (RectTransform)questTitle.transform.parent;
+            if (!IsUnmoved(box)) {
+                return;
+            }
             box.anchorMin = mark.anchorMin;
             box.anchorMax = mark.anchorMax;
             box.pivot = mark.pivot;
@@ -167,7 +267,7 @@ namespace Erth.UI {
 
         // ---------- 얇은 배치 ----------
         /// <summary>
-        /// 체력은 왼쪽 위, 목표는 위 가운데(잠깐), 자원은 필요할 때, 날짜 · 행사는 Lv 토글 안, 의뢰는 그 아래.
+        /// 체력은 왼쪽 위, 목표는 깃발을 누를 때, 자원은 필요할 때, 날짜 · 행사는 Lv 토글 안, 의뢰는 그 아래.
         /// Lv 토글이 없는(예전에 놓은) 화면만 한 번 옮긴다 — 그 뒤 하이어라키에서 고친 값은 그대로 둔다.
         /// </summary>
         public bool EnsureCompactLayout() {
@@ -215,7 +315,6 @@ namespace Erth.UI {
             clock.fontSize = 10;
             eventText.transform.SetParent(panel.transform, false);
             Put(eventText.transform, new Vector2(0f, 1f), new Vector2(6f, -18f), new Vector2(148f, 14f));
-            lvResources = UiKit.Label(panel.transform, "Resources", new Vector2(0f, 1f), new Vector2(6f, -34f), new Vector2(148f, 14f), 10, TextAnchor.MiddleCenter, UiKit.Paper, "나무 0 · 돌 0 · 골드 0");
 
             var request = requestBox.transform;
             Put(request, topRight, new Vector2(-6f, -30f), new Vector2(160f, 62f));
@@ -247,52 +346,246 @@ namespace Erth.UI {
             return true;
         }
 
-        /// <summary>편지 봉투(테두리 · 접힌 선)와 새 의뢰 빨간 점. 예전 모양은 지우고 한 번만 그린다.</summary>
-        public bool EnsureEnvelope() {
-            var face = questButton.transform;
-            if (face.Find("Envelope Border") != null) {
-                return false;
-            }
-            for (int i = face.childCount - 1; i >= 0; i--) {
-                var old = face.GetChild(i);
-                if (old.name == "Envelope" || old.name.StartsWith("Flap ")) {
-                    if (Application.isPlaying) {
-                        old.gameObject.SetActive(false);
-                        Destroy(old.gameObject);
-                    } else {
-                        DestroyImmediate(old.gameObject);
-                    }
+        private static readonly Vector2 EnvelopeSize = new Vector2(14f, 10f);
+        private const int SmallMark = 10;
+
+        /// <summary>작은 버튼의 X &lt; &gt; 글자가 배경에 꽉 끼지 않게. 처음 크기(14)일 때만 줄여 하이어라키에서 고친 값은 둔다.</summary>
+        public bool EnsureSmallMarks() {
+            bool changed = RemoveOldResourceLine() | EnsureFlag();
+            changed |= UiKit.Square(objectivePrev, 16f) | UiKit.Square(objectiveNext, 16f)
+                | UiKit.Square(objectiveButton, 18f) | UiKit.Square(settingsButton, 20f);
+            foreach (var button in new[] { objectivePrev, objectiveNext }) {
+                var label = button == null ? null : button.GetComponentInChildren<Text>(true);
+                if (label != null && label.fontSize == 14) {
+                    label.fontSize = SmallMark;
+                    changed = true;
                 }
             }
-            var ink = Pal.Hex("#1a1c2c");
-            const float X = 3f, Y = -3f, W = 20f, H = 14f;
-            Mark(face, "Envelope Border", new Vector2(X, Y), new Vector2(W, H), ink);
-            Mark(face, "Envelope Paper", new Vector2(X + 1f, Y - 1f), new Vector2(W - 2f, H - 2f), UiKit.Paper);
-            // 위 뚜껑은 진하게(V), 아래 접힌 선은 옅게
-            for (int k = 0; k < 9; k++) {
-                float dy = Mathf.Round(k * 0.75f);
-                Mark(face, "Fold Left " + k, new Vector2(X + 1f + k, Y - 1f - dy), new Vector2(2f, 1f), ink);
-                Mark(face, "Fold Right " + k, new Vector2(X + W - 3f - k, Y - 1f - dy), new Vector2(2f, 1f), ink);
+            return changed;
+        }
+
+        // 자원 띠를 밖으로 뺀 뒤 Lv 창에 남은 글자 줄은 지우고 창 높이를 맞춘다
+        private bool RemoveOldResourceLine() {
+            var line = lvPanel == null ? null : lvPanel.transform.Find("Resources");
+            if (line == null) {
+                return false;
             }
-            var shade = Pal.Hex("#94a0b8");
-            for (int k = 0; k < 5; k++) {
-                float dy = Mathf.Round(k * 0.8f);
-                Mark(face, "Crease Left " + k, new Vector2(X + 1f + k, Y - H + 2f + dy), new Vector2(1f, 1f), shade);
-                Mark(face, "Crease Right " + k, new Vector2(X + W - 2f - k, Y - H + 2f + dy), new Vector2(1f, 1f), shade);
+            if (Application.isPlaying) {
+                line.name = "Old";
+                line.gameObject.SetActive(false);
+                Destroy(line.gameObject);
+            } else {
+                DestroyImmediate(line.gameObject);
             }
-            var dot = UiKit.Area(face, "New Dot", new Vector2(0f, 1f), new Vector2(X + W - 4f, Y + 3f), new Vector2(7f, 7f));
-            Mark(dot, "Rim Wide", new Vector2(0f, -1f), new Vector2(7f, 5f), ink);
-            Mark(dot, "Rim Tall", new Vector2(1f, 0f), new Vector2(5f, 7f), ink);
-            Mark(dot, "Red", new Vector2(1f, -1f), new Vector2(5f, 5f), Pal.Hex("#e8432f"));
-            questDot = dot.gameObject;
+            var panel = (RectTransform)lvPanel.transform;
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, LvPanelHeight);
             return true;
         }
 
-        private static void Mark(Transform parent, string name, Vector2 pos, Vector2 size, Color color) {
-            var img = UiKit.Area(parent, name, new Vector2(0f, 1f), pos, size).gameObject.AddComponent<Image>();
-            color.a = 1f;
-            img.color = color;
+        /// <summary>펼침 화살표는 Lv 칸 오른쪽에 삐죽 나온 따로 된 조각. 옮기고 크기를 바꾸면 그대로 남는다.</summary>
+        public bool EnsureLvArrow() {
+            return EnsureArrowPiece() | EnsureCalendar();
+        }
+
+        // 펼침 조각은 달력 아이콘. Lv 칸 밖으로 옮겨도 눌리도록 버튼을 붙인다
+        private bool EnsureCalendar() {
+            if (lvArrow == null) {
+                return false;
+            }
+            var box = (RectTransform)lvArrow.transform.parent;
+            bool changed = false;
+            var icon = (Deep(box, "Calendar Icon") ?? Deep(box, "Calendar"))?.GetComponent<Image>();
+            if (icon == null) {
+                icon = UiKit.Picture(box, "Calendar", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), WorldArt.Calendar());
+                icon.raycastTarget = false;
+                icon.transform.SetAsFirstSibling();
+                changed = true;
+            } else if (icon.sprite == null) {
+                icon.sprite = WorldArt.Calendar();
+                changed = true;
+            }
+            if (lvArrow.enabled) {
+                lvArrow.enabled = false;
+                changed = true;
+            }
+            var size = box.sizeDelta;
+            if (!Mathf.Approximately(size.x, size.y)) {
+                const float Side = 20f;
+                box.sizeDelta = new Vector2(Side, Side);
+                // 안에 놓은 창은 제자리에 둔다
+                if (lvPanel != null && lvPanel.transform.parent == box) {
+                    var panel = (RectTransform)lvPanel.transform;
+                    panel.anchoredPosition += new Vector2((size.x - Side) * (panel.anchorMax.x - box.pivot.x), (size.y - Side) * (panel.anchorMax.y - box.pivot.y));
+                }
+                changed = true;
+            }
+            if (box.GetComponentInParent<Button>(true) == null) {
+                box.gameObject.AddComponent<Button>();
+                changed = true;
+            }
+            return changed;
+        }
+
+        private bool EnsureArrowPiece() {
+            if (lvToggle == null) {
+                return false;
+            }
+            if (lvArrow != null) {
+                // 편집 화면에서 만들면 게임 글꼴이 아직 없어 ▼ 가 안 보인다
+                if (lvArrow.font != null) {
+                    return false;
+                }
+                lvArrow.font = villageText.font;
+                return true;
+            }
+            const float Size = 16f, Gap = 1f;
+            var box = UiKit.Box(lvToggle.transform, "Arrow", new Vector2(1f, 0.5f), new Vector2(Gap, 0f), new Vector2(Size, Size), UiKit.Panel);
+            box.rectTransform.pivot = new Vector2(0f, 0.5f);
+            lvArrow = UiKit.Label(box.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Size, Size), SmallMark, TextAnchor.MiddleCenter, UiKit.Gold, "▼");
+            lvArrow.font = villageText.font;
+            villageText.text = "Lv1";
+            // 화살표가 화면 밖으로 안 나가게 Lv 칸과 자원 띠를 그만큼 왼쪽으로
+            var toggle = (RectTransform)lvToggle.transform;
+            float shift = Mathf.Min(0f, -(Size + Gap + 4f) - toggle.anchoredPosition.x);
+            toggle.anchoredPosition += new Vector2(shift, 0f);
+            ((RectTransform)woodText.transform.parent).anchoredPosition += new Vector2(shift, 0f);
+            return true;
+        }
+
+        /// <summary>묶음 안까지 이름으로 찾는다 — 하이어라키에서 정리해 옮겨도 다시 만들지 않게.</summary>
+        public static Transform Deep(Transform root, string name) {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) {
+                if (t != root && t.name == name) {
+                    return t;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 달력 · 편지 · 목표를 같은 모양으로 묶는다: "~ Group" 아래에 "~ Button"(그림 포함)과 "~ Panel".
+        /// 보이는 자리는 그대로이고, 이미 묶음이 있으면 손대지 않는다.
+        /// </summary>
+        public bool EnsureGroups() {
+            if (canvas == null || questButton == null || objectiveButton == null || lvArrow == null
+                || requestBox == null || lvPanel == null || questTitle == null) {
+                return false;
+            }
+            if (questDot != null) {
+                questDot.name = "Mail Alert";
+            }
+            return Group("Calendar", (RectTransform)lvArrow.transform.parent, (RectTransform)lvPanel.transform, "Calendar")
+                | Group("Mail", (RectTransform)questButton.transform, (RectTransform)requestBox.transform, "Quest mail", "Envelope")
+                | Group("Goal", (RectTransform)objectiveButton.transform, (RectTransform)questTitle.transform.parent, "Flag");
+        }
+
+        private bool Group(string name, RectTransform button, RectTransform panel, params string[] oldIcons) {
+            if (Deep(canvas.transform, name + " Group") != null) {
+                return false;
+            }
+            // 화면 전체를 덮는 빈 칸 — 안에 옮겨도 기준점 계산이 캔버스와 같다
+            var group = UiKit.Area(canvas.transform, name + " Group", Vector2.zero, Vector2.zero, Vector2.zero);
+            group.anchorMin = Vector2.zero;
+            group.anchorMax = Vector2.one;
+            group.offsetMin = group.offsetMax = Vector2.zero;
+            foreach (var old in oldIcons) {
+                var icon = Deep(button, old);
+                if (icon != null) {
+                    icon.name = name + " Icon";
+                    break;
+                }
+            }
+            MoveInto(group, button);
+            MoveInto(group, panel);
+            button.name = name + " Button";
+            panel.name = name + " Panel";
+            return true;
+        }
+
+        private static void MoveInto(RectTransform group, RectTransform piece) {
+            var place = piece.position;
+            var size = piece.rect.size;
+            piece.SetParent(group, false);
+            piece.anchorMin = piece.anchorMax = Vector2.one;
+            piece.sizeDelta = size;
+            piece.position = place;
+        }
+
+        private static bool IsOldPiece(string name) {
+            return name.StartsWith("Envelope ") || name.StartsWith("Flap ") || name.StartsWith("Fold ")
+                || name.StartsWith("Crease ") || name == "Rim Wide" || name == "Rim Tall" || name == "Red";
+        }
+
+        /// <summary>
+        /// 봉투와 빨간 점은 각각 그림 한 장이다. 예전의 픽셀 조각은 같은 자리의 한 장으로 바꾼다
+        /// (묶음으로 옮기고 배치한 것은 그대로).
+        /// </summary>
+        public bool EnsureEnvelope() {
+            var face = questButton.transform;
+            bool changed = false;
+            var envelope = (Deep(face, "Mail Icon") ?? Deep(face, "Envelope") ?? Deep(face, "Quest mail")?.GetComponent<Image>()?.transform) as RectTransform;
+            var border = Deep(face, "Envelope Border") as RectTransform;
+            var red = Deep(face, "Red");
+            var dot = red != null ? red.parent as RectTransform : null;
+            if (envelope == null && border != null && border.parent != face) {
+                // 조각을 묶어 둔 것이 있으면 그 묶음이 곧 봉투 한 장 — 자식을 남기지 않는다
+                envelope = (RectTransform)border.parent;
+                var center = border.TransformPoint(border.rect.center);
+                envelope.pivot = new Vector2(0.5f, 0.5f);
+                envelope.sizeDelta = border.sizeDelta;
+                envelope.position = center;
+                changed = true;
+            }
+            if (envelope == null) {
+                var parent = border != null ? border.parent : face;
+                envelope = UiKit.Area(parent, "Envelope", new Vector2(0f, 1f), new Vector2(5f, -5f), EnvelopeSize);
+                if (border != null) {
+                    envelope.anchorMin = border.anchorMin;
+                    envelope.anchorMax = border.anchorMax;
+                    envelope.pivot = border.pivot;
+                    envelope.anchoredPosition = border.anchoredPosition;
+                    envelope.sizeDelta = border.sizeDelta;
+                    envelope.SetSiblingIndex(border.GetSiblingIndex());
+                } else if (dot == null) {
+                    dot = UiKit.Area(face, "New Dot", new Vector2(0f, 1f), new Vector2(5f + EnvelopeSize.x - 3f, -3f), new Vector2(5f, 5f));
+                }
+                changed = true;
+            }
+            changed |= Art(envelope, WorldArt.Envelope());
+            if (dot != null) {
+                questDot = dot.gameObject;
+            }
+            if (questDot != null) {
+                changed |= Art((RectTransform)questDot.transform, WorldArt.AlertDot());
+            }
+            foreach (var piece in face.GetComponentsInChildren<Transform>(true)) {
+                if (piece == null || piece == face || !IsOldPiece(piece.name)) {
+                    continue;
+                }
+                changed = true;
+                if (Application.isPlaying) {
+                    piece.gameObject.SetActive(false);
+                    piece.name = "Old";
+                    Destroy(piece.gameObject);
+                } else {
+                    DestroyImmediate(piece.gameObject);
+                }
+            }
+            return changed;
+        }
+
+        // 그림이 비어 있을 때만 채운다 — 인스펙터에서 바꾼 그림은 둔다
+        private static bool Art(RectTransform box, Sprite sprite) {
+            var img = box.GetComponent<Image>();
+            if (img == null) {
+                img = box.gameObject.AddComponent<Image>();
+            } else if (img.sprite != null) {
+                return false;
+            }
+            img.sprite = sprite;
+            img.color = Color.white;
             img.raycastTarget = false;
+            return true;
         }
 
         private static void Put(Transform piece, Vector2 anchor, Vector2 pos, Vector2 size) {
@@ -306,10 +599,6 @@ namespace Erth.UI {
 
         // 실행 때 코드가 하는 일: 단추 잇기, 코드로 그리는 그림 끼우기, 처음엔 숨길 것 숨기기
         private void Bind() {
-            requestToggle.onClick.AddListener(() => {
-                Sfx.Click();
-                questOpen = false;
-            });
             questButton.onClick.AddListener(() => {
                 Sfx.Click();
                 questOpen = !questOpen;
@@ -319,20 +608,28 @@ namespace Erth.UI {
                 Sfx.Click();
                 lvOpen = !lvOpen;
             });
+            var calendar = lvArrow.transform.parent.GetComponent<Button>();
+            if (calendar != null) {
+                calendar.onClick.AddListener(() => {
+                    Sfx.Click();
+                    lvOpen = !lvOpen;
+                });
+            }
             objectiveButton.onClick.AddListener(() => {
                 Sfx.Click();
+                // 열려 있으면 깃발이 닫는다
+                if (questTitle.transform.parent.gameObject.activeSelf) {
+                    CloseObjective();
+                    return;
+                }
                 objectivePinned = true;
                 Game.I.ShowGoalHint();
-            });
-            objectiveClose.onClick.AddListener(() => {
-                Sfx.Click();
-                objectivePinned = false;
-                objectiveTimer = 0f;
-                objectiveBack = 0;
             });
             objectivePrev.onClick.AddListener(() => Browse(1));
             objectiveNext.onClick.AddListener(() => Browse(-1));
             PlaceObjective();
+            DockPanels();
+            questTitle.transform.parent.gameObject.SetActive(false);   // 깃발을 누를 때만 연다
             settingsButton.onClick.AddListener(() => {
                 Sfx.Click();
                 Game.I.Overlays.TogglePause();
@@ -340,13 +637,10 @@ namespace Erth.UI {
             requestRect = requestBox.GetComponent<RectTransform>();
             requestHome = requestRect.anchoredPosition;   // 하이어라키에 놓인 자리
             lvPanel.SetActive(false);
-            // Lv 를 펼치면 글자 줄 대신 바깥의 자원 띠를 그대로 안으로 가져온다
-            lvResources.gameObject.SetActive(false);
+            // 자원 띠는 Lv 토글과 상관없이 바깥에 늘 보인다
+            woodText.transform.parent.gameObject.SetActive(true);
             var lv = (RectTransform)lvPanel.transform;
-            lv.sizeDelta = new Vector2(lv.sizeDelta.x, Mathf.Max(lv.sizeDelta.y, 58f));
-            resourceBar = (RectTransform)woodText.transform.parent;
-            resourceHome = resourceBar.anchoredPosition;   // 하이어라키에 놓인 자리
-            resourceBar.SetAsLastSibling();                // Lv 칸 위에 그린다
+            lv.sizeDelta = new Vector2(lv.sizeDelta.x, Mathf.Min(lv.sizeDelta.y, LvPanelHeight));
             woodIcon.sprite = WorldArt.Pickup("wood");
             stoneIcon.sprite = WorldArt.Pickup("stone");
             goldIcon.sprite = WorldArt.Pickup("gold");
@@ -365,6 +659,19 @@ namespace Erth.UI {
             requestBox.SetActive(false);
             bossBar.SetActive(false);
             FitOneLine(questText);
+            objectiveWidth = ((RectTransform)questTitle.transform.parent).sizeDelta.x;
+        }
+
+        /// <summary>검정 배경을 글 크기에 맞춘다. 너비는 하이어라키 값보다 넓어지지 않고, 줄 수만큼만 길어진다.</summary>
+        public static void FitObjective(RectTransform box, Text title, Text body, float maxWidth, float buttons) {
+            const float Pad = 16f;
+            float width = Mathf.Min(maxWidth, Mathf.Ceil(Mathf.Max(title.preferredWidth + buttons, body.preferredWidth)) + Pad);
+            box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            var text = body.rectTransform;
+            text.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - Pad);
+            float height = Mathf.Max(18f, Mathf.Ceil(body.preferredHeight));
+            text.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + 18f);
         }
 
         // 긴 목표는 상자 밖으로 넘치지 않게 글자를 줄인다 (씬의 글자 크기가 가장 큰 크기)
@@ -379,7 +686,6 @@ namespace Erth.UI {
             var box = UiKit.Box(t, "Requests", new Vector2(0f, 1f), new Vector2(6f, -140f), new Vector2(230f, 66f), UiKit.Panel);
             requestBox = box.gameObject;
             requestTitle = UiKit.Label(box.transform, "Title", new Vector2(0f, 1f), new Vector2(8f, -3f), new Vector2(170f, 14f), 11, TextAnchor.UpperLeft, UiKit.Gold, "오늘의 의뢰");
-            requestToggle = UiKit.MakeButton(box.transform, "Toggle", new Vector2(1f, 1f), new Vector2(-4f, -3f), new Vector2(22f, 14f), "X", null);
             requestRows = new Text[DailyRequestService.SlotCount];
             string[] sample = { "나무 모으기  0/10  (+8)", "몬스터 정화  0/15  (+12)", "탄 스치기  0/20  (+12)" };
             for (int i = 0; i < requestRows.Length; i++) {
@@ -399,15 +705,16 @@ namespace Erth.UI {
             foreach (var slot in r.Slots) {
                 done += slot.IsDone ? 1 : 0;
             }
-            questCount.text = $"{done}/{r.Slots.Count}";
+            if (questCount != null) {   // 숫자 칸은 하이어라키에서 지워도 된다
+                questCount.text = $"{done}/{r.Slots.Count}";
+            }
             if (questOpen) {
                 questSeenDay = g.DayNight.Clock.Day;
             }
-            questDot.SetActive(questSeenDay != g.DayNight.Clock.Day);
+            questDot.SetActive(questSeenDay != g.DayNight.Clock.Day || hasGoalNews);
             int rowsShown = r.Slots.Count;
             // 항목 수만큼 높이만 바꾼다 — 너비 · 위치는 하이어라키에서 고친 그대로
             requestBox.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 20f + rowsShown * 14f);
-            UiKit.SetButtonText(requestToggle, "X");
             for (int i = 0; i < requestRows.Length; i++) {
                 bool show = i < rowsShown;
                 requestRows[i].gameObject.SetActive(show);
@@ -535,7 +842,6 @@ namespace Erth.UI {
             woodText.text = wood;
             stoneText.text = stone;
             goldText.text = gold;
-            lvResources.text = $"나무 {wood} · 돌 {stone} · 골드 {gold}";
             var dn = g.DayNight;
             int h = Mathf.FloorToInt(dn.Hour);
             int m = Mathf.FloorToInt((dn.Hour - h) * 60f);
@@ -557,7 +863,6 @@ namespace Erth.UI {
             UpdateRequests(g);
             UpdateBoss();
             UpdateObjective(g, title + objective);
-            UpdateResources(g);
             UpdateToast();
             // 터치 화면에는 일시정지 버튼이 따로 있고, 건설 중에는 아래를 건설 막대가 쓴다
             settingsButton.gameObject.SetActive(!g.TouchControls.Enabled && !g.Build.IsOpen);
@@ -567,10 +872,26 @@ namespace Erth.UI {
         private void UpdateLv(Game g, bool alert) {
             bool open = lvOpen || alert || g.Invasion.IsActive;
             lvPanel.SetActive(open);
-            villageText.text = $"Lv{g.Village.VillageLevel} {(open ? "▲" : "▼")}";
+            villageText.text = $"Lv{g.Village.VillageLevel}";
+            lvArrow.text = open ? "▲" : "▼";
             float down = open ? ((RectTransform)lvPanel.transform).rect.height + 4f : 0f;
-            requestRect.anchoredPosition = requestHome - new Vector2(0f, down);
-            ((RectTransform)questButton.transform).anchoredPosition = questHome - new Vector2(0f, down);
+            var quest = (RectTransform)questButton.transform;
+            requestRect.anchoredPosition = requestHome;
+            quest.anchoredPosition = questHome;
+            // Lv 창을 다른 곳에 옮겨 두었으면 의뢰 쪽은 밀지 않는다
+            if (open && Overlaps((RectTransform)lvPanel.transform, quest)) {
+                requestRect.anchoredPosition -= new Vector2(0f, down);
+                quest.anchoredPosition -= new Vector2(0f, down);
+            }
+        }
+
+        private static readonly Vector3[] CornersA = new Vector3[4], CornersB = new Vector3[4];
+
+        private static bool Overlaps(RectTransform a, RectTransform b) {
+            a.GetWorldCorners(CornersA);
+            b.GetWorldCorners(CornersB);
+            return CornersA[0].x < CornersB[2].x && CornersB[0].x < CornersA[2].x
+                && CornersA[0].y < CornersB[2].y && CornersB[0].y < CornersA[2].y;
         }
 
         // 넘겨 보는 동안은 X 를 누를 때까지 열어 둔다
@@ -594,40 +915,40 @@ namespace Erth.UI {
             }
         }
 
-        // 목표는 새로 생기거나 바뀔 때 잠깐 뜬다. ! 를 누르면 X 를 누를 때까지 열어 둔다
+        // 목표 창은 저절로 뜨지 않는다. ! 를 누르면 X 를 누를 때까지 열어 둔다
         private void UpdateObjective(Game g, string now) {
-            if (now != shownObjective) {
-                shownObjective = now;
-                objectiveTimer = ObjectiveSeconds;
+            // 진행 숫자(0/4)만 바뀐 것은 새 목표가 아니다
+            string goal = System.Text.RegularExpressions.Regex.Replace(now, @"\d+", "");
+            if (goal != shownObjective) {
+                shownObjective = goal;
                 objectiveBack = 0;
-            } else if (objectiveTimer > 0f && canvas.enabled && !g.Paused) {
-                objectiveTimer -= Time.deltaTime;
+                hasGoalNews = true;
             }
-            bool show = (objectivePinned || objectiveTimer > 0f) && !bossBar.activeSelf;
-            questTitle.transform.parent.gameObject.SetActive(show);
+            bool show = objectivePinned && !bossBar.activeSelf;
             if (show) {
+                hasGoalNews = false;
+            }
+            questTitle.transform.parent.gameObject.SetActive(show);
+            // ! 는 창에 가려질 때만 숨긴다 — 아래 return 보다 먼저
+            bool covered = show && Overlaps((RectTransform)questTitle.transform.parent, (RectTransform)objectiveButton.transform);
+            objectiveButton.gameObject.SetActive(!covered && !bossBar.activeSelf);
+            if (!show) {
+                return;
+            }
+            bool all = g.TryStoryLines(questText.text, out var lines);
+            if (all) {
+                // 숲의 이야기는 넘기지 않고 한 번에 다 보여 준다
+                questText.text = lines;
+                objectivePrev.gameObject.SetActive(false);
+                objectiveNext.gameObject.SetActive(false);
+            } else {
                 ShowHistory(g);
             }
-            objectiveButton.gameObject.SetActive(!show && !bossBar.activeSelf);
+            questText.resizeTextForBestFit = !all;
+            FitObjective((RectTransform)questTitle.transform.parent, questTitle, questText, objectiveWidth, objectivePrev.gameObject.activeSelf ? 66f : 22f);
         }
 
         // 자원은 필요할 때만: 바뀐 직후, 건설 중, 상점 · 밭 앞
-        private void UpdateResources(Game g) {
-            string now = lvResources.text;
-            if (shownResources != null && now != shownResources) {
-                resourceTimer = ResourceSeconds;
-            } else if (resourceTimer > 0f) {
-                resourceTimer -= Time.deltaTime;
-            }
-            shownResources = now;
-            var me = g.Players[0].Position;
-            bool need = g.Build.IsOpen || g.Wardrobe.NearShop(me) || g.FieldNear(me) != null;
-            bool inPanel = lvPanel.activeSelf;
-            var lv = (RectTransform)lvPanel.transform;
-            resourceBar.anchoredPosition = inPanel ? lv.anchoredPosition - new Vector2(3f, lv.sizeDelta.y - 23f) : resourceHome;
-            resourceBar.gameObject.SetActive(inPanel || need || resourceTimer > 0f);
-        }
-
         private void UpdatePanel(PlayerPanel p, PlayerController pc) {
             bool visible = pc != null && !pc.Hidden;
             p.Root.SetActive(visible);

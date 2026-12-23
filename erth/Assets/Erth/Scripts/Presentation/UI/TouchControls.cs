@@ -54,7 +54,7 @@ namespace Erth.UI {
             Btn(t, "element", "속성", new Vector2(-132f, 54f), 34f, th.touchElement);
             Btn(t, "swap", "무기", new Vector2(-132f, 14f), 34f, th.touchWeapon);
             Btn(t, "build", "건설", new Vector2(-24f, 140f), 34f, th.touchBuild);
-            pauseButton = UiKit.MakeButton(t, "Pause", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(52f, 22f), "일시정지", null);
+            pauseButton = UiKit.MakeButton(t, "Pause Button", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(52f, 22f), "일시정지", null);
             pauseButton.GetComponentInChildren<Text>().fontSize = 10;
             UiKit.Ghost(pauseButton);
         }
@@ -72,8 +72,30 @@ namespace Erth.UI {
             }
         }
 
+        private static string ButtonName(string id) {
+            return char.ToUpperInvariant(id[0]) + id.Substring(1) + " Button";
+        }
+
+        /// <summary>터치 버튼 이름을 "~ Button" 으로. 누름은 TouchButton.id 로 찾으므로 이름과 무관하다.</summary>
+        public bool EnsureButtonNames() {
+            if (canvas == null) {
+                return false;
+            }
+            bool changed = false;
+            foreach (var button in canvas.GetComponentsInChildren<TouchButton>(true)) {
+                string name = ButtonName(button.id);
+                changed |= button.name != name;
+                button.name = name;
+            }
+            if (pauseButton != null && pauseButton.name != "Pause Button") {
+                pauseButton.name = "Pause Button";
+                changed = true;
+            }
+            return changed;
+        }
+
         private static void Btn(Transform parent, string id, string label, Vector2 pos, float size, Color color) {
-            var img = UiKit.Circle(parent, id, new Vector2(1f, 0f), pos, size, color);
+            var img = UiKit.Circle(parent, ButtonName(id), new Vector2(1f, 0f), pos, size, color);
             UiKit.Label(img.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), 11, TextAnchor.MiddleCenter, Color.white, label);
             img.gameObject.AddComponent<TouchButton>().id = id;
         }

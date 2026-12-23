@@ -23,6 +23,13 @@ namespace Erth.Village {
         private const float FirstDelay = 0.28f;
         private const float RepeatDelay = 0.09f;
 
+        public SpriteRenderer[] arrows;   // 놓을 자리 둘레의 ↑ ↓ ← →
+        private const float ArrowGap = 0.3f, ArrowReach = 0.6f;   // 칸 단위
+        private const float DragPixels = 8f;
+        private bool pressing, dragged, confirmOnTap;
+        private Vector2 pressScreen, focusAtPress;
+        private Vector2Int startTarget, startTile;
+
         public int Index => index;
         public bool IsOpen => owner != null;
         private PlacedBuilding moving;   // 옮기는 중인 건물
@@ -38,6 +45,8 @@ namespace Erth.Village {
             ghost = go.AddComponent<SpriteRenderer>();
             ghost.sortingOrder = 25000;
             ghost.enabled = false;
+            EnsureArrows();
+            HideArrows();
         }
 
         public void Toggle(PlayerController p) {
@@ -56,13 +65,15 @@ namespace Erth.Village {
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
             g.Hud.ShowBuildBar(true);
-            g.Hud.Toast("지은 건물을 누르면 옮겨요 · F = 설치/강화 · Z = 닫기");
+            g.Hud.Toast("끌거나 화살표로 자리를 옮겨요 · F = 설치/강화 · Z = 닫기");
         }
 
         public void Close() {
             owner = null;
             moving = null;
+            pressing = false;
             ghost.enabled = false;
+            HideArrows();
             if (Game.I != null) {
                 Game.I.Hud.ShowBuildBar(false);
             }
@@ -71,6 +82,9 @@ namespace Erth.Village {
         /// <summary>건물을 놓을 자리의 화면 위치 (카메라가 따라간다).</summary>
         public Vector2 CursorWorld {
             get {
+                if (pressing) {
+                    return focusAtPress;
+                }
                 var g = Game.I;
                 int size = g.Data.Buildings[index].Size;
                 return g.Map.Tile(targetX + size / 2f, targetY + size / 2f);
@@ -137,35 +151,137 @@ namespace Erth.Village {
 
         // ---------- 마우스 클릭 · 터치 ----------
         /// <summary>
-        /// 맵을 누름: 들고 있으면 그 자리에 놓고, 지은 건물을 누르면 집어 든다.
+        /// 맵을 누름: 화살표는 한 칸 이동. 지은 건물을 누르면 집어 든다. 누른 채 끌면 따라온다.
         /// 빈 곳은 한 번 누르면 커서가 가고, 같은 자리를 다시 누르면 짓는다.
         /// </summary>
-        public void Click(Vector2 world) {
+        public void Press(Vector2 world) {
             if (owner == null) {
+                return;
+            }
+            int arrow = ArrowAt(world, ghost.bounds);
+            if (arrow >= 0) {
+                Step(Steps[arrow]);
                 return;
             }
             var g = Game.I;
             var tile = g.Map.ToTile(world);
-            if (moving != null) {
-                AimAt(world, g.Data.FindBuilding(moving.Id).Size);
-                Confirm(owner);
-                return;
-            }
+            focusAtPress = CursorWorld;   // 끄는 동안 카메라는 그대로
+            pressing = true;
+            dragged = false;
+            confirmOnTap = true;
             // 지붕은 바닥 칸보다 위로 올라와 있어 한 칸 아래도 본다
-            var hit = g.Village.Overlapping(tile.x, tile.y, 1) ?? g.Village.Overlapping(tile.x, tile.y + 1, 1);
+            var hit = moving != null ? null : g.Village.Overlapping(tile.x, tile.y, 1) ?? g.Village.Overlapping(tile.x, tile.y + 1, 1);
             if (hit != null) {
                 moving = hit;
                 targetX = hit.X;
                 targetY = hit.Y;
+                confirmOnTap = false;   // 집기만 한 것
                 g.Hud.RefreshBuildBar();
+            } else if (!ghost.bounds.Contains(new Vector3(world.x, world.y, ghost.bounds.center.z))) {
+                int oldX = targetX, oldY = targetY;
+                AimAt(world, moving != null ? g.Data.FindBuilding(moving.Id).Size : g.Data.Buildings[index].Size);
+                confirmOnTap = moving != null || oldX == targetX && oldY == targetY;
+                g.Hud.RefreshBuildBar();
+            }
+            startTarget = new Vector2Int(targetX, targetY);
+            startTile = new Vector2Int(tile.x, tile.y);
+        }
+
+        public void Drag(Vector2 world) {
+            if (!pressing) {
                 return;
             }
-            int oldX = targetX, oldY = targetY;
-            AimAt(world, g.Data.Buildings[index].Size);
-            if (oldX == targetX && oldY == targetY) {
+            var map = Game.I.Map;
+            var tile = map.ToTile(world);
+            targetX = Mathf.Clamp(startTarget.x + tile.x - startTile.x, 0, map.Width - 1);
+            targetY = Mathf.Clamp(startTarget.y + tile.y - startTile.y, 0, map.Height - 1);
+        }
+
+        /// <summary>손을 뗌: 옮기던 건물은 끌어다 놓으면 그 자리에 놓는다. 짓기는 끈 것만으로는 하지 않는다.</summary>
+        public void Release() {
+            if (!pressing) {
+                return;
+            }
+            pressing = false;
+            if (dragged ? moving != null : confirmOnTap) {
                 Confirm(owner);
             } else {
-                g.Hud.RefreshBuildBar();
+                Game.I.Hud.RefreshBuildBar();
+            }
+        }
+
+        private void Step(Vector2Int step) {
+            targetX = Mathf.Clamp(targetX + step.x, 0, Game.I.Map.Width - 1);
+            targetY = Mathf.Clamp(targetY + step.y, 0, Game.I.Map.Height - 1);
+            Game.I.Hud.RefreshBuildBar();
+        }
+
+        // ---------- 방향 화살표 ----------
+        private static readonly string[] ArrowNames = { "Arrow Up", "Arrow Down", "Arrow Left", "Arrow Right" };
+        private static readonly Vector2[] Sides = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+        private static readonly float[] Angles = { 0f, 180f, 90f, -90f };
+        private static readonly Vector2Int[] Steps = { new Vector2Int(0, -1), new Vector2Int(0, 1), new Vector2Int(-1, 0), new Vector2Int(1, 0) };   // 칸 번호는 아래로 커진다
+
+        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데.</summary>
+        public static Vector2 ArrowCenter(Bounds building, int side) {
+            var dir = Sides[side];
+            var reach = new Vector2(building.extents.x + ArrowGap, building.extents.y + ArrowGap);
+            return (Vector2)building.center + Vector2.Scale(dir, reach);
+        }
+
+        /// <summary>누른 곳의 화살표 (0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽), 없으면 -1.</summary>
+        public static int ArrowAt(Vector2 world, Bounds building) {
+            for (int i = 0; i < Sides.Length; i++) {
+                if (Vector2.Distance(world, ArrowCenter(building, i)) <= ArrowReach) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>화살표가 없으면 만든다 (씬에 있으면 그대로 — 크기 · 색 · 그림은 하이어라키에서). 새로 만들었으면 true.</summary>
+        public bool EnsureArrows() {
+            bool made = false;
+            if (arrows == null || arrows.Length != ArrowNames.Length) {
+                arrows = new SpriteRenderer[ArrowNames.Length];
+            }
+            for (int i = 0; i < ArrowNames.Length; i++) {
+                if (arrows[i] != null) {
+                    continue;
+                }
+                var found = transform.Find(ArrowNames[i]);
+                if (found == null) {
+                    found = new GameObject(ArrowNames[i]).transform;
+                    found.SetParent(transform, false);
+                    var renderer = found.gameObject.AddComponent<SpriteRenderer>();
+                    renderer.sprite = WorldArt.BuildArrow();
+                    renderer.sortingOrder = 25001;
+                    renderer.enabled = false;
+                }
+                arrows[i] = found.GetComponent<SpriteRenderer>();
+                made = true;
+            }
+            return made;
+        }
+
+        private void PlaceArrows() {
+            var bounds = ghost.bounds;
+            for (int i = 0; i < arrows.Length; i++) {
+                var a = arrows[i];
+                if (a.sprite == null) {
+                    a.sprite = WorldArt.BuildArrow();
+                }
+                var turn = Quaternion.Euler(0f, 0f, Angles[i]);
+                var center = Vector3.Scale(a.sprite.bounds.center, a.transform.localScale);
+                a.transform.rotation = turn;
+                a.transform.position = (Vector3)ArrowCenter(bounds, i) - turn * center;
+                a.enabled = true;
+            }
+        }
+
+        private void HideArrows() {
+            foreach (var a in arrows) {
+                a.enabled = false;
             }
         }
 
@@ -180,23 +296,27 @@ namespace Erth.Village {
             var pointer = Pointer.current;
             var cam = Camera.main;
             if (pointer == null || cam == null || Game.I.Paused) {
+                pressing = false;
                 return;
             }
-            bool pressed = pointer.press.wasPressedThisFrame;
-            // 들고 있는 건물은 마우스를 따라온다
-            bool hover = moving != null && pointer is Mouse mouse && mouse.delta.ReadValue().sqrMagnitude > 0f;
-            if (!pressed && !hover) {
-                return;
+            bool down = pointer.press.wasPressedThisFrame;
+            if (!down && !pressing) {
+                return;   // 마우스를 움직이기만 해서는 따라오지 않는다
             }
             Vector2 screen = pointer.position.ReadValue();
-            if (OverUi(screen)) {
-                return;
-            }
             Vector2 world = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 10f));
-            if (pressed) {
-                Click(world);
+            if (down) {
+                if (!OverUi(screen)) {
+                    pressScreen = screen;
+                    Press(world);
+                }
+            } else if (pointer.press.isPressed) {
+                dragged |= Vector2.Distance(screen, pressScreen) > DragPixels;
+                if (dragged) {
+                    Drag(world);
+                }
             } else {
-                AimAt(world, Game.I.Data.FindBuilding(moving.Id).Size);
+                Release();
             }
         }
 
@@ -263,7 +383,7 @@ namespace Erth.Village {
             }
             var spec = g.Data.Buildings[index];
             if (moving != null) {
-                return $"{g.Data.FindBuilding(moving.Id).Name} 옮기는 중 · 놓을 곳을 누르기 · 옮기기 = 취소";
+                return $"{g.Data.FindBuilding(moving.Id).Name} 옮기는 중 · 끌어다 놓기 · 옮기기 = 취소";
             }
             switch (CurrentPlan(owner)) {
                 case Result<BuildPlan, BuildRejection>.Success { Data: { IsRepair: true } plan }:
@@ -333,6 +453,7 @@ namespace Erth.Village {
             ghost.transform.position = g.Map.Tile(x, y + size);
             float pulse = 0.45f + Mathf.Sin(Time.unscaledTime * 8f) * 0.1f;
             ghost.color = ok ? new Color(0.55f, 1f, 0.55f, pulse) : new Color(1f, 0.45f, 0.45f, pulse);
+            PlaceArrows();
             g.Hud.SetBuildInfo(Describe());
         }
     }

@@ -63,6 +63,25 @@ namespace Erth.UI {
             }
         }
 
+        /// <summary>메뉴 창 이름을 HUD 와 같은 "~ Panel" 로.</summary>
+        public bool EnsurePanelNames() {
+            return Rename(pause, "Pause Panel")
+                | Rename(settings, "Settings Panel")
+                | Rename(codex, "Codex Panel")
+                | Rename(clear, "Clear Panel")
+                | Rename(sleep, "Sleep Panel")
+                | Rename(bigGoal, "Big Goal Panel")
+                | Rename(summary, "Day Summary Panel");
+        }
+
+        private static bool Rename(GameObject screen, string name) {
+            if (screen == null || screen.name == name) {
+                return false;
+            }
+            screen.name = name;
+            return true;
+        }
+
         private GameObject MakeScreen(Transform canvasT, string name, float dim) {
             return UiKit.Fill(canvasT, name, new Color(0.06f, 0.06f, 0.1f, dim)).gameObject;
         }
@@ -82,7 +101,7 @@ namespace Erth.UI {
 
         // ---------- 일시정지 · 이야기책 ----------
         private void LayoutPause(Transform canvasT) {
-            pause = MakeScreen(canvasT, "Pause", 0.75f);
+            pause = MakeScreen(canvasT, "Pause Panel", 0.75f);
             var t = pause.transform;
             Heading(t, "잠깐 쉬어요", -24f);
             var book = UiKit.Box(t, "Book", new Vector2(0.5f, 0.5f), new Vector2(-110f, 10f), new Vector2(300f, 200f), Pal.Hex("#5d275d"));
@@ -137,7 +156,7 @@ namespace Erth.UI {
 
         // ---------- 설정 ----------
         private void LayoutSettings(Transform canvasT) {
-            settings = MakeScreen(canvasT, "Settings", 0.92f);
+            settings = MakeScreen(canvasT, "Settings Panel", 0.92f);
             var t = settings.transform;
             Heading(t, "설정", -30f);
             musicText = Stepper(t, 50f, "Music", "음악 70%", out musicDown, out musicUp);
@@ -184,7 +203,7 @@ namespace Erth.UI {
 
         // ---------- 조작 · 마법 도감 ----------
         private void LayoutCodex(Transform canvasT) {
-            codex = MakeScreen(canvasT, "Codex", 0.94f);
+            codex = MakeScreen(canvasT, "Codex Panel", 0.94f);
             var t = codex.transform;
             Heading(t, "조작 · 마법 도감", -18f, 20);
             codexText = UiKit.Label(t, "Text", new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(600f, 260f), 11, TextAnchor.UpperLeft, UiKit.Paper, "조작과 마법 설명이 여기 보여요");
@@ -255,7 +274,7 @@ namespace Erth.UI {
         }
 
         private void LayoutClear(Transform canvasT) {
-            clear = MakeScreen(canvasT, "Clear", 0.85f);
+            clear = MakeScreen(canvasT, "Clear Panel", 0.85f);
             var t = clear.transform;
             Heading(t, "「숲의 이야기」 완성!", -60f);
             clearText = UiKit.Label(t, "Stats", new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(500f, 80f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "플레이 기록이 여기 보여요");
@@ -289,7 +308,7 @@ namespace Erth.UI {
 
         // ---------- 잠자기 · 하루 정산 ----------
         private void LayoutSleep(Transform canvasT) {
-            sleep = MakeScreen(canvasT, "Sleep", 0.75f);
+            sleep = MakeScreen(canvasT, "Sleep Panel", 0.75f);
             var t = sleep.transform;
             Heading(t, "따뜻한 모닥불", -60f);
             sleepText = UiKit.Label(t, "Sub", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(600f, 20f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "자면 저장하고 다음 날 아침이 돼요.");
@@ -346,7 +365,7 @@ namespace Erth.UI {
                 return false;
             }
             var root = summary != null ? summary.transform.parent : canvas.transform;
-            bigGoal = MakeScreen(root, "BigGoal", 0.88f);
+            bigGoal = MakeScreen(root, "Big Goal Panel", 0.88f);
             var t = bigGoal.transform;
             UiKit.Label(t, "Message", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600f, 30f), 16, TextAnchor.MiddleCenter, UiKit.Gold,
                 "사라진 사람들을 데려오려면, 마을에 다시 불을 밝혀야 해.");
@@ -369,7 +388,7 @@ namespace Erth.UI {
         }
 
         private void LayoutSummary(Transform canvasT) {
-            summary = MakeScreen(canvasT, "DaySummary", 0.88f);
+            summary = MakeScreen(canvasT, "Day Summary Panel", 0.88f);
             var t = summary.transform;
             summaryTitle = Heading(t, "1일째 하루가 끝났어요", -60f);
             summaryText = UiKit.Label(t, "Stats", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(500f, 100f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "물리친 괴물 0\n번 골드 0\n짓거나 강화한 건물 0");

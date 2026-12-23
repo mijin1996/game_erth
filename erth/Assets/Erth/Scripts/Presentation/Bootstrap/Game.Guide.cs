@@ -101,6 +101,37 @@ namespace Erth {
             return list;
         }
 
+        /// <summary>숲의 이야기 전체: 끝낸 쪽 ☑ · 지금 쪽 ▶(진행) · 남은 쪽 □.</summary>
+        public static string StoryLines(IReadOnlyList<string> titles, IReadOnlyList<bool> done, int current, string objective) {
+            var lines = new string[titles.Count];
+            for (int i = 0; i < titles.Count; i++) {
+                lines[i] = done[i] ? "☑ " + titles[i] : i == current ? Small("▶") + " " + objective : Small("□") + " " + titles[i];
+            }
+            return string.Join("\n", lines);
+        }
+
+        // 글꼴의 ▶ · □ 는 ☑ 보다 커서(11 · 9칸) 글자 12 안에서 10 으로 줄여 크기를 맞춘다
+        private static string Small(string mark) {
+            return "<size=10>" + mark + "</size>";
+        }
+
+        /// <summary>숲의 이야기를 진행 중이면 true 와 전체 목록.</summary>
+        public bool TryStoryLines(string objective, out string lines) {
+            lines = null;
+            if (GuideService.IsActive(GuideProgress) || Story.Stage != StoryStage.Book) {
+                return false;
+            }
+            var pages = Data.Story.Pages;
+            var titles = new string[pages.Count];
+            var done = new bool[pages.Count];
+            for (int i = 0; i < pages.Count; i++) {
+                titles[i] = pages[i].Title;
+                done[i] = Story.IsPageDone(i);
+            }
+            lines = StoryLines(titles, done, Story.NextPageIndex, objective);
+            return true;
+        }
+
         public List<string> DoneObjectives() {
             var pages = Data.Story.Pages;
             var titles = new string[pages.Count];
