@@ -1,9 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Erth.Domain.Repository;
+using Erth.Domain.Service;
 using UnityEngine;
 
 namespace Erth.Fx {
+    public enum MusicTrack {
+        Field,
+        Night,
+        Boss
+    }
+
     public enum MusicMood {
         Normal,
         Down,
@@ -24,9 +32,12 @@ namespace Erth.Fx {
         [Tooltip("끄면 배경음악 없이 효과음만 낸다 (프롤로그처럼 SceneMusic 이 따로 있는 씬)")]
         public bool playsMusic = true;
 
-        [Header("배경음악 (비우면 Resources/Audio 의 music_field · music_boss)")]
+        [Header("배경음악 (비우면 Resources/Audio 의 music_field · music_boss · music_night)")]
         public AudioClip fieldMusic;
         public AudioClip bossMusic;
+        public AudioClip nightMusic;
+        [Tooltip("밤 곡만 따로 맞추는 크기 (다른 곡보다 크거나 작게 녹음돼 있어서)")]
+        public float nightGain = 0.67f;
         public AudioSource music;
         public AudioLowPassFilter lowPass;
         [Tooltip("평소 · 쓰러졌을 때 배경음악 크기 (설정 화면의 음악 볼륨이 곱해짐)")]
@@ -42,7 +53,9 @@ namespace Erth.Fx {
         private const int VoiceCount = 10;
         private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
-        private AudioClip fieldLoop, bossLoop;
+        private AudioClip pendingTrack;   // 줄인 뒤에 틀 곡
+        private float level;              // 페이드 · 곡별 크기를 곱하기 전 배경음 크기
+        private float fade = 1f;
         private MusicMood mood = MusicMood.Normal;
         private float beatTimer;
 
@@ -57,7 +70,20 @@ namespace Erth.Fx {
             { "boss", "roar" }, { "bossdie", "win" }, { "gate", "boom" }
         };
 
+        public const string InvasionWarning = SoundBank.InvasionWarn;
+
         private static AudioSource menuVoice;
+
+        /// <summary>이펙트 · 사건 이름이 실제로 부르는 소리 이름.</summary>
+        public static string NameOf(string id) => Alias.TryGetValue(id, out var name) ? name : id;
+
+        /// <summary>저장해 둔 음량을 재생기에 적용한다.</summary>
+        public void ApplySavedVolumes(ISettingsRepository settings) {
+            var saved = settings.Load();
+            SetVolumes(saved.Music, saved.Sfx);
+            level = normalVolume * musicVolume;
+            music.volume = level;
+        }
 
         /// <summary>버튼 누름 소리. 타이틀 · 캐릭터 씬처럼 Game 이 없는 화면에서도 난다.</summary>
         public static void Click() {
@@ -130,12 +156,14 @@ namespace Erth.Fx {
             foreach (var name in SoundBank.Names) {
                 clips[name] = Pick(name);
             }
-            fieldLoop = fieldMusic != null ? fieldMusic : clips[SoundBank.FieldMusic];
-            bossLoop = bossMusic != null ? bossMusic : clips[SoundBank.BossMusic];
+            fieldMusic = fieldMusic != null ? fieldMusic : clips[SoundBank.FieldMusic];
+            bossMusic = bossMusic != null ? bossMusic : clips[SoundBank.BossMusic];
+            nightMusic = nightMusic != null ? nightMusic : Resources.Load<AudioClip>(SoundBank.Folder + "/" + SoundBank.NightMusic);
             music.loop = true;
+            ApplySavedVolumes(SceneServices.CreateSettings());   // Game 이 없는 프롤로그도 설정을 따른다
             if (playsMusic) {
                 SceneMusic.StopAll();
-                music.clip = fieldLoop;
+                music.clip = fieldMusic;
                 music.Play();
             }
         }
@@ -154,12 +182,37 @@ namespace Erth.Fx {
             AudioListener.volume = muted ? 0f : 1f;
         }
 
-        public void SetTrack(bool boss) {
-            var want = boss ? bossLoop : fieldLoop;
-            if (music.clip != want && mood != MusicMood.Over) {
-                music.clip = want;
+        public const float FadeSeconds = 0.6f;
+
+        /// <summary>보스전 · 침공이 밤보다 먼저다.</summary>
+        public static MusicTrack TrackFor(bool boss, bool invasion, DayPhase phase) {
+            if (boss || invasion) {
+                return MusicTrack.Boss;
+            }
+            return phase == DayPhase.Night ? MusicTrack.Night : MusicTrack.Field;
+        }
+
+        public void SetTrack(MusicTrack track) {
+            if (mood == MusicMood.Over) {
+                return;
+            }
+            var want = track == MusicTrack.Boss ? bossMusic
+                : track == MusicTrack.Night && nightMusic != null ? nightMusic
+                : fieldMusic;
+            pendingTrack = want == music.clip ? null : want;
+        }
+
+        /// <summary>곡을 줄였다가 바꿔 다시 키운다. target 은 지금 상황의 배경음 크기.</summary>
+        public void TickMusic(float dt, float target) {
+            fade = Mathf.MoveTowards(fade, pendingTrack != null ? 0f : 1f, dt / FadeSeconds);
+            if (pendingTrack != null && fade <= 0f) {
+                music.clip = pendingTrack;
+                pendingTrack = null;
                 music.Play();
             }
+            level = Mathf.Lerp(level, target, 0.1f);
+            bool isNight = nightMusic != null && music.clip == nightMusic;
+            music.volume = level * fade * (isNight ? nightGain : 1f);
         }
 
         public void Mood(MusicMood m) {
@@ -179,7 +232,7 @@ namespace Erth.Fx {
             if (string.IsNullOrEmpty(id)) {
                 return;
             }
-            string name = Alias.TryGetValue(id, out var a) ? a : id;
+            string name = NameOf(id);
             if (!clips.TryGetValue(name, out var clip)) {
                 return;
             }
@@ -210,7 +263,7 @@ namespace Erth.Fx {
             }
             float target = mood == MusicMood.Down ? 600f : 22000f;
             lowPass.cutoffFrequency = Mathf.Lerp(lowPass.cutoffFrequency, target, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
-            music.volume = Mathf.Lerp(music.volume, (mood == MusicMood.Down ? downVolume : normalVolume) * musicVolume, 0.1f);
+            TickMusic(Time.unscaledDeltaTime, (mood == MusicMood.Down ? downVolume : normalVolume) * musicVolume);
             if (mood == MusicMood.Down && me != null && (beatTimer -= Time.unscaledDeltaTime) <= 0f) {
                 beatTimer = Mathf.Max(0.45f, 0.4f + me.Downed.BleedLeft * 0.06f);
                 Play("beat");

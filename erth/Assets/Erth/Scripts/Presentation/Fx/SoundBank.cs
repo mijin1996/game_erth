@@ -14,6 +14,25 @@ namespace Erth.Fx {
         public const string BossMusic = "music_boss";
         public const string NightMusic = "music_night";
         public const string MenuMusic = "music_menu";   // 타이틀 · 캐릭터 만들기 (잔잔한 기타풍)
+        public const string InvasionWarn = "invasionWarn";
+        public const string InvasionWon = "invasionWon";
+        public const string InvasionLost = "invasionLost";
+        public const string Shutter = "shutter";
+        public const string Plant = "plant";
+        public const string Water = "water";
+        public const string Harvest = "harvest";
+        public const string FishCast = "fishCast";
+        public const string FishCatch = "fishCatch";
+        public const string FishMiss = "fishMiss";
+        public const string Cook = "cook";
+        public const string Eat = "eat";
+        public const string Sleep = "sleep";
+        public const string Morning = "morning";
+        public const string Damage = "damage";
+        public const string Repair = "repair";
+        public const string Upgrade = "upgrade";
+        public const string Place = "place";
+        public const string Reward = "reward";
         public const string TalkHaru = "talk_haru";
         public const string TalkGrandma = "talk_grandma";
         public const string TalkBori = "talk_bori";
@@ -98,9 +117,9 @@ namespace Erth.Fx {
                 };
             }
 
-            Add("step", 0.06f, s => s.Noise(0.04f, 0.25f, 1100f, 400f, false));
+            Add("step", 0.06f, s => s.Noise(0.04f, 0.7f, 1100f, 400f, false));
             Add("swing", 0.16f, s => { s.Noise(0.13f, 0.5f, 3200f, 700f, false); s.Tone('t', 520f, 260f, 0.08f, 0.1f); });
-            Add("smash", 0.45f, s => { s.Noise(0.35f, 0.8f, 900f, 80f, false); s.Tone('s', 120f, 35f, 0.3f, 0.7f); });
+            Add("smash", 0.45f, s => { s.Noise(0.35f, 0.4f, 900f, 80f, false); s.Tone('s', 120f, 35f, 0.3f, 0.35f); });
             Add("bow", 0.12f, s => { s.Tone('t', 900f, 1400f, 0.07f, 0.25f); s.Noise(0.08f, 0.2f, 4000f, 2000f, true); });
             Add("hit", 0.12f, s => { s.Tone('q', 220f, 70f, 0.09f, 0.25f); s.Noise(0.06f, 0.35f, 2000f, 800f, false); });
             Add("chop", 0.1f, s => { s.Tone('q', 330f, 160f, 0.06f, 0.2f); s.Noise(0.05f, 0.3f, 1200f, 600f, false); });
@@ -115,7 +134,7 @@ namespace Erth.Fx {
             });
             Add("charge", 0.5f, s => { s.Tone('s', 220f, 950f, 0.48f, 0.18f); s.Tone('t', 330f, 1400f, 0.48f, 0.08f); });
             Add("shoot", 0.1f, s => s.Tone('q', 700f, 260f, 0.08f, 0.15f));
-            Add("boom", 0.5f, s => { s.Noise(0.45f, 0.8f, 1600f, 60f, false); s.Tone('s', 140f, 30f, 0.4f, 0.7f); });
+            Add("boom", 0.5f, s => { s.Noise(0.45f, 0.4f, 1600f, 60f, false); s.Tone('s', 140f, 30f, 0.4f, 0.35f); });
             Add("poof", 0.1f, s => s.Noise(0.08f, 0.1f, 3000f, 1500f, true));
             Add("graze", 0.18f, s => { s.Tone('t', 1760f, 2350f, 0.07f, 0.2f); s.Tone('s', 2637f, 2637f, 0.1f, 0.1f, 0.05f); });
             Add("coin", 0.2f, s => { s.Tone('q', 988f, 988f, 0.05f, 0.12f); s.Tone('q', 1319f, 1319f, 0.12f, 0.12f, 0.05f); });
@@ -167,13 +186,97 @@ namespace Erth.Fx {
                 }
                 s.Tone('s', 98f, 49f, 1.6f, 0.35f, 1.2f);
             });
+            // 침공: 낮은 뿔피리 두 번 / 올라가는 팡파르 / 내려앉는 가락
+            Add(InvasionWarn, 1.1f, s => {
+                for (int i = 0; i < 2; i++) {
+                    s.Tone('w', 196f, 185f, 0.45f, 0.35f, i * 0.5f);
+                    s.Tone('q', 98f, 92f, 0.45f, 0.12f, i * 0.5f);
+                }
+            });
+            Add(InvasionWon, 1.3f, s => {
+                float[] notes = { 392f, 523f, 659f, 784f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('q', notes[i], notes[i], i == 3 ? 0.8f : 0.16f, 0.16f, i * 0.14f);
+                }
+                s.Tone('t', 262f, 262f, 0.8f, 0.2f, 0.42f);
+            });
+            Add(InvasionLost, 1.5f, s => {
+                float[] notes = { 392f, 311f, 262f, 196f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('t', notes[i], notes[i] * 0.97f, i == 3 ? 0.8f : 0.24f, 0.32f, i * 0.22f);
+                }
+            });
+            // 생활: 밭 · 낚시 · 부엌 · 하루 · 건물
+            Add(Shutter, 0.16f, s => { s.Noise(0.03f, 0.55f, 6000f, 3000f, true); s.Noise(0.05f, 0.45f, 3000f, 900f, false, 0.08f); });
+            Add(Plant, 0.18f, s => { s.Noise(0.08f, 0.5f, 900f, 250f, false); s.Tone('s', 180f, 110f, 0.1f, 0.3f, 0.05f); });
+            Add(Water, 0.35f, s => {
+                s.Noise(0.3f, 0.3f, 2500f, 4500f, true);
+                for (int i = 0; i < 3; i++) {
+                    s.Tone('s', 900f + i * 140f, 500f, 0.07f, 0.16f, i * 0.08f);
+                }
+            });
+            Add(Harvest, 0.28f, s => {
+                s.Noise(0.06f, 0.35f, 3000f, 1200f, false);
+                s.Tone('t', 523f, 523f, 0.08f, 0.24f, 0.05f);
+                s.Tone('t', 784f, 784f, 0.14f, 0.24f, 0.12f);
+            });
+            Add(FishCast, 0.4f, s => { s.Noise(0.2f, 0.3f, 1200f, 4000f, true); s.Tone('s', 420f, 160f, 0.1f, 0.3f, 0.24f); });
+            Add(FishCatch, 0.45f, s => {
+                s.Noise(0.2f, 0.45f, 2500f, 500f, false);
+                s.Tone('q', 659f, 659f, 0.08f, 0.13f, 0.1f);
+                s.Tone('q', 988f, 988f, 0.2f, 0.13f, 0.2f);
+            });
+            Add(FishMiss, 0.3f, s => { s.Tone('t', 392f, 370f, 0.12f, 0.22f); s.Tone('t', 262f, 240f, 0.16f, 0.22f, 0.12f); });
+            Add(Cook, 0.6f, s => {
+                s.Noise(0.35f, 0.25f, 3000f, 5000f, true);
+                s.Tone('s', 1047f, 1047f, 0.12f, 0.25f, 0.3f);
+                s.Tone('s', 1319f, 1319f, 0.18f, 0.25f, 0.4f);
+            });
+            Add(Eat, 0.3f, s => {
+                for (int i = 0; i < 3; i++) {
+                    s.Noise(0.05f, 0.55f, 1400f, 500f, false, i * 0.1f);
+                }
+            });
+            Add(Sleep, 0.9f, s => {
+                float[] notes = { 523f, 392f, 330f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('s', notes[i], notes[i], 0.4f, 0.24f, i * 0.22f);
+                }
+            });
+            Add(Morning, 1f, s => {
+                float[] notes = { 659f, 784f, 1047f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('t', notes[i], notes[i], 0.2f, 0.22f, 0.35f + i * 0.13f);   // 정산 창이 뜬 뒤에
+                }
+            });
+            // 파손은 침공 실패음과 겹치지 않게 늦게 난다
+            Add(Damage, 1.1f, s => { s.Noise(0.4f, 0.45f, 1200f, 90f, false, 0.6f); s.Tone('q', 120f, 50f, 0.3f, 0.16f, 0.6f); });
+            Add(Repair, 0.45f, s => {
+                for (int i = 0; i < 3; i++) {
+                    s.Noise(0.03f, 0.35f, 2500f, 1200f, false, i * 0.12f);
+                    s.Tone('q', 440f + i * 110f, 440f + i * 110f, 0.06f, 0.15f, i * 0.12f);
+                }
+            });
+            Add(Upgrade, 0.8f, s => {
+                float[] notes = { 784f, 988f, 1175f, 1568f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('s', notes[i], notes[i], 0.16f, 0.24f, 0.3f + i * 0.08f);   // 건설 소리 뒤에 얹힌다
+                }
+            });
+            Add(Place, 0.16f, s => { s.Tone('s', 200f, 90f, 0.12f, 0.35f); s.Noise(0.05f, 0.3f, 900f, 400f, false); });
+            Add(Reward, 0.4f, s => {
+                float[] notes = { 784f, 988f, 1319f };
+                for (int i = 0; i < notes.Length; i++) {
+                    s.Tone('t', notes[i], notes[i], 0.14f, 0.25f, i * 0.08f);
+                }
+            });
             // 마법
             Add("fireball", 0.25f, s => { s.Noise(0.22f, 0.4f, 1800f, 300f, false); s.Tone('w', 220f, 90f, 0.2f, 0.1f); });
             Add("windcut", 0.22f, s => { s.Noise(0.2f, 0.4f, 2500f, 6500f, true); s.Tone('t', 900f, 1800f, 0.12f, 0.08f); });
             Add("frost", 0.2f, s => { s.Tone('t', 1800f, 2700f, 0.1f, 0.14f); s.Tone('s', 2637f, 3520f, 0.14f, 0.08f, 0.04f); s.Noise(0.12f, 0.18f, 6000f, 8000f, true); });
             Add("spark", 0.08f, s => { s.Tone('q', 1400f, 600f, 0.05f, 0.08f); s.Noise(0.05f, 0.14f, 5000f, 3000f, true); });
-            Add("thunder", 0.6f, s => { s.Noise(0.55f, 0.8f, 3200f, 90f, false); s.Tone('q', 110f, 40f, 0.3f, 0.3f); s.Tone('w', 1800f, 200f, 0.08f, 0.12f); });
-            Add("fireboom", 0.32f, s => { s.Noise(0.3f, 0.6f, 1500f, 80f, false); s.Tone('s', 170f, 40f, 0.25f, 0.5f); });
+            Add("thunder", 0.6f, s => { s.Noise(0.55f, 0.45f, 3200f, 90f, false); s.Tone('q', 110f, 40f, 0.3f, 0.17f); s.Tone('w', 1800f, 200f, 0.08f, 0.068f); });
+            Add("fireboom", 0.32f, s => { s.Noise(0.3f, 0.42f, 1500f, 80f, false); s.Tone('s', 170f, 40f, 0.25f, 0.35f); });
             Add("combo", 0.55f, s => {
                 float[] notes = { 523f, 784f, 1047f, 1568f };
                 for (int i = 0; i < notes.Length; i++) {
@@ -194,12 +297,12 @@ namespace Erth.Fx {
             Add("pause", 0.15f, s => { s.Tone('q', 660f, 660f, 0.05f, 0.1f); s.Tone('q', 990f, 990f, 0.07f, 0.1f, 0.06f); });
             Add("talk", 0.04f, s => s.Tone('q', 600f, 520f, 0.03f, 0.05f));
             // 대사 글자 소리: 말하는 사람마다 높이 · 음색이 다르다
-            Add(TalkHaru, 0.05f, s => s.Tone('q', 520f, 500f, 0.045f, 0.05f));
-            Add(TalkGrandma, 0.08f, s => s.Tone('t', 300f, 290f, 0.07f, 0.09f));
-            Add(TalkBori, 0.04f, s => s.Tone('q', 760f, 720f, 0.03f, 0.045f));
-            Add(TalkFire, 0.06f, s => s.Noise(0.05f, 0.1f, 6000f, 3000f, true));
-            Add(TalkBoss, 0.1f, s => s.Tone('w', 110f, 100f, 0.09f, 0.07f));
-            Add(TalkNarration, 0.07f, s => s.Tone('s', 240f, 230f, 0.06f, 0.07f));
+            Add(TalkHaru, 0.05f, s => s.Tone('q', 520f, 500f, 0.045f, 0.2f));
+            Add(TalkGrandma, 0.08f, s => s.Tone('t', 300f, 290f, 0.07f, 0.25f));
+            Add(TalkBori, 0.04f, s => s.Tone('q', 760f, 720f, 0.03f, 0.23f));
+            Add(TalkFire, 0.06f, s => s.Noise(0.05f, 0.8f, 6000f, 3000f, true));
+            Add(TalkBoss, 0.1f, s => s.Tone('w', 110f, 100f, 0.09f, 0.22f));
+            Add(TalkNarration, 0.07f, s => s.Tone('s', 240f, 230f, 0.06f, 0.22f));
             Add("page", 1f, s => {
                 float[] notes = { 523f, 659f, 784f, 1047f, 1319f };
                 for (int i = 0; i < notes.Length; i++) {

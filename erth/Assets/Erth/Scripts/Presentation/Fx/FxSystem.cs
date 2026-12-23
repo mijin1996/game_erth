@@ -122,7 +122,13 @@ namespace Erth.Fx {
             }
         }
 
-        private void Flash(Vector2 pos, float radiusPx, float life, Color[] colors) {
+        /// <summary>설정의 `흔들림·번쩍임` (밖에서 바꿔 넣을 수 있다).</summary>
+        public System.Func<bool> IsFlashAllowed = () => Game.I == null || Game.I.Settings.ScreenShake;
+
+        public void Flash(Vector2 pos, float radiusPx, float life, Color[] colors) {
+            if (!IsFlashAllowed()) {
+                return;
+            }
             Emit(pos, Vector2.zero, life, colors, radiusPx * 1.2f, 0f, 1f, radiusPx * 0.8f);
         }
 
