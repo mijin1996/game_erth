@@ -1,48 +1,89 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Erth.Domain.Common;
+using Erth.Domain.Model;
 
 namespace Erth.Domain.Service {
-    /// <summary>이웃 소식 · 생일 규칙 (순수 함수). 주민은 이름으로 가리킨다.</summary>
+    public sealed record NeighborTalk(NeighborState State, string News);
+
+    public sealed record GiftOutcome(NeighborState State, int Gain, bool IsBirthday, bool IsFavorite, bool IsFirstBirthday);
+
+    /// <summary>이웃 소식 · 생일 · 선물 규칙 (순수 함수). 주민 표는 데이터(NeighborSpec)에서 받는다.</summary>
     public static class NeighborService {
         public const int NewsAffinity = 3;
         public const int BirthdayAffinity = 20;
         public const int MaxAffinity = 100;
 
-        // 계절(0 봄~3 겨울)마다 2 · 4 · 6일차에 한 명씩
-        private static readonly string[,] BIRTHDAYS = {
-            { "쿰", "탄", "수" },
-            { "소라", "파랑", "도리" },
-            { "모리", "루루", "콘" },
-            { "삐삐", "두두", "별" },
-        };
-
-        private static readonly string[] GIFTS = {
-            "빵 바구니", "모루 장식", "낚싯대 거치대", "작은 닻", "우체통", "장부 책상",
-            "톱질 작업대", "털실 바구니", "이젤", "작은 무대", "허수아비", "별자리 천구의",
-        };
-
-        private static readonly string[] ORDER = {
-            "쿰", "탄", "수", "소라", "파랑", "도리", "모리", "루루", "콘", "삐삐", "두두", "별",
-        };
+        public const int ChatAffinity = 1;
+        public const int FavoriteAffinity = 8;
+        public const int GiftAffinity = 3;
 
         /// <summary>그날이 생일인 주민 (없으면 null). 마을에 있는 주민만 쇤다.</summary>
-        public static string BirthdayOf(int day, ISet<string> inVillage) {
-            int dayOfSeason = DayClockService.DayOfSeason(day);
-            if (dayOfSeason % 2 != 0 || dayOfSeason > 6) {
-                return null;
+        public static NeighborSpec BirthdayOf(int day, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {
+            foreach (var spec in specs) {
+                if (IsBirthday(spec, day) && inVillage.Contains(spec.Id)) {
+                    return spec;
+                }
             }
-            string who = BIRTHDAYS[DayClockService.SeasonIndex(day), dayOfSeason / 2 - 1];
-            return inVillage.Contains(who) ? who : null;
+            return null;
         }
 
-        /// <summary>내일이 생일인 주민 (하루 전 알림). 해가 바뀌어도 이어서 센다.</summary>
-        public static string BirthdayTomorrow(int day, ISet<string> inVillage) {
-            return BirthdayOf(day + 1, inVillage);
+        public static bool IsBirthday(NeighborSpec spec, int day) {
+            return DayClockService.SeasonIndex(day) == spec.Season && DayClockService.DayOfSeason(day) == spec.Day;
         }
 
-        public static string BirthdayGiftOf(string villager) {
-            int i = Array.IndexOf(ORDER, villager);
-            return i < 0 ? null : GIFTS[i];
+        /// <summary>새 날이면 소식 주민을 정한다. 같은 날이면 그대로.</summary>
+        public static NeighborState Roll(NeighborState state, int day, IReadOnlyList<string> inVillage) {
+            if (state.Day == day) {
+                return state;
+            }
+            return state with { Day = day, News = PickNews(day, inVillage, state.News), IsNewsHeard = false };
+        }
+
+        /// <summary>말 걸기. 안 들은 소식이 있으면 News 에 한 줄, 아니면 null (그날 첫 대화만 호감 +1).</summary>
+        public static NeighborTalk Talk(NeighborState state, NeighborSpec spec, int day) {
+            var friend = state.Of(spec.Id);
+            if (state.News == spec.Id && state.Day == day && !state.IsNewsHeard && spec.News.Count > 0) {
+                var heard = state.With(friend with { Affinity = AffinityAfterNews(friend.Affinity), TalkedDay = day });
+                return new NeighborTalk(heard with { IsNewsHeard = true }, spec.News[day % spec.News.Count]);
+            }
+            if (friend.TalkedDay == day) {
+                return new NeighborTalk(state, null);
+            }
+            int affinity = Math.Min(MaxAffinity, friend.Affinity + ChatAffinity);
+            return new NeighborTalk(state.With(friend with { Affinity = affinity, TalkedDay = day }), null);
+        }
+
+        /// <summary>건넬 것: 좋아하는 것이 있으면 그것, 없으면 가장 많이 가진 것. 아무것도 없으면 null.</summary>
+        public static ItemId? GiftChoice(NeighborSpec spec, Func<ItemId, int> countOf) {
+            if (countOf(spec.Likes) > 0) {
+                return spec.Likes;
+            }
+            ItemId? best = null;
+            int most = 0;
+            foreach (ItemId id in Enum.GetValues(typeof(ItemId))) {
+                if (countOf(id) > most) {
+                    most = countOf(id);
+                    best = id;
+                }
+            }
+            return best;
+        }
+
+        public static Result<GiftOutcome, NeighborError> Give(NeighborState state, NeighborSpec spec, ItemId item, int day) {
+            var friend = state.Of(spec.Id);
+            if (friend.GiftDay == day) {
+                return Result<GiftOutcome, NeighborError>.Fail(NeighborError.AlreadyGifted);
+            }
+            bool birthday = IsBirthday(spec, day);
+            bool favorite = item == spec.Likes;
+            int affinity = AffinityAfterGift(friend.Affinity, birthday, favorite);
+            var next = state.With(friend with {
+                Affinity = affinity, GiftDay = day, IsBirthdayGifted = friend.IsBirthdayGifted || birthday
+            });
+            return Result<GiftOutcome, NeighborError>.Ok(new GiftOutcome(next, affinity - friend.Affinity, birthday, favorite,
+                birthday && !friend.IsBirthdayGifted));
         }
 
         /// <summary>오늘 소식이 있는 주민. 어제 그 주민은 제외(1명뿐이면 그 주민). 날짜로 정해진다.</summary>
@@ -61,7 +102,7 @@ namespace Erth.Domain.Service {
 
         /// <summary>선물로 오르는 호감. 생일이면 +20, 아니면 선물 값(좋아하는 선물 8 · 그 밖 3). 최대 100.</summary>
         public static int AffinityAfterGift(int current, bool isBirthday, bool isFavorite) {
-            int gain = isBirthday ? BirthdayAffinity : isFavorite ? 8 : 3;
+            int gain = isBirthday ? BirthdayAffinity : isFavorite ? FavoriteAffinity : GiftAffinity;
             return Math.Min(MaxAffinity, current + gain);
         }
 

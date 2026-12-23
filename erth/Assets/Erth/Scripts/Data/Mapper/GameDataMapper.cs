@@ -64,7 +64,12 @@ namespace Erth.Data.Mapper {
                 d.look.ToModel(),
                 d.daynight.ToModel(),
                 d.magic.ToModel(),
-                d.invasion.ToModel());
+                d.invasion.ToModel(),
+                d.dailyEvents.ToModel(),
+                Branches(d.goalBranches),
+                Difficulties(d.difficulties),
+                Neighbors(d.neighbors),
+                Zones(d.zones));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -73,7 +78,68 @@ namespace Erth.Data.Mapper {
                 var t = d.threats[i];
                 threats[i] = new ThreatSpec(t.waves, t.perWave, t.eliteWaves, t.reward);
             }
-            return new InvasionSpec(d.firstWaveDelay, d.waveGap, d.damagedCount, d.repairRate, d.eliteHpMultiplier, threats);
+            var practice = d.practiceCount <= 0 ? PracticeSpec.Default
+                : new PracticeSpec(d.practiceCount, d.practiceShootRate, d.practiceDelay, d.practiceReward);
+            return new InvasionSpec(d.firstWaveDelay, d.waveGap, d.damagedCount, d.repairRate, d.eliteHpMultiplier, threats, practice);
+        }
+
+        // dailyEvents 가 없던 옛 데이터는 기본값 (JsonUtility 는 없는 항목을 0으로 채우기도 한다)
+        private static DailyEventSpec ToModel(this DailyEventsDto d) {
+            if (d == null || d.firstDay <= 0) {
+                return DailyEventSpec.Default;
+            }
+            return new DailyEventSpec(d.firstDay, d.merchantPricePercent, d.goldenHpRate, d.goldenGold,
+                d.treasureGold, d.treasureRadius, d.merchantLine, d.goldenLine, d.rainLine, d.treasureLine);
+        }
+
+        // goalBranches 가 없던 옛 데이터는 갈래 없이. 모르는 갈래 · 일은 뺀다
+        private static IReadOnlyList<BranchSpec> Branches(BranchDto[] dtos) {
+            var list = new List<BranchSpec>();
+            foreach (var d in dtos ?? Array.Empty<BranchDto>()) {
+                if (!Enum.TryParse(d.id, true, out BranchId id) || id == BranchId.None) {
+                    continue;
+                }
+                var goals = new List<BranchGoal>();
+                foreach (var g in d.goals ?? Array.Empty<GoalDto>()) {
+                    if (Enum.TryParse(g.type, true, out GoalType type) && type != GoalType.None && g.count > 0) {
+                        goals.Add(new BranchGoal(type, g.target ?? "", g.count, g.reward, g.text));
+                    }
+                }
+                list.Add(new BranchSpec(id, d.name, goals));
+            }
+            return list;
+        }
+
+        // 난이도 표가 없던 옛 데이터는 기본 표. 모르는 난이도는 뺀다
+        // neighbors 가 없던 옛 데이터는 주민 소식 없이. 모르는 좋아하는 것 · 옷은 기본값
+        private static IReadOnlyList<NeighborSpec> Neighbors(NeighborDto[] dtos) {
+            return Map(dtos, d => new NeighborSpec(d.id, d.name, d.season, d.day, Parse(d.likes, ItemId.Strawberry),
+                d.news ?? Array.Empty<string>(), d.thanksGold,
+                Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null));
+        }
+
+        // zones 가 없던 옛 데이터는 구역 없이
+        private static ZonesSpec Zones(ZonesDto d) {
+            var list = Map(d?.list, z => new ZoneSpec(z.id, z.name, Parse(z.goal, ZoneGoal.Kill), Math.Max(1, z.target),
+                z.x0, z.y0, z.x1, z.y1, z.gold));
+            var reward = d != null && Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null;
+            return new ZonesSpec(list, reward);
+        }
+
+        private static IReadOnlyList<DifficultySpec> Difficulties(DifficultyDto[] dtos) {
+            var list = new List<DifficultySpec>();
+            foreach (var d in dtos ?? Array.Empty<DifficultyDto>()) {
+                if (Enum.TryParse(d.id, true, out DifficultyId id)) {
+                    list.Add(new DifficultySpec(id, d.name, d.damagesBuildings, Math.Max(0f, d.goldLossScale),
+                        ScaleOrOne(d.damageTakenScale), ScaleOrOne(d.bulletSpeedScale), ScaleOrOne(d.monsterHpScale)));
+                }
+            }
+            return list.Count > 0 ? list : Erth.Domain.Service.DifficultyService.Defaults;
+        }
+
+        // 배율 칸이 없으면 0 으로 읽힌다 → 데이터 그대로(1배)
+        private static float ScaleOrOne(float scale) {
+            return scale > 0f ? scale : 1f;
         }
 
         private static DayNightSpec ToModel(this DayNightDto d) {

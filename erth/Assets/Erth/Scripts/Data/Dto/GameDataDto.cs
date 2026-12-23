@@ -18,6 +18,52 @@ namespace Erth.Data.Dto {
         public DayNightDto daynight;
         public MagicDto magic;
         public InvasionDto invasion;
+        public DailyEventsDto dailyEvents;
+        public BranchDto[] goalBranches;
+        public DifficultyDto[] difficulties;
+        public NeighborDto[] neighbors;
+        public ZonesDto zones;
+    }
+
+    [Serializable]
+    public class ZonesDto {
+        public ZoneDto[] list;
+        public string clothesPart;
+        public int clothesIndex;
+    }
+
+    [Serializable]
+    public class ZoneDto {
+        public string id;
+        public string name;
+        public string goal;
+        public int target;
+        public int x0, y0, x1, y1;
+        public int gold;
+    }
+
+    [Serializable]
+    public class NeighborDto {
+        public string id;
+        public string name;
+        public int season;   // 0 봄 ~ 3 겨울
+        public int day;      // 그 계절의 날
+        public string likes;
+        public string[] news;
+        public int thanksGold;
+        public string clothesPart;
+        public int clothesIndex;
+    }
+
+    [Serializable]
+    public class DifficultyDto {
+        public string id;
+        public string name;
+        public bool damagesBuildings;
+        public float goldLossScale;
+        public float damageTakenScale;
+        public float bulletSpeedScale;
+        public float monsterHpScale;
     }
 
     [Serializable]
@@ -191,6 +237,40 @@ namespace Erth.Data.Dto {
         public float repairRate;
         public float eliteHpMultiplier;
         public ThreatDto[] threats;
+        public int practiceCount;
+        public float practiceShootRate;
+        public float practiceDelay;
+        public int practiceReward;
+    }
+
+    [Serializable]
+    public class BranchDto {
+        public string id;
+        public string name;
+        public GoalDto[] goals;
+    }
+
+    [Serializable]
+    public class GoalDto {
+        public string type;
+        public string target;
+        public int count;
+        public int reward;
+        public string text;
+    }
+
+    [Serializable]
+    public class DailyEventsDto {
+        public int firstDay;
+        public int merchantPricePercent;
+        public int goldenHpRate;
+        public int goldenGold;
+        public int treasureGold;
+        public float treasureRadius;
+        public string merchantLine;
+        public string goldenLine;
+        public string rainLine;
+        public string treasureLine;
     }
 
     [Serializable]

@@ -39,10 +39,24 @@ namespace Erth.Domain.Common {
         Unknown
     }
 
+    /// <summary>Service가 내는 비즈니스 규칙 실패: 하루 사건 보상.</summary>
+    public enum DailyEventError {
+        NotToday,
+        AlreadyClaimed
+    }
+
+    /// <summary>Service가 내는 비즈니스 규칙 실패: 목표 갈래.</summary>
+    public enum BranchError {
+        Locked,
+        Unknown
+    }
+
     /// <summary>Service가 내는 비즈니스 규칙 실패: 마법.</summary>
     public enum MagicError {
         NotLearned,
         NotEnoughMana,
         Cooldown
     }
+
+    public enum NeighborError { AlreadyGifted }
 }

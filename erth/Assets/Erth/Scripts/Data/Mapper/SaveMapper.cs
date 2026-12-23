@@ -40,7 +40,43 @@ namespace Erth.Data.Mapper {
                 RequestsFrom(d),
                 LifeFrom(d),
                 d.guide, d.guideDay, d.dayWood, d.dayStone,
-                d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold);
+                d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold,
+                EventFrom(d), BranchFrom(d), d.keepsakes,
+                Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
+                NeighborsFrom(d), ZonesFrom(d));
+        }
+
+        // 주민 칸이 없는 옛 저장은 호감 0 에서
+        private static NeighborState NeighborsFrom(SaveDto d) {
+            var friends = (d.friends ?? Array.Empty<FriendDto>())
+                .Select(f => new Friend(f.id, f.affinity, f.talkedDay, f.giftDay, f.birthdayGifted)).ToArray();
+            return new NeighborState(d.newsDay, string.IsNullOrEmpty(d.news) ? null : d.news, d.newsHeard, friends);
+        }
+
+        private static ZoneState ZonesFrom(SaveDto d) {
+            return new ZoneState((d.zones ?? Array.Empty<ZoneProgressDto>())
+                .Select(z => new ZoneProgress(z.id, z.value, z.done)).ToArray());
+        }
+
+        // 갈래 칸이 없는 옛 저장은 고르지 않은 상태
+        private static BranchState BranchFrom(SaveDto d) {
+            if (d.branchSteps == null || d.branchCounts == null) {
+                return null;
+            }
+            var state = BranchState.None.Select(Enum.IsDefined(typeof(BranchId), d.branch) ? (BranchId)d.branch : BranchId.None);
+            int n = Math.Min(BranchState.BranchCount, Math.Min(d.branchSteps.Length, d.branchCounts.Length));
+            for (int i = 0; i < n; i++) {
+                state = state.With((BranchId)(i + 1), new BranchProgress(Math.Max(0, d.branchSteps[i]), Math.Max(0, d.branchCounts[i])));
+            }
+            return state;
+        }
+
+        private static DailyEventState EventFrom(SaveDto d) {
+            if (d.eventDay <= 0) {
+                return null;
+            }
+            var kind = Enum.IsDefined(typeof(DailyEventKind), d.eventKind) ? (DailyEventKind)d.eventKind : DailyEventKind.None;
+            return new DailyEventState(d.eventDay, kind, d.eventClaimed);
         }
 
         // 생활 칸이 없는 옛 저장은 빈 상태. 0은 딸기라서 버프는 요리 번호만 인정한다 (LifeService.Restore)
@@ -103,6 +139,21 @@ namespace Erth.Data.Mapper {
                 deliveredDay = s.DeliveredDay,
                 daySold = s.DaySold == null ? null : new List<int>(s.DaySold).ToArray(),
                 daySoldGold = s.DaySoldGold,
+                keepsakes = s.Keepsakes,
+                zones = (s.Zones ?? ZoneState.None).Zones
+                    .Select(z => new ZoneProgressDto { id = z.Id, value = z.Value, done = z.IsDone }).ToArray(),
+                newsDay = s.Neighbors?.Day ?? 0,
+                news = s.Neighbors?.News,
+                newsHeard = s.Neighbors?.IsNewsHeard ?? false,
+                friends = (s.Neighbors ?? NeighborState.None).Friends.Select(f => new FriendDto {
+                    id = f.Id, affinity = f.Affinity, talkedDay = f.TalkedDay, giftDay = f.GiftDay, birthdayGifted = f.IsBirthdayGifted
+                }).ToArray(),
+                eventDay = s.Event?.Day ?? 0,
+                eventKind = (int)(s.Event?.Kind ?? DailyEventKind.None),
+                eventClaimed = s.Event?.IsClaimed ?? false,
+                branch = (int)(s.Branch?.Selected ?? BranchId.None),
+                branchSteps = (s.Branch ?? BranchState.None).Progress.Select(p => p.Step).ToArray(),
+                branchCounts = (s.Branch ?? BranchState.None).Progress.Select(p => p.Count).ToArray(),
                 version = CurrentVersion,
                 playerName = s.PlayerName,
                 look = s.Look.ToArray(),
@@ -131,6 +182,7 @@ namespace Erth.Data.Mapper {
                 dayGold = (s.Today ?? DayTally.Empty).Gold,
                 dayBuilt = (s.Today ?? DayTally.Empty).Built,
                 threat = (int)s.Threat,
+                difficulty = (int)s.Difficulty,
                 ownedLooks = s.Owned?.ToArray(),
                 requestDay = s.Requests?.Day ?? 0,
                 requestKinds = s.Requests == null ? null : s.Requests.Slots.Select(r => (int)r.Kind).ToArray(),

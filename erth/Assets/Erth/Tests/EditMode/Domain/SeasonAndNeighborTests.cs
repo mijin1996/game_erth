@@ -1,3 +1,6 @@
+using System.Linq;
+using Erth.Domain.Model;
+using Erth.Domain.Common;
 using System.Collections.Generic;
 using Erth.Domain.Service;
 using NUnit.Framework;
@@ -54,50 +57,85 @@ namespace Erth.Tests.Domain {
     }
 
     public class NeighborTests {
-        private static ISet<string> All() {
-            return new HashSet<string> { "쿰", "탄", "수", "소라", "파랑", "도리", "모리", "루루", "콘", "삐삐", "두두", "별" };
-        }
+        private static readonly NeighborSpec Grandma = new NeighborSpec("grandma", "할머니", 0, 3, ItemId.Potato,
+            new[] { "첫째", "둘째", "셋째" }, 5, new WardrobeGift(LookPart.Top, 2));
+        private static readonly NeighborSpec Bori = new NeighborSpec("bori", "보리", 0, 5, ItemId.Strawberry,
+            new[] { "빵" }, 5, new WardrobeGift(LookPart.Hat, 1));
+        private static readonly NeighborSpec[] Specs = { Grandma, Bori };
+        private static readonly string[] Everyone = { "grandma", "bori" };
 
-        [TestCase(2, "쿰")]
-        [TestCase(4, "탄")]
-        [TestCase(6, "수")]
-        [TestCase(9, "소라")]
-        [TestCase(27, "별")]
-        [TestCase(34, "수")]
-        public void 생일은_계절의_짝수날이다(int day, string expected) {
-            Assert.AreEqual(expected, NeighborService.BirthdayOf(day, All()));
-        }
+        private static GiftOutcome Ok(Result<GiftOutcome, NeighborError> r) => ((Result<GiftOutcome, NeighborError>.Success)r).Data;
 
-        [TestCase(1)]
-        [TestCase(3)]
-        [TestCase(7)]
-        public void 생일이_아닌_날은_없다(int day) {
-            Assert.IsNull(NeighborService.BirthdayOf(day, All()));
+        [TestCase(3, "grandma")]
+        [TestCase(5, "bori")]
+        [TestCase(31, "grandma")]
+        public void 생일은_데이터의_계절과_날이다(int day, string expected) {
+            Assert.AreEqual(expected, NeighborService.BirthdayOf(day, Specs, Everyone).Id);
         }
 
         [Test]
-        public void 마을에_없는_주민은_생일을_쇠지_않는다() {
-            var some = new HashSet<string> { "탄" };
-
-            Assert.IsNull(NeighborService.BirthdayOf(2, some));
-            Assert.AreEqual("탄", NeighborService.BirthdayOf(4, some));
+        public void 마을에_없는_주민과_생일이_아닌_날은_없다() {
+            Assert.IsNull(NeighborService.BirthdayOf(5, Specs, new[] { "grandma" }));
+            Assert.IsNull(NeighborService.BirthdayOf(2, Specs, Everyone));
         }
 
         [Test]
-        public void 하루_전에_알린다() {
-            Assert.AreEqual("쿰", NeighborService.BirthdayTomorrow(1, All()));
-            Assert.IsNull(NeighborService.BirthdayTomorrow(2, All()));
+        public void 소식은_하루_한_번_정해지고_다음날은_다른_주민이다() {
+            var day1 = NeighborService.Roll(NeighborState.None, 1, Everyone);
+            var day2 = NeighborService.Roll(day1, 2, Everyone);
+
+            Assert.AreSame(day1, NeighborService.Roll(day1, 1, Everyone));
+            Assert.AreNotEqual(day1.News, day2.News);
         }
 
         [Test]
-        public void 답례_가구는_주민마다_다르다() {
-            var gifts = new HashSet<string>();
-            foreach (var who in new[] { "쿰", "탄", "수", "소라", "파랑", "도리", "모리", "루루", "콘", "삐삐", "두두", "별" }) {
-                gifts.Add(NeighborService.BirthdayGiftOf(who));
-            }
-            Assert.AreEqual(12, gifts.Count);
-            Assert.AreEqual("빵 바구니", NeighborService.BirthdayGiftOf("쿰"));
-            Assert.IsNull(NeighborService.BirthdayGiftOf("모르는 주민"));
+        public void 소식을_들으면_삼_다시_말하면_그대로다() {
+            var state = new NeighborState(4, "grandma", false, NeighborState.None.Friends);
+
+            var first = NeighborService.Talk(state, Grandma, 4);
+            var again = NeighborService.Talk(first.State, Grandma, 4);
+
+            Assert.AreEqual("둘째", first.News);
+            Assert.AreEqual(3, first.State.Of("grandma").Affinity);
+            Assert.IsNull(again.News);
+            Assert.AreEqual(3, again.State.Of("grandma").Affinity);
+        }
+
+        [Test]
+        public void 소식이_없는_날의_첫_대화는_일이다() {
+            var talk = NeighborService.Talk(NeighborState.None, Bori, 2);
+
+            Assert.IsNull(talk.News);
+            Assert.AreEqual(1, talk.State.Of("bori").Affinity);
+        }
+
+        [Test]
+        public void 선물은_좋아하는_것이_먼저고_없으면_가장_많은_것이다() {
+            Assert.AreEqual(ItemId.Potato, NeighborService.GiftChoice(Grandma, id => id == ItemId.Potato ? 1 : id == ItemId.Corn ? 9 : 0));
+            Assert.AreEqual(ItemId.Corn, NeighborService.GiftChoice(Grandma, id => id == ItemId.Corn ? 9 : id == ItemId.Jam ? 2 : 0));
+            Assert.IsNull(NeighborService.GiftChoice(Grandma, id => 0));
+        }
+
+        [Test]
+        public void 선물은_하루_한_번이고_생일_첫_선물을_기억한다() {
+            var birthday = Ok(NeighborService.Give(NeighborState.None, Grandma, ItemId.Corn, 3));
+            var twice = NeighborService.Give(birthday.State, Grandma, ItemId.Potato, 3);
+            var nextYear = Ok(NeighborService.Give(birthday.State, Grandma, ItemId.Potato, 31));
+
+            Assert.AreEqual(20, birthday.Gain);
+            Assert.IsTrue(birthday.IsFirstBirthday);
+            Assert.AreEqual(NeighborError.AlreadyGifted, ((Result<GiftOutcome, NeighborError>.Failure)twice).Error);
+            Assert.IsFalse(nextYear.IsFirstBirthday);
+            Assert.IsTrue(nextYear.IsFavorite);
+            Assert.AreEqual(40, nextYear.State.Of("grandma").Affinity);
+        }
+
+        [Test]
+        public void 주민_표는_데이터에_있고_지금_마을_주민이다() {
+            var list = TestConfig.Load().Neighbors;
+
+            CollectionAssert.AreEquivalent(new[] { "grandma", "bori", "momo" }, list.Select(n => n.Id).ToArray());
+            Assert.AreEqual(ItemId.Potato, list.First(n => n.Id == "grandma").Likes);
         }
 
         [Test]

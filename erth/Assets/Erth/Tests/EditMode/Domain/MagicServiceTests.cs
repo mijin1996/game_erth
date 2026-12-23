@@ -34,7 +34,7 @@ namespace Erth.Tests.Domain {
         [Test]
         public void ElementsAreLearnedAsTheStoryGrows() {
             SetStory(StoryStage.Book);
-            CollectionAssert.AreEqual(new[] { "fire" }, Ids());
+            CollectionAssert.AreEqual(new[] { "fire", "wind" }, Ids());   // 첫 조합을 만남과 함께
             SetStory(StoryStage.Book, true, true, true);
             CollectionAssert.AreEqual(new[] { "fire", "wind", "frost", "thunder" }, Ids());
         }

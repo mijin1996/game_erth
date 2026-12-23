@@ -3,6 +3,22 @@ using System;
 namespace Erth.Data.Dto {
     /// <summary>저장 파일 JSON 모양 (버전 2: 마법 통계 추가).</summary>
     [Serializable]
+    public class ZoneProgressDto {
+        public string id;
+        public float value;
+        public bool done;
+    }
+
+    [Serializable]
+    public class FriendDto {
+        public string id;
+        public int affinity;
+        public int talkedDay;
+        public int giftDay;
+        public bool birthdayGifted;
+    }
+
+    [Serializable]
     public class SaveDto {
         public int version;
         public string playerName;
@@ -32,6 +48,7 @@ namespace Erth.Data.Dto {
         public int dayGold;
         public int dayBuilt;
         public int threat;
+        public int difficulty;   // 0 = 보통 (옛 저장에는 칸이 없음)
         public long[] ownedLooks;   // 옷장에서 산 것 (없으면 기본만)
         // 오늘의 의뢰 (requestDay 0 = 없음)
         public int requestDay;
@@ -59,6 +76,21 @@ namespace Erth.Data.Dto {
         public int deliveredDay;
         public int[] daySold;
         public int daySoldGold;
+        // 하루 사건 (eventDay 0 = 없음)
+        public int eventDay;
+        public int eventKind;
+        public bool eventClaimed;
+        // 목표 갈래 (branch 0 = 고르지 않음). 칸은 농사 · 전투 · 장사 순서
+        public int branch;
+        public int[] branchSteps;
+        public int[] branchCounts;
+        // 주민 (newsDay 0 = 아직 소식 없음)
+        public int newsDay;
+        public string news;
+        public bool newsHeard;
+        public FriendDto[] friends;
+        public ZoneProgressDto[] zones;
+        public int keepsakes;   // 행사 기념품 (계절마다 1비트)
     }
 
     [Serializable]

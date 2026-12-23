@@ -116,7 +116,9 @@ namespace Erth.Domain.Model {
     public sealed record GameConfig(int Version, WorldSpec World, PlayerSpec Player, RulesSpec Rules,
         IReadOnlyList<WeaponSpec> Weapons, IReadOnlyList<EnemySpec> Enemies, IReadOnlyList<BuildingSpec> Buildings,
         StorySpec Story, LookSpec Look, DayNightSpec DayNight, MagicSpec Magic,
-        InvasionSpec Invasion) {
+        InvasionSpec Invasion, DailyEventSpec Events,
+        IReadOnlyList<BranchSpec> Branches, IReadOnlyList<DifficultySpec> Difficulties,
+        IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

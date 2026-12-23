@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace Erth.Tests {
     public class InvasionTests {
         private static readonly InvasionSpec Spec = new InvasionSpec(30f, 10f, 2, 0.2f, 3f, new[] {
-            new ThreatSpec(3, 6, 0, 20), new ThreatSpec(4, 8, 1, 35), new ThreatSpec(5, 10, 2, 55) });
+            new ThreatSpec(3, 6, 0, 20), new ThreatSpec(4, 8, 1, 35), new ThreatSpec(5, 10, 2, 55) }, PracticeSpec.Default);
 
         private static Invasion Started(ThreatLevel level) {
             var i = new Invasion(Spec);

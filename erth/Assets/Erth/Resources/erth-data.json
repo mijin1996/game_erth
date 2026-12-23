@@ -1,4 +1,90 @@
 {
+    "zones": {
+        "list": [
+            {
+                "id": "thicket",
+                "name": "속삭이는 덤불",
+                "goal": "Kill",
+                "target": 10,
+                "x0": 19,
+                "y0": 17,
+                "x1": 27,
+                "y1": 27,
+                "gold": 20
+            },
+            {
+                "id": "ruins",
+                "name": "오래된 폐허",
+                "goal": "Elite",
+                "target": 1,
+                "x0": 21,
+                "y0": 3,
+                "x1": 29,
+                "y1": 11,
+                "gold": 20
+            },
+            {
+                "id": "spring",
+                "name": "달빛 샘",
+                "goal": "Spring",
+                "target": 60,
+                "x0": 29,
+                "y0": 17,
+                "x1": 36,
+                "y1": 25,
+                "gold": 20
+            }
+        ],
+        "clothesPart": "Bottom",
+        "clothesIndex": 1
+    },
+    "neighbors": [
+        {
+            "id": "grandma",
+            "name": "할머니",
+            "season": 0,
+            "day": 3,
+            "likes": "Potato",
+            "news": [
+                "오늘 아침엔 무릎이 덜 쑤시는구나. 섬이 따뜻해진 덕이야.",
+                "이야기책에서 눌린 꽃잎이 나왔단다. 네가 심은 꽃을 닮았어.",
+                "밤에 반딧불이를 봤니? 옛날엔 저게 지붕까지 올라왔지."
+            ],
+            "thanksGold": 5,
+            "clothesPart": "Top",
+            "clothesIndex": 2
+        },
+        {
+            "id": "bori",
+            "name": "보리",
+            "season": 0,
+            "day": 5,
+            "likes": "Strawberry",
+            "news": [
+                "새 반죽이 두 배로 부풀었어! 냄새 맡아 볼래?",
+                "밀가루 자루에서 작은 발자국을 찾았어. 누구일까?",
+                "굴뚝을 닦았더니 빵이 더 잘 구워져."
+            ],
+            "thanksGold": 5,
+            "clothesPart": "Hat",
+            "clothesIndex": 1
+        },
+        {
+            "id": "momo",
+            "name": "모모",
+            "season": 1,
+            "day": 3,
+            "likes": "Jam",
+            "news": [
+                "모닥불 불씨가 어젯밤 춤을 췄어. 정말이야!",
+                "마을 길에 새 풀이 돋았어.",
+                "틈새 쪽에서 종소리가 들린 것 같아."
+            ],
+            "thanksGold": 5,
+            "clothesPart": "Eyes",
+            "clothesIndex": 2
+        }
+    ],
     "version": 2,
     "world": {
         "tile": 16,
@@ -876,10 +962,10 @@
                 "range": 0.0,
                 "slow": 0.0,
                 "knockback": 16.0,
-                "unlockType": "page",
-                "unlockValue": 0,
+                "unlockType": "stage",
+                "unlockValue": 4,
                 "desc": "넓게 베고 지나가며 밀쳐 내는 칼날 (관통)",
-                "learnLine": "꽃밭에 바람이 돌아왔어! 바람 칼날을 배웠어. 속성 바꾸기(E · 속성 버튼)로 골라 써!"
+                "learnLine": "하루의 바람도 눈을 떴어! 바람 칼날이야. 불꽃이 묻은 괴물에 바람이 닿으면 조합이 터져 — 속성 바꾸기(E · 속성 버튼)!"
             },
             {
                 "id": "frost",
@@ -1041,6 +1127,10 @@
         "damagedCount": 2,
         "repairRate": 0.20000000298023224,
         "eliteHpMultiplier": 3.0,
+        "practiceCount": 3,
+        "practiceShootRate": 2.0,
+        "practiceDelay": 5.0,
+        "practiceReward": 10,
         "threats": [
             {
                 "waves": 3,
@@ -1061,5 +1151,141 @@
                 "reward": 55
             }
         ]
-    }
+    },
+    "dailyEvents": {
+        "firstDay": 2,
+        "merchantPricePercent": 150,
+        "goldenHpRate": 2,
+        "goldenGold": 15,
+        "treasureGold": 25,
+        "treasureRadius": 24.0,
+        "merchantLine": "떠돌이 상인이 왔어요! 오늘 판 값은 1.5배예요",
+        "goldenLine": "어딘가에 황금 잿방울이 나타났어요",
+        "rainLine": "비가 와요. 오늘은 밭에 물을 주지 않아도 돼요",
+        "treasureLine": "균열 한 곳이 반짝여요. 가까이 가 보세요"
+    },
+    "goalBranches": [
+        {
+            "id": "farm",
+            "name": "농사",
+            "goals": [
+                {
+                    "type": "harvest",
+                    "target": "",
+                    "count": 8,
+                    "reward": 20,
+                    "text": "작물 거두기"
+                },
+                {
+                    "type": "build",
+                    "target": "field",
+                    "count": 8,
+                    "reward": 30,
+                    "text": "밭 만들기"
+                },
+                {
+                    "type": "cook",
+                    "target": "",
+                    "count": 3,
+                    "reward": 30,
+                    "text": "요리하기"
+                },
+                {
+                    "type": "harvest",
+                    "target": "",
+                    "count": 20,
+                    "reward": 50,
+                    "text": "작물 거두기"
+                }
+            ]
+        },
+        {
+            "id": "battle",
+            "name": "전투",
+            "goals": [
+                {
+                    "type": "purify",
+                    "target": "",
+                    "count": 10,
+                    "reward": 20,
+                    "text": "괴물 정화"
+                },
+                {
+                    "type": "build",
+                    "target": "smith",
+                    "count": 1,
+                    "reward": 30,
+                    "text": "대장간 짓기"
+                },
+                {
+                    "type": "combo",
+                    "target": "",
+                    "count": 3,
+                    "reward": 30,
+                    "text": "조합 마법 쓰기"
+                },
+                {
+                    "type": "purify",
+                    "target": "",
+                    "count": 30,
+                    "reward": 50,
+                    "text": "괴물 정화"
+                }
+            ]
+        },
+        {
+            "id": "trade",
+            "name": "장사",
+            "goals": [
+                {
+                    "type": "sell",
+                    "target": "",
+                    "count": 8,
+                    "reward": 20,
+                    "text": "물건 팔기"
+                },
+                {
+                    "type": "build",
+                    "target": "fountain",
+                    "count": 1,
+                    "reward": 30,
+                    "text": "분수 짓기"
+                },
+                {
+                    "type": "deliver",
+                    "target": "",
+                    "count": 3,
+                    "reward": 30,
+                    "text": "주민 부탁 들어주기"
+                },
+                {
+                    "type": "sell",
+                    "target": "",
+                    "count": 25,
+                    "reward": 50,
+                    "text": "물건 팔기"
+                }
+            ]
+        }
+    ],
+    "difficulties": [
+        {
+            "id": "normal",
+            "name": "보통",
+            "damagesBuildings": true,
+            "goldLossScale": 1.0,
+            "damageTakenScale": 1.0,
+            "bulletSpeedScale": 1.0,
+            "monsterHpScale": 1.0
+        },
+        {
+            "id": "story",
+            "name": "이야기",
+            "damagesBuildings": false,
+            "goldLossScale": 0.2,
+            "damageTakenScale": 0.6,
+            "bulletSpeedScale": 0.8,
+            "monsterHpScale": 0.8
+        }
+    ]
 }

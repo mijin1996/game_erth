@@ -60,6 +60,19 @@ namespace Erth.Domain.Service {
         }
     }
 
+    /// <summary>연습 침공: 밤 침공과 같은 흐름을 한 웨이브 · 엘리트 없이 쓴다.</summary>
+    public static class PracticeRaid {
+        public static Invasion StartPractice(this InvasionSpec spec) {
+            var p = spec.Practice;
+            var raid = new Invasion(spec with {
+                FirstWaveDelay = p.Delay,
+                Threats = new[] { new ThreatSpec(1, p.Count, 0, p.Reward) }
+            });
+            raid.Start(ThreatLevel.Calm);
+            return raid;
+        }
+    }
+
     /// <summary>위협도는 고르지 않고 끝낸 이야기 페이지 수로 정해진다 (전체 16페이지, 내려가지 않는다).</summary>
     public static class ThreatRules {
         public const int NormalFromPages = 8;

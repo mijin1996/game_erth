@@ -1,0 +1,75 @@
+using System.Text.RegularExpressions;
+using Erth.Data.DataSource;
+using Erth.Data.Repository;
+using Erth.Domain.Common;
+using Erth.Domain.Model;
+using NUnit.Framework;
+
+namespace Erth.Tests.Data {
+    /// <summary>저장 v2 호환: 새로 늘린 칸을 저장 · 불러오고, 그 칸이 없는 옛 파일도 읽힌다.</summary>
+    public class SaveCompatTests {
+        // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
+        private static readonly string[] NewKeys = {
+            "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes"
+        };
+
+        private static SaveState Load(MemorySaveDataSource source) {
+            return ((Result<SaveState, SaveError>.Success)new SaveRepository(source).Load()).Data;
+        }
+
+        [Test]
+        public void 하루_사건과_난이도와_갈래를_저장하고_불러온다() {
+            var source = new MemorySaveDataSource();
+            var branch = BranchState.None.Select(BranchId.Battle).With(BranchId.Battle, new BranchProgress(2, 3));
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with {
+                Event = new DailyEventState(4, DailyEventKind.Rain, true), Branch = branch, Difficulty = DifficultyId.Story
+            });
+
+            var back = Load(source);
+
+            Assert.AreEqual(new DailyEventState(4, DailyEventKind.Rain, true), back.Event);
+            Assert.AreEqual(DifficultyId.Story, back.Difficulty);
+            Assert.AreEqual(BranchId.Battle, back.Branch.Selected);
+            Assert.AreEqual(new BranchProgress(2, 3), back.Branch.Of(BranchId.Battle));
+        }
+
+        [Test]
+        public void 새_칸이_없는_옛_저장은_기본값으로_읽는다() {
+            var source = new MemorySaveDataSource();
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample());
+            string old = source.Read();
+            foreach (var key in NewKeys) {
+                old = Regex.Replace(old, ",\\s*\"" + key + "\":\\s*(\\[[^\\]]*\\]|\"[^\"]*\"|[^,}\\s]+)", "");
+                Assert.IsFalse(old.Contains("\"" + key + "\""), key + " 칸이 남아 있다");
+            }
+            source.Write(old);
+
+            var back = Load(source);
+
+            Assert.AreEqual("미진", back.PlayerName);
+            Assert.AreEqual(DifficultyId.Normal, back.Difficulty);
+            Assert.IsNull(back.Event);
+            Assert.IsNull(back.Branch);
+            Assert.AreEqual(0, back.Keepsakes);
+            Assert.IsEmpty(back.Zones.Zones);
+            Assert.IsNull(back.Neighbors.News);
+            Assert.IsEmpty(back.Neighbors.Friends);
+        }
+
+        [Test]
+        public void 범위_밖_난이도와_사건_번호는_기본값으로_읽는다() {
+            var source = new MemorySaveDataSource();
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Event = new DailyEventState(2, DailyEventKind.Merchant, false) });
+            string text = Regex.Replace(source.Read(), "\"difficulty\":\\s*0", "\"difficulty\": 99");
+            text = Regex.Replace(text, "\"eventKind\":\\s*1", "\"eventKind\": 99");
+            Assert.IsTrue(text.Contains("\"difficulty\": 99") && text.Contains("\"eventKind\": 99"), "바꿀 칸을 찾지 못했다");
+            source.Write(text);
+
+            var back = Load(source);
+
+            Assert.AreEqual(DifficultyId.Normal, back.Difficulty);
+            Assert.AreEqual(DailyEventKind.None, back.Event.Kind);
+        }
+    }
+}
