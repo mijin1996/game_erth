@@ -20,21 +20,23 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 모든_인물은_발이_그림_바닥에_닿고_위쪽도_꽉_찬다() {
+        public void 모든_인물은_발이_그림_바닥에_닿고_가장_긴_쪽이_칸을_채운다() {
             var look = TestConfig.Load().Look;
 
             foreach (var who in Speakers) {
                 var face = Portraits.For(who, Look.Default, look);
                 var tex = face.texture;
                 int side = (int)face.rect.width;
-                bool bottom = false, top = false;
-                for (int x = 0; x < side; x++) {
-                    bottom |= tex.GetPixel(x, 0).a > 0f;
-                    top |= tex.GetPixel(x, side - 1).a > 0f;
+                bool bottom = false, top = false, left = false, right = false;
+                for (int i = 0; i < side; i++) {
+                    bottom |= tex.GetPixel(i, 0).a > 0f;
+                    top |= tex.GetPixel(i, side - 1).a > 0f;
+                    left |= tex.GetPixel(0, i).a > 0f;
+                    right |= tex.GetPixel(side - 1, i).a > 0f;
                 }
 
                 Assert.IsTrue(bottom, who + " 바닥");
-                Assert.IsTrue(top, who + " 위");
+                Assert.IsTrue(top || (left && right), who + " 가장 긴 쪽");   // 모닥불처럼 넓은 그림은 좌우가 찬다
             }
         }
     }

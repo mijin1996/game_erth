@@ -1,7 +1,5 @@
 using System.IO;
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Fx;
@@ -32,7 +30,7 @@ namespace Erth.EditorTools {
         }
 
         private static GameConfig LoadConfig() {
-            var result = new GameConfigRepository(new ResourcesConfigDataSource()).Load();
+            var result = SceneServices.LoadConfig();
             if (result is Result<GameConfig, ConfigFailure>.Success ok) {
                 return ok.Data;
             }

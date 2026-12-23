@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
@@ -267,7 +265,7 @@ namespace Erth.UI {
 
         // 바꾼 값은 바로 저장해 게임 안 설정과 같이 쓴다
         private void ChangeVolume(float music, float sfx) {
-            var repo = new PlayerPrefsSettingsRepository();
+            var repo = SceneServices.CreateSettings();
             var s = repo.Load();
             if (music != 0f || sfx != 0f) {
                 s = s.With(music: Mathf.Clamp01(s.Music + music), sfx: Mathf.Clamp01(s.Sfx + sfx));
@@ -302,7 +300,7 @@ namespace Erth.UI {
 
         // 지난번 외형의 주인공을 부품 그림으로 겹쳐 만든다 (씬의 그림은 편집 화면용)
         private void LoadHero() {
-            if (new GameConfigRepository(new ResourcesConfigDataSource()).Load() is not Result<GameConfig, ConfigFailure>.Success ok) {
+            if (SceneServices.LoadConfig() is not Result<GameConfig, ConfigFailure>.Success ok) {
                 return;
             }
             var frames = HeroArt.Build(GameSession.PlayerLook, ok.Data.Look);

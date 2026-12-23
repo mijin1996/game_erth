@@ -1,4 +1,3 @@
-using Erth.Data.Repository;
 using UnityEngine;
 
 namespace Erth.Fx {
@@ -26,7 +25,7 @@ namespace Erth.Fx {
             source.clip = clip;
             source.loop = true;
             source.playOnAwake = false;
-            source.volume = volume * new PlayerPrefsSettingsRepository().Load().Music;
+            source.volume = volume * SceneServices.CreateSettings().Load().Music;
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
             if (clip != null) {

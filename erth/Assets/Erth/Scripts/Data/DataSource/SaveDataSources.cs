@@ -33,9 +33,10 @@ namespace Erth.Data.DataSource {
                 writer.Write(text);
             }
             if (File.Exists(path)) {
-                File.Delete(path);
+                File.Replace(tmp, path, null);   // 한 번에 바꿔 끼워, 지운 뒤 옮기는 틈이 없다
+            } else {
+                File.Move(tmp, path);
             }
-            File.Move(tmp, path);
         }
     }
 

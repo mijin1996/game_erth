@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Fx;
@@ -61,7 +59,7 @@ namespace Erth.UI {
                 UiKit.SetFont(font);
             }
             UiKit.EnsureEventSystem();
-            if (new GameConfigRepository(new ResourcesConfigDataSource()).Load() is Result<GameConfig, ConfigFailure>.Success ok) {
+            if (SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok) {
                 spec = ok.Data.Look;
             }
             look = Look.Default;   // 시작 모습은 기본 모습 고정

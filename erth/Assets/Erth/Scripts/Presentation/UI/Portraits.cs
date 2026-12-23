@@ -44,14 +44,37 @@ namespace Erth.UI {
             return made;
         }
 
+        // 파일로 들어온 그림은 읽기가 꺼져 있어, 화면 그리기 장치로 한 번 베껴 읽는다 (장치가 없으면 null)
+        private static Color32[] PixelsOf(Texture2D tex) {
+            if (tex.isReadable) {
+                return tex.GetPixels32();
+            }
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) {
+                return null;
+            }
+            var target = RenderTexture.GetTemporary(tex.width, tex.height, 0);
+            var previous = RenderTexture.active;
+            var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
+            try {
+                Graphics.Blit(tex, target);
+                RenderTexture.active = target;
+                copy.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
+                return copy.GetPixels32();
+            } finally {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(copy);
+            }
+        }
+
         private static Sprite MakeFit(Sprite src) {
             var tex = src.texture;
-            if (!tex.isReadable) {
+            var px = PixelsOf(tex);
+            if (px == null) {
                 return src;
             }
             var r = src.rect;
             int x0 = (int)r.x, y0 = (int)r.y, w = (int)r.width, h = (int)r.height;
-            var px = tex.GetPixels32();
             int minX = w, maxX = -1, minY = h, maxY = -1;
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {

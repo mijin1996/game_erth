@@ -3,9 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Erth.Art;
-using Erth.Data.DataSource;
 using Erth.Data.Dto;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Player;
@@ -525,7 +523,7 @@ namespace Erth.EditorTools {
         // ---------- 바닥 그림 파일 ----------
         /// <summary>바닥 PNG(ground · ground_open)가 지금 데이터와 다르면 다시 굽는다 (게임은 이 파일을 쓴다).</summary>
         public static void RebakeGroundIfStale() {
-            var result = new GameConfigRepository(new ResourcesConfigDataSource()).Load();
+            var result = SceneServices.LoadConfig();
             if (result is not Result<GameConfig, ConfigFailure>.Success ok) {
                 return;
             }

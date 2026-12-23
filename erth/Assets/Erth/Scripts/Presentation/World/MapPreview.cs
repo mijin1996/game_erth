@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Player;
@@ -139,7 +137,7 @@ namespace Erth.World {
         public void Rebuild() {
             Config = null;
             LoadError = null;
-            switch (new GameConfigRepository(new ResourcesConfigDataSource()).Load()) {
+            switch (SceneServices.LoadConfig()) {
                 case Result<GameConfig, ConfigFailure>.Success ok:
                     Config = ok.Data;
                     break;
@@ -352,12 +350,24 @@ namespace Erth.World {
 
         // 그림 이름 → 도감 묶음 번호 (GalleryGroups 순서). 게임 화면에 따로 안 나오는 것은 -1
         private static int GroupOf(string name) {
-            if (name.StartsWith("b_")) return 0;
-            if (name.StartsWith("slime_") || name.StartsWith("boss_")) return 1;
-            if (name.StartsWith("grandma_") || name.StartsWith("bori_")) return 2;
-            if (name.StartsWith("spell_") || name.StartsWith("bullet_") || name.StartsWith("mark_") || name == "arrow") return 5;
-            if (name.StartsWith("rift") || name.StartsWith("fire_") || name == "tree" || name == "rock" || name == "stump" || name == "ruin" || name == "cave") return 6;
-            if (name.StartsWith("pickup_") || name.StartsWith("weapon_")) return 7;
+            if (name.StartsWith("b_")) {
+                return 0;
+            }
+            if (name.StartsWith("slime_") || name.StartsWith("boss_")) {
+                return 1;
+            }
+            if (name.StartsWith("grandma_") || name.StartsWith("bori_")) {
+                return 2;
+            }
+            if (name.StartsWith("spell_") || name.StartsWith("bullet_") || name.StartsWith("mark_") || name == "arrow") {
+                return 5;
+            }
+            if (name.StartsWith("rift") || name.StartsWith("fire_") || name == "tree" || name == "rock" || name == "stump" || name == "ruin" || name == "cave") {
+                return 6;
+            }
+            if (name.StartsWith("pickup_") || name.StartsWith("weapon_")) {
+                return 7;
+            }
             return -1;
         }
 

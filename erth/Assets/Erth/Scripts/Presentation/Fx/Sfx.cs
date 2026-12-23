@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Erth.Data.Repository;
 using UnityEngine;
 
 namespace Erth.Fx {
@@ -73,7 +72,7 @@ namespace Erth.Fx {
                 menuVoice.playOnAwake = false;
                 menuVoice.clip = SoundBank.Load("pick");
             }
-            menuVoice.volume = new PlayerPrefsSettingsRepository().Load().Sfx;
+            menuVoice.volume = SceneServices.CreateSettings().Load().Sfx;
             menuVoice.Play();
         }
 

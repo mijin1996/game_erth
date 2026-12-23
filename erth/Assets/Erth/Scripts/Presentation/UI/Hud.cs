@@ -126,6 +126,7 @@ namespace Erth.UI {
             EnsureObjectiveArrows();
             EnsureSmallMarks();
             EnsureLvArrow();
+            PlaceObjective();   // 묶음으로 옮기면 기준점이 바뀌어 '안 옮긴 창'을 못 알아보니, 먼저 ! 자리에 둔다
             EnsureGroups();
         }
 

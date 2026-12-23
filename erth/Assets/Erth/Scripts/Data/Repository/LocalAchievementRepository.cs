@@ -19,7 +19,6 @@ namespace Erth.Data.Repository {
             }
             PlayerPrefs.SetInt(Prefix + id, 1);
             PlayerPrefs.Save();
-            Debug.Log("[erth] 업적 달성: " + id);
         }
     }
 

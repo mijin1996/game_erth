@@ -2,8 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Fx;
@@ -556,7 +554,7 @@ namespace Erth.EditorTools {
         }
 
         private static GameConfig LoadConfig() {
-            if (new GameConfigRepository(new ResourcesConfigDataSource()).Load() is Result<GameConfig, ConfigFailure>.Success ok) {
+            if (SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok) {
                 return ok.Data;
             }
             throw new IOException("데이터 파일을 읽지 못해 화면을 채울 수 없어요.");

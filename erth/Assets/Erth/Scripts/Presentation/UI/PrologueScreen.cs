@@ -1,6 +1,4 @@
 using Erth.Art;
-using Erth.Data.DataSource;
-using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Fx;
@@ -45,7 +43,7 @@ namespace Erth.UI {
                 UiKit.SetFont(font);
             }
             UiKit.EnsureEventSystem();
-            if (new GameConfigRepository(new ResourcesConfigDataSource()).Load() is Result<GameConfig, ConfigFailure>.Success ok) {
+            if (SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok) {
                 config = ok.Data;
                 hero = HeroArt.Build(GameSession.PlayerLook, config.Look).Idle;
             }
