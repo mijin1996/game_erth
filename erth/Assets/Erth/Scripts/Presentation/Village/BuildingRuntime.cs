@@ -1,6 +1,7 @@
 using Erth.Art;
 using Erth.Combat;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using Erth.Enemies;
 using Erth.World;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace Erth.Village {
 
         private BuildingSpec def;
         private SpriteRenderer sr;
+        private SpriteRenderer crop;
         private float timer;
         private float rise;
         private int shownLevel;
@@ -72,21 +74,15 @@ namespace Erth.Village {
             if (!Placed.IsDamaged) {
                 Ambient(g);
             }
+            if (def.Id == LifeService.FieldId) {
+                ShowCrop(g);
+            }
             if (def.Interval <= 0f) {
                 return;
             }
             // 파손되면 생산 · 회복 · 사격이 2배 느리다
             timer += Placed.IsDamaged ? dt * 0.5f : dt;
             switch (def.Effect) {
-                case BuildingEffect.Produce:
-                    float iv = Mathf.Max(1f, def.Interval / Placed.Level - (def.Produces == "gold" ? g.Village.Charm * 0.08f : 0f));
-                    if (timer > iv) {
-                        timer = 0f;
-                        for (int i = 0; i < Mathf.Max(1, Mathf.RoundToInt(def.Value)); i++) {
-                            Pickup.Spawn(Front, def.Produces, 1);
-                        }
-                    }
-                    break;
                 case BuildingEffect.Heal:
                     if (timer > def.Interval / Placed.Level) {
                         timer = 0f;
@@ -102,6 +98,25 @@ namespace Erth.Village {
                         Shoot(g);
                     }
                     break;
+            }
+        }
+
+        // 심은 것은 밭 위에 겹쳐 그린다. 물을 준 밭은 흙이 짙다
+        private void ShowCrop(Game g) {
+            if (crop == null) {
+                var go = new GameObject("Crop");
+                go.transform.SetParent(sr.transform, false);
+                crop = go.AddComponent<SpriteRenderer>();
+                crop.sortingOrder = 1;
+            }
+            var plot = LifeService.PlotAt(g.Life, Placed.X, Placed.Y);
+            crop.enabled = plot != null;
+            if (plot != null) {
+                int stage = LifeService.IsRipe(plot) ? 2 : plot.Days > 0 ? 1 : 0;
+                crop.sprite = WorldArt.Crop((int)plot.Crop, stage);
+                if (plot.Watered) {
+                    sr.color = new Color(0.75f, 0.7f, 0.7f);
+                }
             }
         }
 

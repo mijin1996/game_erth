@@ -168,7 +168,8 @@ namespace Erth.EditorTools {
             (SceneNames.Hud, "자원 · 체력 · 시계 · 목표 표시 — UI/Hud.cs"),
             (SceneNames.Touch, "휴대폰 · 태블릿 터치 조작 (GameBootstrap 의 기기 설정) — UI/TouchControls.cs"),
             (SceneNames.Menus, "타이틀 · 일시정지 · 게임오버 · 엔딩 화면 — UI/Overlays.cs"),
-            (SceneNames.Wardrobe, "상점 앞에서 여는 옷장 (골드로 외모 사기 · 갈아입기, 조각은 하이어라키에서 수정) — UI/WardrobeScreen.cs"),
+            (SceneNames.Wardrobe, "상점 앞에서 여는 상점 화면 (골드로 외모 사기 · 갈아입기, 조각은 하이어라키에서 수정) — UI/WardrobeScreen.cs"),
+            (SceneNames.Life, "모닥불 요리 · 상점 진열 화면 (하이어라키에서 수정) — UI/LifeScreen.cs"),
             (SceneNames.Guide, "처음 플레이 조작 익히기 (반투명 화면 · 큰 키 하나씩, 인스펙터에서 단계 · 글자 크기 수정, 게임 중 H 로 다시 보기) — UI/ControlsGuide.cs"),
         };
 
@@ -481,6 +482,11 @@ namespace Erth.EditorTools {
             w.bossX = layout.BossX;
         }
 
+        /// <summary>erth-data.json 의 world 에 자리가 있는 표식인가. 나무 · 바위 · 할머니 · 보리 · 수호자는 아니다.</summary>
+        public static bool StoredInData(MapMarkerKind kind) {
+            return kind <= MapMarkerKind.Boss;
+        }
+
         /// <summary>데이터 파일 값으로 마커를 옮긴다 (되돌리기 가능).</summary>
         public static void LoadFromData(MapPreview preview) {
             preview.Rebuild();
@@ -498,6 +504,9 @@ namespace Erth.EditorTools {
             }
             bool changed = rifts.Count != riftMarkers.Count;
             foreach (var m in preview.GetComponentsInChildren<MapMarker>(true)) {
+                if (!StoredInData(m.kind)) {
+                    continue;   // 씬에 놓은 자리가 원본이라 건드리지 않는다
+                }
                 int index = m.kind == MapMarkerKind.Rift ? preview.Markers(MapMarkerKind.Rift).IndexOf(m) : 0;
                 Vector3 pos = preview.DataPosition(m.kind, index);
                 if ((m.transform.position - pos).sqrMagnitude > 1e-6f) {

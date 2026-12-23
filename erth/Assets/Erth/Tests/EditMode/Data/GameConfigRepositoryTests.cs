@@ -40,7 +40,7 @@ namespace Erth.Tests.Data {
             // Assert
             Assert.AreEqual(3, cfg.Weapons.Count);
             Assert.AreEqual(3, cfg.Enemies.Count);
-            Assert.AreEqual(13, cfg.Buildings.Count);
+            Assert.AreEqual(14, cfg.Buildings.Count);
             Assert.AreEqual(4, cfg.Story.Pages.Count);
             Assert.AreEqual(3, cfg.World.Rifts.Count);
             Assert.AreEqual(4, cfg.Magic.Elements.Count);

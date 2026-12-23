@@ -28,10 +28,10 @@
 - **THEN** 대화만 닫히고 같은 입력으로 공격하거나 다시 말을 걸지 않는다
 
 ### Requirement: PC keyboard layout
-헷갈리지 않게 동작마다 키는 하나여야 한다(SHALL). 1P는 WASD 이동 · X 공격 · Space 점프 · C 구르기 · V 마법 · E 속성 · Q 무기 · B 건설 · Esc 일시정지다. 보조 키는 두지 않는다.
+헷갈리지 않게 동작마다 키는 하나여야 한다(SHALL). 1P는 WASD 이동 · F 공격 · Space 점프 · C 구르기 · V 마법 · E 속성 · Q 무기 · B 건설 · Esc 일시정지다. 보조 키는 두지 않는다.
 
-#### Scenario: Attack with X
-- **WHEN** 1P가 X를 누른다
+#### Scenario: Attack with F
+- **WHEN** 1P가 F를 누른다
 - **THEN** 공격하고, 주민 옆이면 말을 건다
 
 #### Scenario: Jump with Space

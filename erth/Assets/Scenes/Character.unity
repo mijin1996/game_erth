@@ -4566,7 +4566,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\uC544\uB798\uC637"
+  m_Text: "\uD558\uC758"
 --- !u!222 &637051372
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9478,7 +9478,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\uC717\uC637"
+  m_Text: "\uC0C1\uC758"
 --- !u!222 &1414455258
 CanvasRenderer:
   m_ObjectHideFlags: 0

@@ -29,6 +29,8 @@ namespace Erth {
         public const string Touch = "TouchControls";
         public const string Menus = "Menus (Overlays)";
         public const string Wardrobe = "Wardrobe (WardrobeScreen)";
+        public const string Life = "Life (LifeScreen)";
+        public const string Living = "Living (LivingWorld)";
         public const string Guide = "ControlsGuide";
 
         /// <summary>예전 이름(짧은 영어 · 한글) → 지금 이름 (이미 만든 씬을 열 때 바꿔 준다).</summary>

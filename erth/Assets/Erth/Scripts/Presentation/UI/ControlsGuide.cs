@@ -24,7 +24,7 @@ namespace Erth.UI {
         [Tooltip("짧은 이름 (예: 공격)")]
         public string label;
 
-        [Tooltip("키보드 · 마우스 키 — 띄어쓰기로 키 하나씩, / 는 '또는' (예: X / 왼클릭)")]
+        [Tooltip("키보드 · 마우스 키 — 띄어쓰기로 키 하나씩, / 는 '또는' (예: F / 왼클릭)")]
         public string keys;
 
         [Tooltip("휴대폰 · 태블릿에서 보일 버튼 이름 (예: 공격 버튼)")]
@@ -110,7 +110,7 @@ namespace Erth.UI {
         public static List<GuideTile> DefaultTiles() {
             return new List<GuideTile> {
                 new GuideTile("이동", "W A S D", "왼쪽 스틱", "계속 걸으면 달리기", GuideAction.Move, true),
-                new GuideTile("공격 · 말 걸기", "X / 왼클릭", "공격 버튼", "나무 · 바위도 캐요", GuideAction.Attack, true),
+                new GuideTile("공격 · 말 걸기", "F / 왼클릭", "공격 버튼", "나무 · 바위도 캐요", GuideAction.Attack, true),
                 new GuideTile("점프", "Space", "점프 버튼", "탄을 뛰어넘어요", GuideAction.Jump, true),
                 new GuideTile("구르기", "C", "구르기 버튼", "구르는 동안 무적", GuideAction.Roll, true),
                 new GuideTile("마법", "V / 오른클릭", "마법 버튼", "이야기를 진행하면 배워요", GuideAction.Magic, false),
@@ -236,7 +236,7 @@ namespace Erth.UI {
             counterText = UiKit.Label(s, "Counter", c, new Vector2(0f, 74f), new Vector2(400f, 20f), 14, TextAnchor.MiddleCenter, th.gold, "조작 익히기  2 / 4");
             labelText = UiKit.Label(s, "Label", c, new Vector2(0f, 40f), new Vector2(560f, 36f), 28, TextAnchor.MiddleCenter, th.paper, "공격 · 말 걸기");
             keysArea = UiKit.Area(s, "Keys", c, new Vector2(0f, -4f), new Vector2(560f, 50f));
-            Keycaps(keysArea, "X / 왼클릭", Vector2.zero, keyFontSize, false, null);
+            Keycaps(keysArea, "F / 왼클릭", Vector2.zero, keyFontSize, false, null);
             tipText = UiKit.Label(s, "Tip", c, new Vector2(0f, -54f), new Vector2(560f, 22f), 16, TextAnchor.MiddleCenter, th.muted, "나무 · 바위도 캐요");
             howText = UiKit.Label(s, "How", c, new Vector2(0f, -84f), new Vector2(560f, 16f), 12, TextAnchor.MiddleCenter, th.muted, "직접 해 보면 다음으로 · Tab 건너뛰기");
 
@@ -410,7 +410,7 @@ namespace Erth.UI {
                     return K(Key.W, Key.A, Key.S, Key.D)
                         || (pad != null && pad.leftStick.ReadValue().magnitude > 0.5f);
                 case GuideAction.Attack:
-                    return K(Key.X) || (mouse != null && mouse.leftButton.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+                    return K(Key.F) || (mouse != null && mouse.leftButton.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
                 case GuideAction.Jump:
                     return K(Key.Space) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
                 case GuideAction.Roll:

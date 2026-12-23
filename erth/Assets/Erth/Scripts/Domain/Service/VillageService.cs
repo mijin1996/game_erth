@@ -21,6 +21,8 @@ namespace Erth.Domain.Service {
         public event Action<PlacedBuilding, bool> Built;
         public event Action<PlacedBuilding> Damaged;
         public event Action<PlacedBuilding> Repaired;
+        /// <summary>옮긴 뒤에 알린다 (건물, 옮기기 전 자리).</summary>
+        public event Action<PlacedBuilding, int, int> Moved;
 
         public VillageService(GameConfig config) {
             this.config = config;
@@ -58,6 +60,17 @@ namespace Erth.Domain.Service {
 
         public int Count(string id) {
             return buildings.FindAll(b => b.Id == id).Count;
+        }
+
+        /// <summary>채집 한 번에 더 얻는 개수 (제재소 → wood, 채석장 → stone). 파손되면 절반.</summary>
+        public int GatherBonus(string res) {
+            int sum = 0;
+            foreach (var spec in config.Buildings) {
+                if (spec.Effect == BuildingEffect.Gather && spec.Produces == res) {
+                    sum += PowerOf(spec.Id);
+                }
+            }
+            return sum;
         }
 
         public int LevelOf(string id) {
@@ -154,6 +167,9 @@ namespace Erth.Domain.Service {
             if (!spec.IsDeco && Find(id) != null) {
                 return Reject(BuildError.AlreadyBuilt);
             }
+            if (id == LifeService.FieldId && Count(id) >= LifeService.MaxFields) {
+                return Reject(BuildError.AlreadyBuilt);
+            }
             var cost = spec.CostAt(0);
             return wallet.CanAfford(cost)
                 ? Result<BuildPlan, BuildRejection>.Ok(new BuildPlan(id, x, y, null, cost))
@@ -181,6 +197,34 @@ namespace Erth.Domain.Service {
                 Built?.Invoke(placed, false);
             }
             return plan;
+        }
+
+        /// <summary>지은 건물을 (x, y)로 옮길 수 있는가 (값은 들지 않는다. 자기 자리와 겹치는 것은 괜찮다).</summary>
+        public Result<Unit, BuildError> CanMove(PlacedBuilding building, int x, int y) {
+            int size = SizeOf(building.Id);
+            if (!config.World.Village.Contains(x, y, size)) {
+                return Result<Unit, BuildError>.Fail(BuildError.OutOfVillage);
+            }
+            if (CoversFire(x, y, size)) {
+                return Result<Unit, BuildError>.Fail(BuildError.Overlap);
+            }
+            foreach (var b in buildings) {
+                int s = SizeOf(b.Id);
+                if (b != building && x < b.X + s && x + size > b.X && y < b.Y + s && y + size > b.Y) {
+                    return Result<Unit, BuildError>.Fail(BuildError.Overlap);
+                }
+            }
+            return Result<Unit, BuildError>.Ok(Unit.Value);
+        }
+
+        public Result<Unit, BuildError> Move(PlacedBuilding building, int x, int y) {
+            var check = CanMove(building, x, y);
+            if (check.IsSuccess) {
+                int oldX = building.X, oldY = building.Y;
+                building.MoveTo(x, y);
+                Moved?.Invoke(building, oldX, oldY);
+            }
+            return check;
         }
 
         public void Restore(IEnumerable<PlacedBuildingState> saved) {

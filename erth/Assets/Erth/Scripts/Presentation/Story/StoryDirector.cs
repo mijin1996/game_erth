@@ -1,3 +1,4 @@
+using Erth.Input;
 using System;
 using System.Collections.Generic;
 using Erth.Art;
@@ -104,7 +105,9 @@ namespace Erth.Story {
             }
         }
 
-        public bool TryTalk(PlayerController p) {
+        private const float ClickRadius = 1.2f;
+
+        public bool TryTalk(PlayerController p, Vector2? click = null) {
             Npc best = null;
             float bd = Npc.TalkRadius;
             foreach (var n in Active()) {
@@ -114,7 +117,8 @@ namespace Erth.Story {
                     best = n;
                 }
             }
-            if (best == null) {
+            // 클릭이면 그 주민(발 위 반 칸이 몸 가운데)을 눌러야 한다
+            if (best == null || !PointerTarget.Hits(click, (Vector2)best.transform.position + new Vector2(0f, 0.5f), ClickRadius)) {
                 return false;
             }
             Talk(best.Id);
@@ -134,10 +138,17 @@ namespace Erth.Story {
 
         private void Talk(string id) {
             var g = Game.I;
+            if (g.TryDeliver(id)) {
+                return;
+            }
             switch (id) {
                 case "momo":
-                    // 모모는 모닥불에 산다 — 모닥불 = 자는 곳
-                    g.Overlays.ShowSleep(CanSleep(g), TellTip);
+                    // 잠은 집에서. 집이 아직 없을 때만 모닥불에서 잔다
+                    if (g.HasHouse) {
+                        TellTip();
+                    } else {
+                        g.Overlays.ShowSleep(CanSleep(g), TellTip);
+                    }
                     break;
                 case "grandma":
                     TalkGrandma(g);
@@ -293,7 +304,9 @@ namespace Erth.Story {
             }
             grandma.Wants = story.Stage == StoryStage.TalkToGrandma;
             haru.Wants = true;
-            bori.Wants = !story.BoriFound || (story.BoriHome && Time.time - boriBread > 60f);
+            bori.Wants = !story.BoriFound || (story.BoriHome && Time.time - boriBread > 60f) || g.IsRequester("bori");
+            grandma.Wants |= g.IsRequester("grandma");
+            momo.Wants = g.IsRequester("momo");
             if (g.Paused) {
                 return;
             }
@@ -319,6 +332,9 @@ namespace Erth.Story {
         /// <summary>HUD 왼쪽 위 목표 (제목, 할 일).</summary>
         public (string title, string objective) QuestText() {
             var g = Game.I;
+            if (g.TryGuideText(out var guide)) {
+                return guide;
+            }
             var pages = g.Data.Story.Pages;
             switch (story.Stage) {
                 case StoryStage.Intro:
@@ -332,7 +348,7 @@ namespace Erth.Story {
                     int i = Mathf.Max(0, story.NextPageIndex);
                     return ($"숲의 이야기 {story.CompletedCount}/{pages.Count}", PageObjective(g, pages[i]));
                 default:
-                    return ("숲의 이야기 완성", "섬을 자유롭게 꾸며 보세요");
+                    return ("숲의 이야기 완성", "마을을 꾸미고 수집 도감을 채워 보세요.");
             }
         }
 

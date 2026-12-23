@@ -13,5 +13,7 @@ namespace Erth.Domain.Model {
         IReadOnlyList<PlacedBuildingState> Buildings, StorySnapshot Story, bool HaruJoined, float PlayTime,
         int MaxHp0, int MaxHp1, int Kills, int Combos, IReadOnlyList<string> FoundCombos,
         ClockState Clock = null, DayTally Today = null, ThreatLevel Threat = ThreatLevel.Calm, bool HaruResting = false,
-        OwnedLooks Owned = null, DailyRequestState Requests = null);
+        OwnedLooks Owned = null, DailyRequestState Requests = null, LifeState Life = null,
+        int Guide = 0, int GuideDay = 1, int DayWood = 0, int DayStone = 0,
+        int Found = 0, int DeliveredDay = 0, IReadOnlyList<int> DaySold = null, int DaySoldGold = 0);
 }

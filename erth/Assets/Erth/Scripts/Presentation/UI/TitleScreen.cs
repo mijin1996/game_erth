@@ -4,6 +4,7 @@ using Erth.Data.DataSource;
 using Erth.Data.Repository;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using Erth.Fx;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,7 +13,7 @@ using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>
-    /// 타이틀 씬: 혼자 · 둘이 · 이어 하기 · 끝내기. 화면(버튼 · 배경 · 그림)은 씬에 놓여 있어 하이어라키에서 옮기고 고친다.
+    /// 타이틀 씬: 게스트(저장이 있으면 이어 함) · 로그인(준비 중) · 음량 · 끝내기 아이콘. 화면(버튼 · 배경 · 그림)은 씬에 놓여 있어 하이어라키에서 옮기고 고친다.
     /// 이 컴포넌트는 버튼을 기능에 잇고, 주인공 · 모닥불 · 할머니 그림을 움직이기만 한다 (주인공은 누른 곳으로 걸어간다).
     /// </summary>
     public sealed class TitleScreen : MonoBehaviour {
@@ -25,6 +26,16 @@ namespace Erth.UI {
         public Button coopButton;
         public Button continueButton;
         public Button quitButton;
+        public Button loginButton;
+        public GameObject loginNotice;
+        public Button loginCloseButton;
+        [Header("음량 (오른쪽 아래 아이콘)")]
+        public Button volumeButton;
+        public GameObject volumePanel;
+        public Button musicDown, musicUp, sfxDown, sfxUp, volumeCloseButton, restartButton;
+        public Text musicText, sfxText;
+
+        private bool hasSave, restartAsked;
 
         [Header("움직이는 그림 (비워도 됨)")]
         public Image heroImage;
@@ -56,23 +67,223 @@ namespace Erth.UI {
                 UiKit.SetFont(font);
             }
             UiKit.EnsureEventSystem();
-            Bind(soloButton, () => SceneFlow.ToCharacter(GameMode.Solo));
-            Bind(coopButton, () => SceneFlow.ToCharacter(GameMode.LocalCoop));
-            Bind(continueButton, () => {
-                GameSession.RequestContinue();
-                SceneFlow.ToPlay();
+            EnsureMenu();
+            EnsureSimpleMenu();
+            EnsureCloseX();
+            Bind(volumeButton, () => ShowVolume(true));
+            Bind(volumeCloseButton, () => ShowVolume(false));
+            Bind(musicDown, () => ChangeVolume(-0.1f, 0f));
+            Bind(musicUp, () => ChangeVolume(0.1f, 0f));
+            Bind(sfxDown, () => ChangeVolume(0f, -0.1f));
+            Bind(sfxUp, () => ChangeVolume(0f, 0.1f));
+            Bind(restartButton, AskRestart);
+            Bind(loginButton, () => ShowLoginNotice(true));
+            Bind(loginCloseButton, () => ShowLoginNotice(false));
+            // 저장이 있으면 이어 하고, 없으면 새로 시작한다. 처음부터 다시는 음량 창 아래에 있다
+            Bind(soloButton, () => {
+                if (hasSave) {
+                    GameSession.RequestContinue();
+                    SceneFlow.ToPlay();
+                } else {
+                    SceneFlow.ToCharacter(GameMode.Solo);
+                }
             });
-            Bind(quitButton, Application.Quit);
-            bool hasSave = GameBootstrap.CreateSaveRepository().Exists;
-            if (continueButton != null) {
-                continueButton.interactable = hasSave;
+            if (Game.LocalCoopEnabled) {
+                Bind(coopButton, () => SceneFlow.ToCharacter(GameMode.LocalCoop));
+            } else if (coopButton != null) {
+                coopButton.gameObject.SetActive(false);
             }
-            UiKit.Select(hasSave ? continueButton : soloButton);
+            Bind(quitButton, Application.Quit);
+            hasSave = GameBootstrap.CreateSaveRepository().Exists;
+            if (continueButton != null) {
+                continueButton.gameObject.SetActive(false);
+            }
+            UiKit.Select(soloButton);
             LoadHero();
             sparkBase = new Vector2[sparks == null ? 0 : sparks.Length];
             for (int i = 0; i < sparkBase.Length; i++) {
                 sparkBase[i] = sparks[i].anchoredPosition;
             }
+        }
+
+        /// <summary>
+        /// 같은 크기 버튼(이어하기 · 게스트 · 로그인하기)을 세로로, 끝내기는 오른쪽 아래 아이콘으로.
+        /// 로그인 버튼이 없는(예전에 놓은) 화면만 한 번 옮긴다 — 그 뒤 하이어라키에서 고친 값은 그대로 둔다.
+        /// </summary>
+        public bool EnsureMenu() {
+            if (loginButton != null || soloButton == null || continueButton == null || quitButton == null) {
+                return false;
+            }
+            if (theme != null) {
+                UiKit.Theme = theme;
+            }
+            if (font != null) {
+                UiKit.SetFont(font);
+            }
+            var menu = (RectTransform)soloButton.transform.parent;
+            var root = menu.parent;
+            var center = new Vector2(0.5f, 0.5f);
+            var size = new Vector2(200f, 30f);
+            menu.sizeDelta = new Vector2(250f, 112f);
+            if (menu.TryGetComponent<Image>(out var back)) {
+                back.enabled = false;
+            }
+            loginButton = UiKit.MakeButton(menu, "Login Button", center, new Vector2(0f, -34f), size, "로그인하기", null);
+            Place(continueButton, center, new Vector2(0f, 34f), size, "이어하기");
+            Place(soloButton, center, Vector2.zero, size, "게스트");
+            UiKit.Highlight(continueButton, true);
+            UiKit.Highlight(soloButton, false);
+            UiKit.Highlight(loginButton, false);
+
+            quitButton.transform.SetParent(root, false);
+            Place(quitButton, new Vector2(1f, 0f), new Vector2(-8f, 8f), new Vector2(28f, 28f), "");
+            UiKit.Ghost(quitButton);
+            PowerIcon(quitButton.transform);
+
+            var shade = UiKit.Fill(root, "Login Notice", new Color(0f, 0f, 0f, 0.55f));
+            shade.raycastTarget = true;
+            loginNotice = shade.gameObject;
+            var box = UiKit.Box(shade.transform, "Box", center, Vector2.zero, new Vector2(220f, 86f), UiKit.Panel).transform;
+            UiKit.Label(box, "Message", center, new Vector2(0f, 18f), new Vector2(200f, 18f), 14, TextAnchor.MiddleCenter, UiKit.Gold, "로그인은 준비 중이에요");
+            loginCloseButton = UiKit.MakeButton(box, "Close Button", center, new Vector2(0f, -20f), new Vector2(90f, 26f), "확인", null);
+            loginNotice.SetActive(false);
+            return true;
+        }
+
+        private static void Place(Button b, Vector2 anchor, Vector2 pos, Vector2 size, string text) {
+            var r = (RectTransform)b.transform;
+            r.anchorMin = anchor;
+            r.anchorMax = anchor;
+            r.pivot = anchor;
+            r.anchoredPosition = pos;
+            r.sizeDelta = size;
+            var label = b.GetComponentInChildren<Text>(true);
+            if (label != null) {
+                label.text = text;
+                var lr = label.rectTransform;
+                lr.anchorMin = Vector2.zero;
+                lr.anchorMax = Vector2.one;
+                lr.offsetMin = Vector2.zero;
+                lr.offsetMax = Vector2.zero;
+            }
+        }
+
+        // 전원 모양 도트 (28×28 버튼 가운데, 왼쪽 위 기준 좌표)
+        private static void PowerIcon(Transform button) {
+            var dots = new (float x, float y)[] {
+                (9, 9), (7, 11), (7, 13), (7, 15), (7, 17), (9, 19), (11, 21), (13, 21),
+                (15, 21), (17, 19), (19, 17), (19, 15), (19, 13), (19, 11), (17, 9)
+            };
+            var icon = UiKit.Area(button, "Icon", new Vector2(0f, 1f), Vector2.zero, new Vector2(28f, 28f));
+            Dot(icon, new Vector2(13f, -5f), new Vector2(2f, 10f));
+            foreach (var (x, y) in dots) {
+                Dot(icon, new Vector2(x, -y), new Vector2(2f, 2f));
+            }
+        }
+
+        private static void Dot(Transform parent, Vector2 pos, Vector2 size) {
+            var img = UiKit.Area(parent, "Dot", new Vector2(0f, 1f), pos, size).gameObject.AddComponent<Image>();
+            var color = UiKit.Paper;
+            color.a = 1f;
+            img.color = color;
+            img.raycastTarget = false;
+        }
+
+        /// <summary>
+        /// 가운데는 게스트 · 로그인하기만, 오른쪽 아래에 음량 · 끝내기 아이콘.
+        /// 음량 버튼이 없는 화면만 한 번 옮긴다 — 그 뒤 하이어라키에서 고친 값은 그대로 둔다.
+        /// </summary>
+        public bool EnsureSimpleMenu() {
+            if (volumeButton != null || loginButton == null) {
+                return false;
+            }
+            if (theme != null) {
+                UiKit.Theme = theme;
+            }
+            if (font != null) {
+                UiKit.SetFont(font);
+            }
+            var menu = soloButton.transform.parent;
+            var root = menu.parent;
+            var center = new Vector2(0.5f, 0.5f);
+            var size = new Vector2(200f, 30f);
+            continueButton.gameObject.SetActive(false);
+            Place(soloButton, center, new Vector2(0f, 17f), size, "게스트");
+            Place(loginButton, center, new Vector2(0f, -17f), size, "로그인하기");
+            UiKit.Highlight(soloButton, true);
+
+            volumeButton = UiKit.MakeButton(root, "Volume Button", new Vector2(1f, 0f), new Vector2(-42f, 8f), new Vector2(28f, 28f), "", null);
+            UiKit.Ghost(volumeButton);
+            var icon = UiKit.Area(volumeButton.transform, "Icon", new Vector2(0f, 1f), Vector2.zero, new Vector2(28f, 28f));
+            foreach (var (x, y, w, h) in new (float, float, float, float)[] { (6, 11, 5, 6), (11, 9, 2, 10), (13, 7, 2, 14), (17, 11, 2, 6), (20, 8, 2, 12) }) {
+                Dot(icon, new Vector2(x, -y), new Vector2(w, h));
+            }
+
+            var shade = UiKit.Fill(root, "Volume Panel", new Color(0f, 0f, 0f, 0.55f));
+            shade.raycastTarget = true;
+            volumePanel = shade.gameObject;
+            var box = UiKit.Box(shade.transform, "Box", center, Vector2.zero, new Vector2(240f, 170f), UiKit.Panel).transform;
+            UiKit.Label(box, "Title", center, new Vector2(0f, 66f), new Vector2(200f, 18f), 14, TextAnchor.MiddleCenter, UiKit.Gold, "음량");
+            musicText = Row(box, "Music", 36f, "음악 80%", out musicDown, out musicUp);
+            sfxText = Row(box, "Sfx", 4f, "효과음 80%", out sfxDown, out sfxUp);
+            volumeCloseButton = UiKit.MakeButton(box, "Close Button", center, new Vector2(0f, -30f), new Vector2(90f, 26f), "닫기", null);
+            restartButton = UiKit.MakeButton(box, "Restart Button", center, new Vector2(0f, -64f), new Vector2(200f, 24f), "처음부터 다시", null);
+            UiKit.Ghost(restartButton);
+            volumePanel.SetActive(false);
+            return true;
+        }
+
+        /// <summary>안내 · 음량 창의 닫는 버튼을 오른쪽 위 X 로. 이미 X 면 그대로 둔다.</summary>
+        public bool EnsureCloseX() {
+            bool changed = false;
+            foreach (var b in new[] { loginCloseButton, volumeCloseButton }) {
+                changed |= UiKit.DockClose(b, 4f, 22f);
+            }
+            return changed;
+        }
+
+        private static Text Row(Transform box, string name, float y, string text, out Button down, out Button up) {
+            var center = new Vector2(0.5f, 0.5f);
+            down = UiKit.MakeButton(box, name + " Down", center, new Vector2(-80f, y), new Vector2(28f, 26f), "\u2212", null);
+            up = UiKit.MakeButton(box, name + " Up", center, new Vector2(80f, y), new Vector2(28f, 26f), "+", null);
+            return UiKit.Label(box, name + " Text", center, new Vector2(0f, y), new Vector2(120f, 18f), 13, TextAnchor.MiddleCenter, UiKit.Paper, text);
+        }
+
+        private void ShowVolume(bool show) {
+            volumePanel.SetActive(show);
+            restartAsked = false;
+            restartButton.gameObject.SetActive(hasSave);
+            UiKit.SetButtonText(restartButton, "처음부터 다시");
+            ChangeVolume(0f, 0f);
+            UiKit.Select(show ? volumeCloseButton : volumeButton);
+        }
+
+        // 바꾼 값은 바로 저장해 게임 안 설정과 같이 쓴다
+        private void ChangeVolume(float music, float sfx) {
+            var repo = new PlayerPrefsSettingsRepository();
+            var s = repo.Load();
+            if (music != 0f || sfx != 0f) {
+                s = s.With(music: Mathf.Clamp01(s.Music + music), sfx: Mathf.Clamp01(s.Sfx + sfx));
+                repo.Save(s);
+                SceneMusic.SetVolume(s.Music);
+            }
+            musicText.text = $"음악 {Mathf.RoundToInt(s.Music * 100f)}%";
+            sfxText.text = $"효과음 {Mathf.RoundToInt(s.Sfx * 100f)}%";
+        }
+
+        // 저장을 덮어쓰게 되므로 두 번 눌러야 한다
+        private void AskRestart() {
+            if (!restartAsked) {
+                restartAsked = true;
+                UiKit.SetButtonText(restartButton, "한 번 더 누르면 새로 시작");
+                return;
+            }
+            SceneFlow.ToCharacter(GameMode.Solo);
+        }
+
+        private void ShowLoginNotice(bool show) {
+            loginNotice.SetActive(show);
+            UiKit.Select(show ? loginCloseButton : loginButton);
         }
 
         private static void Bind(Button b, UnityEngine.Events.UnityAction action) {
@@ -117,7 +328,7 @@ namespace Erth.UI {
 
         // 버튼 위를 누른 것은 버튼 몫이다
         private void Tap(Vector2 screenPoint) {
-            if (heroImage == null || OverButton(screenPoint)) {
+            if (heroImage == null || (loginNotice != null && loginNotice.activeSelf) || (volumePanel != null && volumePanel.activeSelf) || OverButton(screenPoint)) {
                 return;
             }
             var rect = heroImage.rectTransform;

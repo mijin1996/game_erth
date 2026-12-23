@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Erth.Data.Dto;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 
 namespace Erth.Data.Mapper {
     /// <summary>저장 DTO ↔ 도메인 SaveState. 옛 버전(1) 파일도 빈 칸을 기본값으로 채워 읽는다.</summary>
@@ -36,7 +37,24 @@ namespace Erth.Data.Mapper {
                 (ThreatLevel)Math.Max(0, Math.Min(2, d.threat)),
                 d.haruResting,
                 d.ownedLooks == null || d.ownedLooks.Length == 0 ? null : OwnedLooks.FromArray(d.ownedLooks),
-                RequestsFrom(d));
+                RequestsFrom(d),
+                LifeFrom(d),
+                d.guide, d.guideDay, d.dayWood, d.dayStone,
+                d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold);
+        }
+
+        // 생활 칸이 없는 옛 저장은 빈 상태. 0은 딸기라서 버프는 요리 번호만 인정한다 (LifeService.Restore)
+        private static LifeState LifeFrom(SaveDto d) {
+            var plots = new List<FarmPlot>();
+            if (d.plotX != null && d.plotY != null && d.plotCrop != null && d.plotDays != null && d.plotWatered != null) {
+                int n = Math.Min(d.plotX.Length, Math.Min(d.plotY.Length, Math.Min(d.plotCrop.Length, Math.Min(d.plotDays.Length, d.plotWatered.Length))));
+                for (int i = 0; i < n; i++) {
+                    if (d.plotCrop[i] >= 0 && d.plotCrop[i] < (int)ItemId.Jam) {
+                        plots.Add(new FarmPlot(d.plotX[i], d.plotY[i], (ItemId)d.plotCrop[i], Math.Max(0, d.plotDays[i]), d.plotWatered[i]));
+                    }
+                }
+            }
+            return LifeService.Restore(plots, d.items, d.stall, d.buff);
         }
 
         // 의뢰 칸이 없거나 모양이 맞지 않는 옛 저장은 "의뢰 없음"으로 읽는다
@@ -65,7 +83,26 @@ namespace Erth.Data.Mapper {
             for (int i = 0; i < found.Length; i++) {
                 found[i] = s.FoundCombos[i];
             }
+            var life = s.Life ?? LifeService.Empty;
+            var plots = new List<FarmPlot>(life.Plots);
+            var stall = new List<ItemId>(life.Stall);
             return new SaveDto {
+                plotX = plots.ConvertAll(p => p.X).ToArray(),
+                plotY = plots.ConvertAll(p => p.Y).ToArray(),
+                plotCrop = plots.ConvertAll(p => (int)p.Crop).ToArray(),
+                plotDays = plots.ConvertAll(p => p.Days).ToArray(),
+                plotWatered = plots.ConvertAll(p => p.Watered).ToArray(),
+                items = new List<int>(life.Items).ToArray(),
+                stall = stall.ConvertAll(i => (int)i).ToArray(),
+                buff = life.Buff,
+                guide = s.Guide,
+                guideDay = s.GuideDay,
+                dayWood = s.DayWood,
+                dayStone = s.DayStone,
+                found = s.Found,
+                deliveredDay = s.DeliveredDay,
+                daySold = s.DaySold == null ? null : new List<int>(s.DaySold).ToArray(),
+                daySoldGold = s.DaySoldGold,
                 version = CurrentVersion,
                 playerName = s.PlayerName,
                 look = s.Look.ToArray(),

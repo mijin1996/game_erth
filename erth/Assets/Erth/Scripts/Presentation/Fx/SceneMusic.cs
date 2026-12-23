@@ -34,6 +34,13 @@ namespace Erth.Fx {
             }
         }
 
+        /// <summary>음량 창에서 바꾼 음악 크기를 지금 나오는 곡에 바로 적용한다.</summary>
+        public static void SetVolume(float level) {
+            if (current != null) {
+                current.GetComponent<AudioSource>().volume = current.volume * level;
+            }
+        }
+
         public static void StopAll() {
             if (current != null) {
                 Destroy(current.gameObject);

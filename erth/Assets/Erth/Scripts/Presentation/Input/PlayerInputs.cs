@@ -56,14 +56,14 @@ namespace Erth.Input {
         }
     }
 
-    /// <summary>키 배치 한 벌. 헷갈리지 않게 동작마다 키는 하나 (PC: Space 점프 · X 공격 · C 구르기 · V 마법).</summary>
+    /// <summary>키 배치 한 벌. 헷갈리지 않게 동작마다 키는 하나 (PC: Space 점프 · F 공격 · C 구르기 · V 마법).</summary>
     public sealed class KeyScheme {
         public Key Up, Down, Left, Right;
         public Key Attack, Roll, Jump, Swap, Build, Cast, Element;
 
         public static readonly KeyScheme Player1 = new KeyScheme {
             Up = Key.W, Down = Key.S, Left = Key.A, Right = Key.D,
-            Attack = Key.X, Roll = Key.C, Jump = Key.Space, Swap = Key.Q, Build = Key.Z, Cast = Key.V, Element = Key.E
+            Attack = Key.F, Roll = Key.C, Jump = Key.Space, Swap = Key.Q, Build = Key.Z, Cast = Key.V, Element = Key.E
         };
 
         public static readonly KeyScheme Player2 = new KeyScheme {

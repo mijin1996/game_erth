@@ -107,7 +107,7 @@ namespace Erth.EditorTools {
             var quit = UiKit.MakeButton(menu, "Quit Button", new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(200f, 26f), "끝내기", null);
             UiKit.Ghost(quit);
             UiKit.Label(root, "Controls Line", new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(620f, 14f), 10, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.8f),
-                "WASD 이동 · X 공격 · Space 점프 · C 구르기 · V 마법 · 게임 중 H 조작법");
+                "WASD 이동 · F 공격 · Space 점프 · C 구르기 · V 마법 · 게임 중 H 조작법");
 
             var screen = new GameObject("Title (TitleScreen)").AddComponent<TitleScreen>();
             screen.theme = theme;

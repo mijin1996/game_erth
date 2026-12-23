@@ -22,7 +22,7 @@ namespace Erth.UI {
             new CreatorStep("피부", "마음에 드는 피부색을 골라요", (LookPart.Skin, "피부색")),
             new CreatorStep("머리", "머리 모양과 색", (LookPart.Hair, "모양"), (LookPart.HairColor, "색")),
             new CreatorStep("눈", "눈매를 골라요", (LookPart.Eyes, "눈")),
-            new CreatorStep("옷", "윗옷 · 색 · 아래옷", (LookPart.Top, "윗옷"), (LookPart.TopColor, "색"), (LookPart.Bottom, "아래옷")),
+            new CreatorStep("옷", "상의 · 색 · 하의", (LookPart.Top, "상의"), (LookPart.TopColor, "색"), (LookPart.Bottom, "하의")),
             new CreatorStep("꾸미기", "모자와 소품", (LookPart.Hat, "모자"), (LookPart.Accessory, "소품")),
             new CreatorStep("이름", "이야기 속에서 불릴 이름 (8자까지, 비우면 '나')"),
         };

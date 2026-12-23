@@ -285,6 +285,83 @@ namespace Erth.Art {
             });
         }
 
+        private static readonly string[] CropColors = { "#e8432f", "#d8b98a", "#e8602f", "#ffd23f", "#c98a4b", "#ff8a2a", "#bff0ff", "#ffffff" };
+
+        /// <summary>밭 위에 겹치는 작물. stage 0 새싹 · 1 자람 · 2 다 자람.</summary>
+        public static Sprite Crop(int crop, int stage) {
+            return Cached($"crop_{crop}_{stage}", () => {
+                var p = new PixelCanvas(16, 24);
+                var leaf = Pal.Hex("#3c9a4c");
+                for (int i = 0; i < 2; i++) {
+                    int x = 3 + i * 7;
+                    int h = 2 + stage * 2;
+                    p.Rect(x + 1, 20 - h, 1, h, leaf);
+                    p.Rect(x, 20 - h, 3, 1, leaf);
+                    if (stage == 2) {
+                        p.Rect(x, 16, 3, 3, Pal.Hex(CropColors[crop]));
+                    }
+                }
+                return p.ToSprite(Vector2.zero);
+            });
+        }
+
+        private static readonly string[] DishColors = { "#e43b44", "#e8c060", "#f0b848", "#8a5a3a", "#f08a2a" };
+        private static readonly string[] FishColors = { "#9ab87a", "#6a7080", "#c8d8e8", "#7a6a4a", "#e8826a", "#c8a84a", "#bfe8ff", "#d86a5a" };
+
+        /// <summary>작물 · 요리 · 물고기의 작은 그림.</summary>
+        public static Sprite Item(Domain.Model.ItemId id) {
+            int i = (int)id;
+            return Cached("item_" + i, () => {
+                var p = new PixelCanvas(12, 10);
+                if (i < (int)Domain.Model.ItemId.Jam) {
+                    var c = Pal.Hex(CropColors[i]);
+                    p.Rect(3, 3, 6, 5, c);
+                    p.Rect(4, 2, 4, 7, c);
+                    p.Rect(5, 0, 2, 2, Pal.Hex("#3c9a4c"));
+                } else if (i <= (int)Domain.Model.ItemId.Pie) {
+                    p.Rect(3, 2, 6, 3, Pal.Hex(DishColors[i - (int)Domain.Model.ItemId.Jam]));
+                    p.Rect(1, 5, 10, 2, Pal.Hex("#e8e0d0"));
+                    p.Rect(3, 7, 6, 2, Pal.Hex("#c8bca8"));
+                } else {
+                    var c = Pal.Hex(FishColors[i - (int)Domain.Model.ItemId.Minnow]);
+                    p.Rect(2, 3, 7, 4, c);
+                    p.Rect(3, 2, 4, 6, c);
+                    p.Rect(9, 2, 2, 6, c);
+                    p.Rect(3, 4, 1, 1, Pal.Hex("#202028"));
+                }
+                return p.ToSprite(new Vector2(0.5f, 0.5f));
+            });
+        }
+
+        public static Sprite Pond() {
+            return Cached("pond", () => {
+                var p = new PixelCanvas(80, 48);
+                Ellipse(p, 40, 24, 40, 24, Pal.Hex("#c8b080"));
+                Ellipse(p, 40, 24, 36, 21, Pal.Hex("#4a90c8"));
+                Ellipse(p, 40, 26, 28, 15, Pal.Hex("#3a78b0"));
+                p.Rect(20, 16, 10, 1, Pal.Hex("#bfe8ff"));
+                p.Rect(48, 30, 12, 1, Pal.Hex("#bfe8ff"));
+                return p.ToSprite(new Vector2(0.5f, 0.5f));
+            });
+        }
+
+        private static void Ellipse(PixelCanvas p, int cx, int cy, int rx, int ry, Color32 c) {
+            for (int y = -ry; y < ry; y++) {
+                float v = (y + 0.5f) / ry;
+                int half = Mathf.RoundToInt(rx * Mathf.Sqrt(Mathf.Max(0f, 1f - v * v)));
+                p.Rect(cx - half, cy + y, half * 2, 1, c);
+            }
+        }
+
+        public static Sprite Bobber() {
+            return Cached("bobber", () => {
+                var p = new PixelCanvas(6, 8);
+                p.Rect(1, 1, 4, 3, Pal.Hex("#e43b44"));
+                p.Rect(1, 4, 4, 3, Pal.Hex("#f4f4f4"));
+                return p.ToSprite(new Vector2(0.5f, 0.5f));
+            });
+        }
+
         public static Sprite Pickup(string res) {
             return Cached("pickup_" + res, () => {
                 var p = new PixelCanvas(6, 6);
@@ -342,13 +419,14 @@ namespace Erth.Art {
                         p.Rect(X + 22, Y - 2, 4, 7, Pal.Hex("#6b4423"));
                     }
                     break;
-                case "shop":
-                    p.Rect(X + 3, Y + 12, s - 6, s - 13, Pal.Hex("#d8c08a"));
+                case "shop":   // 모래색 바닥에서 눈에 띄게 빨간 가게 + 지붕 위 동전. 다른 건물처럼 테두리 없음
+                    p.Rect(X + 3, Y + 12, s - 6, s - 13, Pal.Hex("#c93a32"));
                     for (int i = 0; i < 6; i++) {
-                        p.Rect(X + 2 + i * 5, Y + 8, 5, 6, i % 2 == 1 ? Pal.White : Pal.Hex("#e8432f"));
+                        p.Rect(X + 1 + i * 5, Y + 6, 5, 7, i % 2 == 1 ? Pal.Hex("#8e1f26") : Pal.Gold);
                     }
-                    p.Rect(X + 6, Y + 20, s - 12, 4, Pal.Hex("#8a5a2b"));
-                    p.Rect(X + 13, Y + 1, 6, 6, Pal.Gold);
+                    p.Rect(X + 6, Y + 20, s - 12, 4, Pal.Hex("#f7ead0"));
+                    p.Rect(X + 12, Y - 4, 8, 8, Pal.Gold);
+                    p.Rect(X + 15, Y - 2, 2, 4, Pal.Hex("#8e1f26"));
                     break;
                 case "smith":
                     p.Rect(X + 3, Y + 10, s - 6, s - 11, Pal.Hex("#6e6a64"));
@@ -393,6 +471,12 @@ namespace Erth.Art {
                     p.Rect(X + 2, Y + 16, s - 4, s - 18, Pal.Hex("#9aa3ad"));
                     p.Rect(X + 5, Y + 18, s - 10, s - 24, Pal.Hex("#5ec8e5"));
                     p.Rect(X + 14, Y + 6, 4, 14, Pal.Hex("#c9ccd2"));
+                    break;
+                case "field":
+                    p.Rect(X + 1, Y + 2, 14, 13, Pal.Hex("#8a5a2b"));
+                    for (int i = 0; i < 4; i++) {
+                        p.Rect(X + 2, Y + 4 + i * 3, 12, 1, Pal.Hex("#6b4423"));
+                    }
                     break;
                 case "flower":
                     p.Rect(X + 2, Y + 8, 12, 6, Pal.Hex("#3c9a4c"));

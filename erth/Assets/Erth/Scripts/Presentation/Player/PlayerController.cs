@@ -151,10 +151,10 @@ namespace Erth.Player {
                 return;
             }
             castTimer -= dt;
-            Caster.Tick(dt, D.Magic.ManaRegen);
+            Caster.Tick(dt, D.Magic.ManaRegen * G.ManaBonus);
             Controls.Poll();
             var c = Controls.Current;
-            if (Time.frameCount - G.Dialogue.ClosedFrame <= 1 || Time.frameCount - G.Wardrobe.ClosedFrame <= 1) {
+            if (Time.frameCount - G.Dialogue.ClosedFrame <= 1 || Time.frameCount - G.Wardrobe.ClosedFrame <= 1 || Time.frameCount - G.LifeScreen.ClosedFrame <= 1) {
                 c = new PlayerCommands { Move = c.Move };
             }
             AimDir = c.Aim.sqrMagnitude > 0.01f ? c.Aim.normalized : Facing;
@@ -164,11 +164,35 @@ namespace Erth.Player {
                 G.Build.Steer(c.Move, dt);
                 c = new PlayerCommands();
             }
+            if (workTimer > 0f) {
+                workTimer -= dt;
+                c = new PlayerCommands();
+            }
             Move(c, dt);
             UpdateVisual(dt);
+            // 일하는 동안 몸을 눌렀다 편다
+            float bend = workTimer > 0f ? Mathf.Sin(workTimer / WorkSeconds * Mathf.PI) * 0.2f : 0f;
+            body.transform.localScale = new Vector3(1f + bend * 0.5f, 1f - bend, 1f);
+            if (workTimer > 0f) {
+                weapon.enabled = false;   // 다음 프레임에 UpdateWeaponVisual 이 다시 켠다
+            }
         }
 
+        private const float WorkSeconds = 0.35f;
+        private float workTimer;
+
+        /// <summary>심기 · 물 주기 · 거두기: 잠깐 몸을 숙였다 편다.</summary>
+        public void Work() {
+            workTimer = WorkSeconds;
+        }
+
+        // 말 걸기 · 옷장 · 밭에 쓴 공격 키는 뗄 때까지 칼을 휘두르지 않는다
+        private bool attackUsed;
+
         private void HandleActions(PlayerCommands c) {
+            if (!c.AttackHeld) {
+                attackUsed = false;
+            }
             if (Index == 0 && c.Build) {
                 G.Build.Toggle(this);
             }
@@ -176,16 +200,39 @@ namespace Erth.Player {
                 if (c.Swap) {
                     G.Build.NextItem();
                 }
-                if (c.Attack) {
+                if (c.Element) {
+                    G.Build.ToggleMove();
+                }
+                // 마우스 클릭은 누른 칸을 BuildMode 가 직접 처리한다
+                bool clicked = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame;
+                if (c.Attack && !clicked) {
                     G.Build.Confirm(this);
                 }
                 return;
             }
-            if (c.Attack && !IsAi && G.Director.TryTalk(this)) {
+            var click = c.Attack ? PointerTarget.Clicked() : null;
+            if (c.Attack && !IsAi && G.Director.TryTalk(this, click)) {
+                attackUsed = true;
                 return;
             }
-            if (c.Attack && !IsAi && G.Wardrobe.TryOpen(this)) {
+            if (c.Attack && !IsAi && G.Wardrobe.TryOpen(this, click)) {
+                attackUsed = true;
                 return;
+            }
+            if (c.Attack && !IsAi && G.TrySleepAtHome(this, click)) {
+                attackUsed = true;
+                return;
+            }
+            if (c.Attack && !IsAi && G.TryFarm(this)) {
+                attackUsed = true;
+                return;
+            }
+            if (c.Attack && !IsAi && G.TryFish(this)) {
+                attackUsed = true;
+                return;
+            }
+            if (c.Element && !IsAi && G.TryLifeAction(this)) {
+                c.Element = false;
             }
             if (c.Swap) {
                 SwapWeapon();
@@ -207,7 +254,7 @@ namespace Erth.Player {
                 rollDir = Facing;
                 G.Fx.Play("roll", Position);
             }
-            if (c.AttackHeld && cooldown <= 0f) {
+            if (c.AttackHeld && !attackUsed && cooldown <= 0f) {
                 Attack();
             }
         }
@@ -228,7 +275,7 @@ namespace Erth.Player {
                     G.Fx.Ghost(Position, body.sprite, body.flipX);
                 }
             } else {
-                float speed = (run ? D.Player.RunSpeed : D.Player.WalkSpeed) * Map.Px;
+                float speed = (run ? D.Player.RunSpeed : D.Player.WalkSpeed) * Map.Px * G.SpeedBonus;
                 pos += move * speed * dt;
             }
             if (Z > 0f) {
@@ -240,7 +287,7 @@ namespace Erth.Player {
                     G.Fx.Play("land", pos);
                 }
             }
-            transform.position = G.Map.ClampToWorld(pos, G.Village.GateOpen);
+            transform.position = G.Living.PushOut(G.Map.ClampToWorld(pos, G.Village.GateOpen));
             var prev = pose;
             pose = rollLeft > 0f ? HeroPose.Roll
                 : Z > 0f ? HeroPose.Jump
@@ -316,7 +363,7 @@ namespace Erth.Player {
             cooldown = w.Cooldown;
             attackTimer = AttackShow;
             animTime = 0f;
-            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith"));
+            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus;
             Vector2 chest = Position + Vector2.up * (3f * Map.Px);
             Vector2 dir = AimDir;
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;

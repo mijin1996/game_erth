@@ -28,6 +28,38 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
+        public void 지은_건물은_빈_자리로_옮길_수_있고_겹치면_안_된다() {
+            Ok(village.Build("house", 4, 9, rich));
+            Ok(village.Build("flower", 7, 9, rich));
+            var house = village.Find("house");
+            int wood = rich.Get("wood");
+
+            Assert.IsFalse(village.Move(house, 6, 9).IsSuccess, "꽃밭과 겹침");
+            Assert.IsTrue(village.Move(house, 5, 9).IsSuccess, "자기 자리와 겹치는 것은 됨");
+
+            Assert.AreEqual(5, house.X);
+            Assert.AreEqual(wood, rich.Get("wood"), "값이 들지 않음");
+        }
+
+        [Test]
+        public void 제재소와_채석장은_채집량을_레벨만큼_늘린다() {
+            Assert.AreEqual(0, village.GatherBonus("wood"));
+            Ok(village.Build("mill", 4, 9, rich));
+            Assert.AreEqual(1, village.GatherBonus("wood"));
+            Assert.AreEqual(0, village.GatherBonus("stone"));
+            Ok(village.Build("mill", 4, 9, rich));
+            Assert.AreEqual(2, village.GatherBonus("wood"));
+        }
+
+        [Test]
+        public void 상점은_아무것도_생산하지_않는다() {
+            var shop = TestConfig.Load().FindBuilding("shop");
+
+            Assert.AreEqual(BuildingEffect.None, shop.Effect);
+            Assert.AreEqual("", shop.Produces);
+        }
+
+        [Test]
         public void BuildsInsideVillage() {
             var plan = Ok(village.Build("flower", 4, 9, rich));
             Assert.IsFalse(plan.IsUpgrade);

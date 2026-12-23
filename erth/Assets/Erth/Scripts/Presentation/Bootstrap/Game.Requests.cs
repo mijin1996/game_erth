@@ -9,7 +9,7 @@ namespace Erth {
         /// <summary>숲의 이야기 1페이지를 끝낸 다음 날 아침부터 의뢰가 있다.</summary>
         private bool RequestsUnlocked => Story.IsPageDone(0);
 
-        /// <summary>아직 만들지 않은 활동(농사 · 낚시 · 요리 · 제작 · 선물)은 해금되지 않은 것으로 친다.</summary>
+        /// <summary>아직 만들지 않은 활동(낚시 · 제작 · 선물)은 해금되지 않은 것으로 친다.</summary>
         private bool IsRequestKindUnlocked(RequestKind kind) {
             switch (kind) {
                 case RequestKind.Wood:
@@ -19,6 +19,9 @@ namespace Erth {
                     return true;
                 case RequestKind.Combo:
                     return foundCombos.Count > 0;
+                case RequestKind.Harvest:
+                case RequestKind.Cook:
+                    return Village.Count(LifeService.FieldId) > 0;
                 default:
                     return false;
             }

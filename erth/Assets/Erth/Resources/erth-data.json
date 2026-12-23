@@ -193,13 +193,13 @@
                 }
             ],
             "maxLevel": 3,
-            "effect": "produce",
-            "produces": "gold",
-            "value": 1.0,
-            "interval": 4.5,
+            "effect": "none",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
             "range": 0.0,
             "charm": 0,
-            "desc": "골드 자동 수익"
+            "desc": "옷 사기 · 팔기"
         },
         {
             "id": "smith",
@@ -320,13 +320,13 @@
                 }
             ],
             "maxLevel": 3,
-            "effect": "produce",
+            "effect": "gather",
             "produces": "wood",
             "value": 1.0,
-            "interval": 7.0,
+            "interval": 0.0,
             "range": 0.0,
             "charm": 0,
-            "desc": "나무 자동 생산"
+            "desc": "벨 때 나무 더 얻기"
         },
         {
             "id": "quarry",
@@ -343,13 +343,13 @@
                 }
             ],
             "maxLevel": 3,
-            "effect": "produce",
+            "effect": "gather",
             "produces": "stone",
             "value": 1.0,
-            "interval": 7.0,
+            "interval": 0.0,
             "range": 0.0,
             "charm": 0,
-            "desc": "돌 자동 생산"
+            "desc": "캘 때 돌 더 얻기"
         },
         {
             "id": "fountain",
@@ -453,6 +453,25 @@
             "range": 0.0,
             "charm": 0,
             "desc": "꾸미기"
+        },
+        {
+            "id": "field",
+            "name": "밭",
+            "size": 1,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 1
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 0,
+            "desc": "작물 심기 (24칸)"
         }
     ],
     "story": {
@@ -558,7 +577,7 @@
                     },
                     {
                         "speaker": "",
-                        "text": "목표: 결계 밖 동쪽, 할머니 이야기 속 숲을 찾아서."
+                        "text": "언젠가 결계 밖 동쪽, 할머니 이야기 속 숲도 찾아가 보자."
                     }
                 ]
             },

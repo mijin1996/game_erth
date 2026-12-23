@@ -56,8 +56,10 @@ namespace Erth.World {
             respawn = RespawnSeconds;
             sr.sprite = WorldArt.Stump();
             g.Fx.Play(IsTree ? "breakTree" : "breakRock", HitPoint);
-            for (int i = 0; i < 3; i++) {
-                Pickup.Spawn(transform.position, IsTree ? "wood" : "stone", 1);
+            string res = IsTree ? "wood" : "stone";
+            int count = 3 + g.Village.GatherBonus(res);
+            for (int i = 0; i < count; i++) {
+                Pickup.Spawn(transform.position, res, 1);
             }
         }
 

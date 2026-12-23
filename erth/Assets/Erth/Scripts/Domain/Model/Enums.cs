@@ -2,7 +2,7 @@ namespace Erth.Domain.Model {
     public enum BuildingEffect {
         None,
         MaxHp,
-        Produce,
+        Gather,
         Damage,
         Turret,
         Heal,

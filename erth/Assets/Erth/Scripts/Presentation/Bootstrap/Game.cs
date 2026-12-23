@@ -42,6 +42,9 @@ namespace Erth {
         public MagicService Magic { get; private set; }
         public readonly PlayerController[] Players = new PlayerController[2];
 
+        /// <summary>같은 기기 2인 플레이는 보류 (둘이 하는 사냥 · 낚시는 나중에 온라인으로). 켜면 되돌아온다.</summary>
+        public static readonly bool LocalCoopEnabled = false;
+
         public GameMode Mode { get; private set; }
         public string PlayerName { get; set; } = "나";
         public Look PlayerLook { get; set; } = Look.Default;
@@ -124,6 +127,13 @@ namespace Erth {
             TouchControls = Add<TouchControls>(SceneNames.Touch);
             Overlays = Add<Overlays>(SceneNames.Menus);
             Wardrobe = Add<WardrobeScreen>(SceneNames.Wardrobe);
+            LifeScreen = Add<LifeScreen>(SceneNames.Life);
+            Wardrobe.gameObject.SetActive(true);
+            LifeScreen.gameObject.SetActive(true);
+            Living = Add<LivingWorld>(SceneNames.Living);
+            Living.gameObject.SetActive(true);
+            Living.EnsurePieces();
+            HideLivingPieces();
             Guide = Add<ControlsGuide>(SceneNames.Guide);
             ApplySettings(settingsRepo.Load(), false);
         }
@@ -166,11 +176,14 @@ namespace Erth {
         // ---------- 시작 · 저장 ----------
         /// <param name="introDone">프롤로그 씬에서 인트로를 이미 봤으면 true — 할머니에게 말 걸기부터 시작한다.</param>
         public void StartNew(GameMode mode, bool introDone = false) {
+            mode = LocalCoopEnabled ? mode : GameMode.Solo;
             Mode = mode;
             Owned = OwnedLooks.Default.WithLook(PlayerLook);
             ResetState();
             var stage = introDone ? StoryStage.TalkToGrandma : StoryStage.Intro;
             Story.Restore(new StorySnapshot(stage, null, 0f, false, false, false, Data.Rules.GrayStart));
+            GuideProgress = new GuideState(GuideStep.Grandma, 1);
+            showBigGoal = true;
             SetCompanion(mode == GameMode.Solo ? CompanionState.None : CompanionState.None.Join());
             BeginPlay();
             if (introDone) {
@@ -206,11 +219,21 @@ namespace Erth {
             // 위협도는 저장값이 아니라 끝낸 페이지에서 계산한다 (옛 저장의 값은 무시)
             Threat = CurrentThreat;
             RestoreRequests(s.Requests);
+            Life = s.Life ?? LifeService.Empty;
+            GuideProgress = new GuideState((GuideStep)Mathf.Clamp(s.Guide, 0, (int)GuideStep.Done), s.GuideDay);
+            dayWood = s.DayWood;
+            dayStone = s.DayStone;
+            RestoreLiving(s);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
+            lastWood = s.Wood;
+            lastStone = s.Stone;
             Players[0].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp0));
             Players[1].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp1));
+            foreach (var p in Players) {
+                p.SetMaxHp(p.MaxHp + HpBonus);
+            }
             SetCompanion(new CompanionState(s.HaruJoined, s.HaruResting));
             RefreshMagic(false);
             VillageView.RebuildAll();
@@ -244,8 +267,10 @@ namespace Erth {
                 clock = new ClockState(clock.Day, c.MorningSeconds + c.NoonSeconds + c.DuskSeconds);
             }
             var state = new SaveState(PlayerName, PlayerLook, Wallet.Get("wood"), Wallet.Get("stone"), Wallet.Get("gold"),
-                Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp, Players[1].MaxHp,
-                Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests);
+                Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus, Players[1].MaxHp - HpBonus,
+                Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
+                (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
+                Found, deliveredDay, daySold, daySoldGold);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요");
             }
@@ -259,6 +284,16 @@ namespace Erth {
             Grazes = 0;
             Combos = 0;
             Requests = DailyRequestState.None;
+            Life = LifeService.Empty;
+            GuideProgress = new GuideState(GuideStep.Off, 1);
+            soldToday = false;
+            showBigGoal = false;
+            ResetLiving();
+            HideLivingPieces();
+            dayWood = 0;
+            dayStone = 0;
+            lastWood = 0;
+            lastStone = 0;
             foundCombos.Clear();
             knownElements.Clear();
             Wallet = new WalletService();
@@ -272,6 +307,7 @@ namespace Erth {
             Village.Built += OnBuilt;
             Village.Damaged += OnDamaged;
             Village.Repaired += OnRepaired;
+            Village.Moved += OnMoved;
             Story.StageChanged += OnStageChanged;
             Spawner.Clear();
             SpellProjectile.ClearAll();
@@ -315,6 +351,12 @@ namespace Erth {
             int gold = Wallet.Get("gold");
             today = today.AddGold(gold - lastGold);
             lastGold = gold;
+            // 오늘 얻은 나무 · 돌 (쓴 것은 빼지 않는다)
+            int wood = Wallet.Get("wood"), stone = Wallet.Get("stone");
+            dayWood += Mathf.Max(0, wood - lastWood);
+            dayStone += Mathf.Max(0, stone - lastStone);
+            lastWood = wood;
+            lastStone = stone;
         }
 
         public void CountKill() {
@@ -330,13 +372,20 @@ namespace Erth {
             }
             Invasion.Abort();
             ClearInvaders();
+            LifeNewDay();
             foreach (var p in Players) {
                 p.RestoreFull();
             }
             RollRequests();
-            Overlays.ShowDaySummary(endedDay, today, Director.QuestText().objective, nightResult);
+            AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
+            Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
             nightResult = "";
             today = DayTally.Empty;
+            dayWood = 0;
+            dayStone = 0;
+            soldToday = false;
+            daySold.Clear();
+            daySoldGold = 0;
             Save();
         }
 
@@ -432,6 +481,10 @@ namespace Erth {
             }
             PlayTime += Time.deltaTime;
             Story.Tick(Director, Time.deltaTime);
+            if (!Dialogue.IsOpen) {
+                ShowBigGoal();
+                AdvanceGuide();
+            }
             if (Magic.Learned(Story).Count != LearnedMagic.Count) {
                 RefreshMagic(true);
             }
@@ -441,6 +494,7 @@ namespace Erth {
                 return;
             }
             UpdateNight(Time.deltaTime);
+            UpdateLiving(Time.deltaTime);
             if ((saveTimer += Time.deltaTime) > 30f) {
                 saveTimer = 0f;
                 Save();

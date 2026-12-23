@@ -40,6 +40,25 @@ namespace Erth.Data.Dto {
         public bool[] requestDone;
         public bool requestBonus;
         public bool requestCollapsed;
+        // 생활: 밭 · 가진 것 · 진열대 · 먹은 음식 (없으면 빈 상태)
+        public int[] plotX;
+        public int[] plotY;
+        public int[] plotCrop;
+        public int[] plotDays;
+        public bool[] plotWatered;
+        public int[] items;
+        public int[] stall;
+        public int buff;
+        // 첫 1시간 목표 (0 = 없음) · 정산에 보여 줄 오늘 얻은 것
+        public int guide;
+        public int guideDay;
+        public int dayWood;
+        public int dayStone;
+        // 도감(비트) · 부탁을 들어준 날 · 오늘 판 것과 값
+        public int found;
+        public int deliveredDay;
+        public int[] daySold;
+        public int daySoldGold;
     }
 
     [Serializable]

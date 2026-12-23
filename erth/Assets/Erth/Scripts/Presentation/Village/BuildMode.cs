@@ -5,6 +5,8 @@ using Erth.Domain.Model;
 using Erth.Domain.Service;
 using Erth.Player;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace Erth.Village {
     /// <summary>
@@ -23,6 +25,8 @@ namespace Erth.Village {
 
         public int Index => index;
         public bool IsOpen => owner != null;
+        private PlacedBuilding moving;   // 옮기는 중인 건물
+        public bool IsMoving => moving != null;
 
         public bool IsActiveFor(PlayerController p) {
             return owner != null && owner == p;
@@ -52,11 +56,12 @@ namespace Erth.Village {
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
             g.Hud.ShowBuildBar(true);
-            g.Hud.Toast("건설 모드: 방향키 = 자리 옮기기, 공격 = 설치/강화, 무기 = 다음 항목, Z = 닫기");
+            g.Hud.Toast("지은 건물을 누르면 옮겨요 · F = 설치/강화 · Z = 닫기");
         }
 
         public void Close() {
             owner = null;
+            moving = null;
             ghost.enabled = false;
             if (Game.I != null) {
                 Game.I.Hud.ShowBuildBar(false);
@@ -104,14 +109,120 @@ namespace Erth.Village {
             Game.I.Hud.RefreshBuildBar();
         }
 
+        /// <summary>커서 아래 건물을 집어 든다. 들고 있으면 내려놓고 취소.</summary>
+        public void ToggleMove() {
+            if (owner == null) {
+                return;
+            }
+            if (moving != null) {
+                moving = null;
+            } else {
+                var g = Game.I;
+                moving = g.Village.Overlapping(targetX, targetY, 1) ?? g.Village.Overlapping(targetX, targetY, g.Data.Buildings[index].Size);
+                if (moving == null) {
+                    g.Hud.Toast("옮길 건물 위에 커서를 올려 주세요");
+                    return;
+                }
+                targetX = moving.X;
+                targetY = moving.Y;
+            }
+            Game.I.Hud.RefreshBuildBar();
+        }
+
         private Result<BuildPlan, BuildRejection> CurrentPlan(PlayerController p) {
             var g = Game.I;
             var spec = g.Data.Buildings[index];
             return g.Village.Plan(spec.Id, targetX, targetY, g.Wallet);
         }
 
+        // ---------- 마우스 클릭 · 터치 ----------
+        /// <summary>
+        /// 맵을 누름: 들고 있으면 그 자리에 놓고, 지은 건물을 누르면 집어 든다.
+        /// 빈 곳은 한 번 누르면 커서가 가고, 같은 자리를 다시 누르면 짓는다.
+        /// </summary>
+        public void Click(Vector2 world) {
+            if (owner == null) {
+                return;
+            }
+            var g = Game.I;
+            var tile = g.Map.ToTile(world);
+            if (moving != null) {
+                AimAt(world, g.Data.FindBuilding(moving.Id).Size);
+                Confirm(owner);
+                return;
+            }
+            // 지붕은 바닥 칸보다 위로 올라와 있어 한 칸 아래도 본다
+            var hit = g.Village.Overlapping(tile.x, tile.y, 1) ?? g.Village.Overlapping(tile.x, tile.y + 1, 1);
+            if (hit != null) {
+                moving = hit;
+                targetX = hit.X;
+                targetY = hit.Y;
+                g.Hud.RefreshBuildBar();
+                return;
+            }
+            int oldX = targetX, oldY = targetY;
+            AimAt(world, g.Data.Buildings[index].Size);
+            if (oldX == targetX && oldY == targetY) {
+                Confirm(owner);
+            } else {
+                g.Hud.RefreshBuildBar();
+            }
+        }
+
+        // 누른 곳이 건물 가운데가 되게 왼쪽 위 칸을 정한다
+        private void AimAt(Vector2 world, int size) {
+            var map = Game.I.Map;
+            targetX = Mathf.Clamp(Mathf.FloorToInt(world.x - size / 2f + 0.5f), 0, map.Width - 1);
+            targetY = Mathf.Clamp(Mathf.FloorToInt(map.Height - world.y - size / 2f + 0.5f), 0, map.Height - 1);
+        }
+
+        private void ReadPointer() {
+            var pointer = Pointer.current;
+            var cam = Camera.main;
+            if (pointer == null || cam == null || Game.I.Paused) {
+                return;
+            }
+            bool pressed = pointer.press.wasPressedThisFrame;
+            // 들고 있는 건물은 마우스를 따라온다
+            bool hover = moving != null && pointer is Mouse mouse && mouse.delta.ReadValue().sqrMagnitude > 0f;
+            if (!pressed && !hover) {
+                return;
+            }
+            Vector2 screen = pointer.position.ReadValue();
+            if (OverUi(screen)) {
+                return;
+            }
+            Vector2 world = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 10f));
+            if (pressed) {
+                Click(world);
+            } else {
+                AimAt(world, Game.I.Data.FindBuilding(moving.Id).Size);
+            }
+        }
+
+        private static bool OverUi(Vector2 screen) {
+            if (EventSystem.current == null) {
+                return false;
+            }
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = screen }, hits);
+            return hits.Count > 0;
+        }
+
         public void Confirm(PlayerController p) {
             var g = Game.I;
+            if (moving != null) {
+                if (g.Village.Move(moving, targetX, targetY).IsSuccess) {
+                    moving = null;
+                    g.Sfx.Play("coin");
+                    g.Save();
+                } else {
+                    g.Hud.Toast("거기에는 놓을 수 없어요");
+                    g.Sfx.Play("nomana");
+                }
+                g.Hud.RefreshBuildBar();
+                return;
+            }
             var plan = CurrentPlan(p);
             if (plan is Result<BuildPlan, BuildRejection>.Success ok) {
                 g.Village.Build(ok.Data.Id, ok.Data.X, ok.Data.Y, g.Wallet);
@@ -151,6 +262,9 @@ namespace Erth.Village {
                 return "";
             }
             var spec = g.Data.Buildings[index];
+            if (moving != null) {
+                return $"{g.Data.FindBuilding(moving.Id).Name} 옮기는 중 · 놓을 곳을 누르기 · 옮기기 = 취소";
+            }
             switch (CurrentPlan(owner)) {
                 case Result<BuildPlan, BuildRejection>.Success { Data: { IsRepair: true } plan }:
                     return $"{g.Data.FindBuilding(plan.Id).Name} 수리 · {CostText(plan.Cost)}";
@@ -195,6 +309,12 @@ namespace Erth.Village {
                 Close();
                 return;
             }
+            ReadPointer();
+            if (moving != null) {
+                var movingSpec = g.Data.FindBuilding(moving.Id);
+                ShowGhost(moving.Id, targetX, targetY, movingSpec.Size, g.Village.CanMove(moving, targetX, targetY).IsSuccess);
+                return;
+            }
             var plan = CurrentPlan(owner);
             PlacedBuilding target = plan switch {
                 Result<BuildPlan, BuildRejection>.Success s => s.Data.Target,
@@ -204,10 +324,15 @@ namespace Erth.Village {
             int x = target != null ? target.X : targetX;
             int y = target != null ? target.Y : targetY;
             var showSpec = target != null ? g.Data.FindBuilding(target.Id) : g.Data.Buildings[index];
-            ghost.sprite = WorldArt.Building(showSpec.Id, 1);
-            ghost.transform.position = g.Map.Tile(x, y + showSpec.Size);
+            ShowGhost(showSpec.Id, x, y, showSpec.Size, plan.IsSuccess);
+        }
+
+        private void ShowGhost(string id, int x, int y, int size, bool ok) {
+            var g = Game.I;
+            ghost.sprite = WorldArt.Building(id, 1);
+            ghost.transform.position = g.Map.Tile(x, y + size);
             float pulse = 0.45f + Mathf.Sin(Time.unscaledTime * 8f) * 0.1f;
-            ghost.color = plan.IsSuccess ? new Color(0.55f, 1f, 0.55f, pulse) : new Color(1f, 0.45f, 0.45f, pulse);
+            ghost.color = ok ? new Color(0.55f, 1f, 0.55f, pulse) : new Color(1f, 0.45f, 0.45f, pulse);
             g.Hud.SetBuildInfo(Describe());
         }
     }

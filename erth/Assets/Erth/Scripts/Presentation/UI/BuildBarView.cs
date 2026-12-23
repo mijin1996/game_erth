@@ -24,10 +24,25 @@ namespace Erth.UI {
         public Text detail;
         public BuildSlot[] slots = new BuildSlot[0];
         public Button toggle;
+        public Button move;
 
         private bool touchLayout, wired;
 
         public bool Collapsed { get; private set; }
+
+        /// <summary>데이터에 건물이 늘었으면 칸을 더한다 (놓인 칸은 그대로). 더했으면 true.</summary>
+        public bool AddMissingSlots(IReadOnlyList<BuildingSpec> buildings) {
+            if (slots.Length == 0 || slots.Length >= buildings.Count) {
+                return false;
+            }
+            var grid = (RectTransform)slots[0].transform.parent;
+            var all = new List<BuildSlot>(slots);
+            for (int i = slots.Length; i < buildings.Count; i++) {
+                all.Add(Slot(grid, buildings[i], i));
+            }
+            slots = all.ToArray();
+            return true;
+        }
 
         public static BuildBarView Create(Transform parent, IReadOnlyList<BuildingSpec> buildings) {
             var view = UiKit.Stretch(parent, "Build Bar").gameObject.AddComponent<BuildBarView>();
@@ -44,6 +59,7 @@ namespace Erth.UI {
                 view.slots[i] = Slot(grid, buildings[i], i);
             }
             view.EnsureToggle();
+            view.EnsureMove();
             return view;
         }
 
@@ -68,13 +84,29 @@ namespace Erth.UI {
             return true;
         }
 
+        /// <summary>옮기기 버튼이 없으면 만든다. 새로 만들었으면 true.</summary>
+        public bool EnsureMove() {
+            if (move != null) {
+                return false;
+            }
+            move = UiKit.MakeButton(bar, "Move", new Vector2(0f, 1f), new Vector2(3f, -2f), new Vector2(46f, 16f), "옮기기", null);
+            move.GetComponentInChildren<Text>().fontSize = 10;
+            return true;
+        }
+
         /// <summary>버튼을 잇는다 (실행할 때 한 번).</summary>
         public void Wire() {
             EnsureToggle();
+            EnsureMove();
             if (wired) {
                 return;
             }
             wired = true;
+            move.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.Build.ToggleMove();
+                EventSystem.current?.SetSelectedGameObject(null);
+            });
             toggle.onClick.AddListener(() => {
                 Sfx.Click();
                 SetCollapsed(!Collapsed);

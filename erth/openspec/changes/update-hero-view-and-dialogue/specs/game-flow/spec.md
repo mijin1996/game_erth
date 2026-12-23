@@ -62,7 +62,7 @@ The dialogue box SHALL show the current speaker's picture at its left, and no pi
 - **THEN** no picture shows and the text uses the full width
 
 ### Requirement: Companion on or off
-혼자 할 때 일시정지 메뉴에서 AI 하루와 함께할지 고를 수 있어야 한다(SHALL). 쉬게 하면 하루는 화면에서 사라지고 싸우거나 돕지 않으며, 다시 켜면 주인공 옆으로 온다. 고른 것은 저장한다. 하루를 만나기 전에는 버튼을 누를 수 없고, 키보드 2인에는 버튼이 없다.
+혼자 할 때 일시정지 메뉴에서 AI 하루와 함께할지 고를 수 있어야 한다(SHALL). 쉬게 하면 하루는 화면에서 사라지고 싸우거나 돕지 않으며, 다시 켜면 주인공 옆으로 온다. 고른 것은 저장한다. 하루를 만나기 전과 키보드 2인에는 버튼이 없다.
 
 #### Scenario: Rest Haru
 - **WHEN** 일시정지에서 `하루와 함께: 켜짐` 을 누른다
@@ -70,4 +70,4 @@ The dialogue box SHALL show the current speaker's picture at its left, and no pi
 
 #### Scenario: Before meeting
 - **WHEN** 하루를 만나기 전에 일시정지를 연다
-- **THEN** 버튼은 `하루: 아직 만나지 않음` 이고 눌리지 않는다
+- **THEN** 하루 버튼은 보이지 않는다

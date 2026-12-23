@@ -184,6 +184,42 @@ namespace Erth.UI {
         }
 
         /// <summary>어두운 보조 버튼 (밝은 글자).</summary>
+        /// <summary>창을 닫는 버튼은 모두 X 로 적는다. 바꿨으면 true.</summary>
+        public static bool CloseLabel(Button b) {
+            var t = b != null ? b.GetComponentInChildren<Text>(true) : null;
+            if (t == null || t.text == "X") {
+                return false;
+            }
+            t.text = "X";
+            return true;
+        }
+
+        /// <summary>닫기 버튼은 늘 창 오른쪽 위의 X. 이미 거기 있으면 하이어라키에서 고친 값을 그대로 둔다.</summary>
+        public static bool DockClose(Button b, float margin = 12f, float size = 28f) {
+            if (b == null) {
+                return false;
+            }
+            bool changed = CloseLabel(b);
+            var r = (RectTransform)b.transform;
+            if (r.anchorMin == Vector2.one && r.anchorMax == Vector2.one) {
+                return changed;
+            }
+            r.anchorMin = Vector2.one;
+            r.anchorMax = Vector2.one;
+            r.pivot = Vector2.one;
+            r.anchoredPosition = new Vector2(-margin, -margin);
+            r.sizeDelta = new Vector2(size, size);
+            var text = b.GetComponentInChildren<Text>(true);
+            if (text != null) {
+                var label = text.rectTransform;
+                label.anchorMin = Vector2.zero;
+                label.anchorMax = Vector2.one;
+                label.offsetMin = Vector2.zero;
+                label.offsetMax = Vector2.zero;
+            }
+            return true;
+        }
+
         public static void Ghost(Button b) {
             Highlight(b, false);
         }
@@ -226,6 +262,15 @@ namespace Erth.UI {
             img.preserveAspect = true;
             img.raycastTarget = false;
             return img;
+        }
+
+        /// <summary>Scene 에서 보기 좋게 옮겨 둔 전체 화면 창을 실행할 때 제자리로. 안쪽 조각의 배치는 그대로.</summary>
+        public static void SnapHome(params GameObject[] screens) {
+            foreach (var screen in screens) {
+                if (screen != null) {
+                    ((RectTransform)screen.transform).anchoredPosition = Vector2.zero;
+                }
+            }
         }
 
         public static void Select(Selectable s) {

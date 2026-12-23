@@ -468,6 +468,49 @@ namespace Erth.Fx {
             Emit(pos, new Vector2(Random.Range(-25f, 25f), Random.Range(30f, 60f)) * Px, 0.6f, CWater, 1f, -160f * Px);
         }
 
+        public void Dirt(Vector2 pos) {
+            Burst(pos, 14, 60f, CWood, -200f, 0.3f, 0.5f);
+        }
+
+        /// <summary>위에서 뿌려지는 물방울.</summary>
+        public void Sprinkle(Vector2 pos) {
+            for (int i = 0; i < 18; i++) {
+                var p = pos + new Vector2(Random.Range(-6f, 6f), Random.Range(8f, 18f)) * Px;
+                Emit(p, new Vector2(0f, -Random.Range(10f, 30f) * Px), Random.Range(0.25f, 0.45f), CWater, 1f, -160f * Px);
+            }
+        }
+
+        public void Splash(Vector2 pos) {
+            Burst(pos, 14, 70f, CWater, -180f, 0.3f, 0.5f);
+            Ring(pos, 9f, 0.35f, CWater);
+        }
+
+        private const float PopSeconds = 0.7f;
+
+        /// <summary>얻은 것이 머리 위에 떠올랐다가 몸으로 들어온다.</summary>
+        public void PopItem(Sprite sprite, Vector2 pos, string text) {
+            var go = new GameObject("item");
+            go.transform.SetParent(transform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = 30500;
+            StartCoroutine(Pop(go.transform, pos));
+            FloatText(pos + Vector2.up * 1.7f, text, Color.white, 0.9f);
+        }
+
+        private System.Collections.IEnumerator Pop(Transform item, Vector2 pos) {
+            for (float t = 0f; t < PopSeconds && item != null; t += Time.deltaTime) {
+                float k = t / PopSeconds;
+                float up = k < 0.7f ? Mathf.Sin(Mathf.Min(1f, k / 0.35f) * Mathf.PI * 0.5f) * 1.3f : Mathf.Lerp(1.3f, 0.3f, (k - 0.7f) / 0.3f);
+                item.position = pos + Vector2.up * up;
+                item.localScale = Vector3.one * (k < 0.7f ? 1f : Mathf.Lerp(1f, 0.2f, (k - 0.7f) / 0.3f));
+                yield return null;
+            }
+            if (item != null) {
+                Destroy(item.gameObject);
+            }
+        }
+
         public void Smoke(Vector2 pos) {
             Emit(pos, new Vector2(4f, 14f) * Px, 1.4f, CSmoke, 2f, 0f, 0.99f);
         }

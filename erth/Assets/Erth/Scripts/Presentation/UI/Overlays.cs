@@ -20,12 +20,18 @@ namespace Erth.UI {
         public Button musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose;
         public Button keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton;
 
+        public SummaryCard summaryCard;
+        public GameObject bigGoal;
+        public Button dexButton;
+        public Button bigGoalClose;
+
         private Action tellTip;
         private GameObject returnTo;
         private bool bound;
 
         private void Awake() {
             Build();
+            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal);
         }
 
         public void Build() {
@@ -33,6 +39,9 @@ namespace Erth.UI {
                 canvas = UiKit.MakeCanvas(transform, "OverlayCanvas", 100);
                 CreateLayout(canvas.transform);
             }
+            EnsureBigGoal();
+            EnsureDexButton();
+            EnsureSummaryCard();
             if (!bound) {
                 bound = true;
                 Bind();
@@ -48,6 +57,7 @@ namespace Erth.UI {
             LayoutClear(t);
             LayoutSleep(t);
             LayoutSummary(t);
+            EnsureBigGoal();
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary }) {
                 screen.SetActive(false);
             }
@@ -97,12 +107,10 @@ namespace Erth.UI {
             Game.I.ReleasePause(this);
         }
 
-        // 혼자 할 때만. 만나기 전에는 눌리지 않는다
+        // 혼자 할 때, 하루를 만난 뒤에만 보인다
         private void RefreshHaru(Game g) {
-            haruButton.gameObject.SetActive(g.Mode == GameMode.Solo);
-            haruButton.interactable = g.Companion.Joined;
-            UiKit.SetButtonText(haruButton, !g.Companion.Joined ? "하루: 아직 만나지 않음"
-                : "하루와 함께: " + (g.Companion.Resting ? "꺼짐" : "켜짐"));
+            haruButton.gameObject.SetActive(g.Mode == GameMode.Solo && g.Companion.Joined);
+            UiKit.SetButtonText(haruButton, "하루와 함께: " + (g.Companion.Resting ? "꺼짐" : "켜짐"));
         }
 
         private void ToggleHaru() {
@@ -117,12 +125,14 @@ namespace Erth.UI {
             sb.AppendLine("할머니의 이야기책 · 숲의 이야기\n");
             var pages = g.Data.Story.Pages;
             for (int i = 0; i < pages.Count; i++) {
-                bool ok = g.Story.IsPageDone(i);
-                sb.AppendLine($"{(ok ? "★" : "☆")} {pages[i].Title}");
-                sb.AppendLine($"   {(ok ? "완성!" : pages[i].Objective)}");
+                sb.AppendLine(StoryLine(g.Story.IsPageDone(i), pages[i].Title, pages[i].Objective));
             }
             sb.AppendLine($"\n세상의 색: {Mathf.RoundToInt((1f - g.Story.Gray) * 100f)}%  · 매력 {g.Village.Charm} · 조합 마법 {g.Combos}회");
             return sb.ToString();
+        }
+
+        public static string StoryLine(bool done, string title, string objective) {
+            return done ? $"<color=#a7f070>☑ {title}</color>" : $"□ {title}\n   {objective}";
         }
 
         // ---------- 설정 ----------
@@ -185,6 +195,8 @@ namespace Erth.UI {
             returnTo = from;
             from.SetActive(false);
             codexText.text = CodexText(Game.I);
+            var area = codexText.rectTransform;
+            area.sizeDelta = new Vector2(area.sizeDelta.x, Mathf.Max(area.sizeDelta.y, 300f));
             Open(codex);
         }
 
@@ -199,20 +211,27 @@ namespace Erth.UI {
 
         private static string CodexText(Game g) {
             var sb = new StringBuilder();
-            sb.AppendLine("<b>조작</b>  키보드: WASD 이동 · X 공격(말 걸기·설치) · Space 점프 · C 구르기 · V 마법 · E 속성 · Q 무기 · Z 건설");
-            sb.AppendLine("       마우스: 왼클릭 공격 · 오른클릭 마법 (커서 쪽으로 조준)   패드: X 공격 · A 점프 · B 구르기 · RT 마법 · LB 속성 · Y 무기");
-            sb.AppendLine("       2P(같은 키보드): 방향키 · Enter 공격 · ' 마법 · ; 속성 · / 점프 · 오른쪽 Shift 구르기\n");
+            sb.AppendLine("<b>조작</b>  키보드  WASD 이동 · Space 점프 · C 구르기 · V 마법 · Q 무기 · Z 건설 · Esc 메뉴");
+            sb.AppendLine("              F 공격 · 말 걸기 · 밭 · 상점 · 낚시      E 속성 · 씨앗 바꾸기 · 요리");
+            sb.AppendLine("          마우스  왼클릭 공격 · 오른클릭 마법 (커서 쪽으로 조준)");
+            sb.AppendLine("          패드    X 공격 · A 점프 · B 구르기 · RT 마법 · LB 속성 · Y 무기");
+            if (Game.LocalCoopEnabled) {
+                sb.AppendLine("       2P(같은 키보드): 방향키 · Enter 공격 · ' 마법 · ; 속성 · / 점프 · 오른쪽 Shift 구르기\n");
+            } else {
+                sb.AppendLine();
+            }
             var learned = g.LearnedMagic;
             sb.AppendLine($"<b>속성 마법 ({learned.Count}/{g.Data.Magic.Elements.Count})</b>");
             foreach (var e in g.Data.Magic.Elements) {
                 bool known = Contains(learned, e.Id);
-                sb.AppendLine(known ? $"  <color={e.Colors[2]}>●</color> {e.Spell} ({e.Name}) — {e.Desc} · 마나 {e.ManaCost}" : "  ● ??? — 이야기를 진행하면 배워요");
+                string how = e.UnlockType == UnlockType.Page ? $"'{g.Data.Story.Pages[e.UnlockValue].Title}' 완성하면" : "하루를 만나면";
+                string line = $"<color={e.Colors[2]}>●</color> {e.Spell} ({e.Name}) — {e.Desc} · 마나 {e.ManaCost}";
+                sb.AppendLine(known ? $"  ☑ {line}" : $"  □ {line}  <color=#94b0c2>({how})</color>");
             }
             sb.AppendLine($"\n<b>조합 마법 ({g.FoundCombos.Count}/{g.Data.Magic.Combos.Count})</b>  괴물 머리 위 속성 구슬에 다른 속성을 맞히면 터져요. 둘이 다른 속성을 쓰면 더 쉬워요.");
             foreach (var c in g.Data.Magic.Combos) {
-                string a = Contains(learned, c.A) ? g.Data.Magic.FindElement(c.A).Name : "???";
-                string b = Contains(learned, c.B) ? g.Data.Magic.FindElement(c.B).Name : "???";
-                sb.AppendLine(Found(g, c.Id) ? $"  ★ {c.Name} = {a} + {b}" : $"  ☆ ??? = {a} + {b}");
+                string line = $"{c.Name} = {g.Data.Magic.FindElement(c.A).Name} + {g.Data.Magic.FindElement(c.B).Name}";
+                sb.AppendLine(Found(g, c.Id) ? $"  <color=#a7f070>☑ {line}</color>" : $"  □ {line}");
             }
             return sb.ToString();
         }
@@ -248,7 +267,7 @@ namespace Erth.UI {
             var g = Game.I;
             HideAll();
             int min = Mathf.FloorToInt(g.PlayTime / 60f);
-            clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n다음 권: 「바다의 이야기」 — 준비 중";
+            clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.";
             g.Sfx.Play("win");
             Open(clear);
         }
@@ -258,6 +277,7 @@ namespace Erth.UI {
             clear.SetActive(false);
             CloseSleep();
             CloseSummary();
+            CloseBigGoal();
             if (codex.activeSelf) {
                 codex.SetActive(false);
                 Game.I.ReleasePause(codex);
@@ -285,8 +305,14 @@ namespace Erth.UI {
             tellTip = onTip;
             bool invading = Game.I.Invasion.HasStarted;
             sleepButton.interactable = canSleep && !invading;
+            // 집에서 열면 팁 버튼은 없다 (팁은 모모에게 말 걸기)
+            tipButton.gameObject.SetActive(onTip != null);
+            var title = sleep.transform.Find("Heading");
+            if (title != null) {
+                title.GetComponent<Text>().text = onTip == null ? "포근한 우리 집" : "따뜻한 모닥불";
+            }
             sleepText.text = invading ? "지금은 잘 수 없어 — 침공이 왔어요!"
-                : canSleep ? "자면 저장하고 다음 날 아침이 돼요." : "둘 다 모닥불 앞에 있어야 잘 수 있어요.";
+                : canSleep ? "자면 저장하고 다음 날 아침이 돼요." : "둘 다 여기 있어야 잘 수 있어요.";
             RefreshThreat();
             Game.I.RequestPause(sleep);
             Open(sleep);
@@ -305,16 +331,85 @@ namespace Erth.UI {
             Game.I.ReleasePause(sleep);
         }
 
+        /// <summary>일시정지의 수집 도감 버튼. 없을 때만 더한다.</summary>
+        public bool EnsureDexButton() {
+            if (dexButton != null || pause == null) {
+                return false;
+            }
+            dexButton = UiKit.MakeButton(pause.transform, "Dex", new Vector2(0.5f, 0.5f), new Vector2(150f, -86f), new Vector2(170f, 26f), "수집 도감", null);
+            return true;
+        }
+
+        /// <summary>새 게임을 여는 큰 목표 한 장. 예전에 놓은 화면에는 없을 때만 더한다.</summary>
+        public bool EnsureBigGoal() {
+            if (bigGoal != null || canvas == null && summary == null) {
+                return false;
+            }
+            var root = summary != null ? summary.transform.parent : canvas.transform;
+            bigGoal = MakeScreen(root, "BigGoal", 0.88f);
+            var t = bigGoal.transform;
+            UiKit.Label(t, "Message", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600f, 30f), 16, TextAnchor.MiddleCenter, UiKit.Gold,
+                "사라진 사람들을 데려오려면, 마을에 다시 불을 밝혀야 해.");
+            bigGoalClose = UiKit.MakeButton(t, "Close", Vector2.one, new Vector2(-26f, -26f), new Vector2(28f, 28f), "X", null);
+            bigGoal.SetActive(false);
+            return true;
+        }
+
+        public void ShowBigGoal() {
+            Game.I.RequestPause(bigGoal);
+            Open(bigGoal);
+        }
+
+        private void CloseBigGoal() {
+            if (bigGoal == null || !bigGoal.activeSelf) {
+                return;
+            }
+            bigGoal.SetActive(false);
+            Game.I.ReleasePause(bigGoal);
+        }
+
         private void LayoutSummary(Transform canvasT) {
             summary = MakeScreen(canvasT, "DaySummary", 0.88f);
             var t = summary.transform;
             summaryTitle = Heading(t, "1일째 하루가 끝났어요", -60f);
             summaryText = UiKit.Label(t, "Stats", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(500f, 100f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "물리친 괴물 0\n번 골드 0\n짓거나 강화한 건물 0");
             okButton = CenterButton(t, "Ok", -60f, "아침 시작", null);
+            EnsureSummaryCard();
+        }
+
+        /// <summary>정산을 카드 모양으로: 제목 · 내일 할 일 · X 를 카드 안으로 옮긴다. 이미 카드면 그대로.</summary>
+        public bool EnsureSummaryCard() {
+            if (summaryCard != null || summary == null) {
+                return false;
+            }
+            summaryCard = SummaryCard.Create(summary.transform);
+            var title = summaryTitle.rectTransform;
+            title.SetParent(summaryCard.ribbon, false);
+            Fit(title, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            summaryTitle.fontSize = 18;
+            var goal = summaryText.rectTransform;
+            goal.SetParent(summaryCard.next, false);
+            Fit(goal, Vector2.zero, Vector2.one, new Vector2(8f, 4f), new Vector2(-8f, -20f));
+            summaryText.fontSize = 12;
+            var ok = (RectTransform)okButton.transform;
+            ok.SetParent(summaryCard.transform, false);
+            UiKit.DockClose(okButton, 4f, 22f);
+            ok.anchoredPosition = new Vector2(-4f, -4f);
+            ok.sizeDelta = new Vector2(22f, 22f);
+            return true;
+        }
+
+        private static void Fit(RectTransform r, Vector2 min, Vector2 max, Vector2 offsetMin, Vector2 offsetMax) {
+            r.anchorMin = min;
+            r.anchorMax = max;
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.offsetMin = offsetMin;
+            r.offsetMax = offsetMax;
         }
 
         // 단추를 코드와 잇는다 (글자 · 위치 · 크기는 씬에 있는 그대로)
         private void Bind() {
+            EnsureCloseDocked();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             settingsButton.onClick.AddListener(() => OpenSettings(pause));
@@ -340,13 +435,29 @@ namespace Erth.UI {
                 tellTip?.Invoke();
             });
             okButton.onClick.AddListener(CloseSummary);
+            bigGoalClose.onClick.AddListener(CloseBigGoal);
+            dexButton.onClick.AddListener(() => {
+                ClosePause();
+                Game.I.LifeScreen.OpenBook();
+            });
         }
 
-        public void ShowDaySummary(int day, DayTally today, string objective, string night) {
-            summaryTitle.text = $"{day}일째 하루가 끝났어요";
-            summaryText.text = (night.Length > 0 ? night + "\n\n" : "") + $"물리친 괴물 {today.Kills}\n번 골드 {today.Gold}\n짓거나 강화한 건물 {today.Built}\n\n내일 할 일: {objective}";
+        public void ShowDaySummary(int day, DayTally today, int wood, int stone, string sold, string grown, string objective, string night) {
+            EnsureSummaryCard();
+            summaryTitle.text = $"{day}일째 하루 끝!";
+            summaryCard.Show(today, wood, stone, sold, grown, night);
+            summaryText.text = objective;
             Game.I.RequestPause(summary);
             Open(summary);
+        }
+
+        /// <summary>창을 닫는 버튼(X · 아직 · 아침 시작)을 모두 오른쪽 위 X 로.</summary>
+        public bool EnsureCloseDocked() {
+            bool changed = false;
+            foreach (var b in new[] { resumeButton, backButton, codexClose, notYetButton, okButton, bigGoalClose }) {
+                changed |= UiKit.DockClose(b);
+            }
+            return changed;
         }
 
         private void CloseSummary() {
@@ -394,6 +505,9 @@ namespace Erth.UI {
             }
             // 옷장이 열려 있거나 방금 Esc로 닫았으면 일시정지를 열지 않는다
             if (Game.I != null && Game.I.Wardrobe != null && (Game.I.Wardrobe.IsOpen || Time.frameCount - Game.I.Wardrobe.ClosedFrame <= 1)) {
+                return;
+            }
+            if (Game.I != null && Game.I.LifeScreen != null && (Game.I.LifeScreen.IsOpen || Time.frameCount - Game.I.LifeScreen.ClosedFrame <= 1)) {
                 return;
             }
             if (codex.activeSelf) {

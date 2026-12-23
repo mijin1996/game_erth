@@ -12,7 +12,7 @@ namespace Erth.Tests.UI {
             var k = KeyScheme.Player1;
 
             Assert.AreEqual(
-                new object[] { Key.W, Key.S, Key.A, Key.D, Key.X, Key.Space, Key.C, Key.Q, Key.Z, Key.V, Key.E },
+                new object[] { Key.W, Key.S, Key.A, Key.D, Key.F, Key.Space, Key.C, Key.Q, Key.Z, Key.V, Key.E },
                 new object[] { k.Up, k.Down, k.Left, k.Right, k.Attack, k.Jump, k.Roll, k.Swap, k.Build, k.Cast, k.Element });
         }
 
@@ -31,7 +31,7 @@ namespace Erth.Tests.UI {
             try {
                 var guide = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ControlsGuide>(true)).First();
                 foreach (var tiles in new[] { guide.tiles, ControlsGuide.DefaultTiles() }) {
-                    CollectionAssert.AreEqual(new[] { "W A S D", "X / 왼클릭", "Space", "C", "V / 오른클릭", "E", "Q", "Z" },
+                    CollectionAssert.AreEqual(new[] { "W A S D", "F / 왼클릭", "Space", "C", "V / 오른클릭", "E", "Q", "Z" },
                         tiles.Select(t => t.keys).ToArray());
                 }
             } finally {

@@ -12,9 +12,11 @@ namespace Erth.Village {
         public void Bind(VillageService newGrid) {
             if (grid != null) {
                 grid.Built -= OnBuilt;
+                grid.Moved -= OnMoved;
             }
             grid = newGrid;
             grid.Built += OnBuilt;
+            grid.Moved += OnMoved;
             RebuildAll();
         }
 
@@ -36,6 +38,14 @@ namespace Erth.Village {
             var rt = go.AddComponent<BuildingRuntime>();
             rt.Setup(b, Game.I.Data.FindBuilding(b.Id), animate);
             views[b] = rt;
+        }
+
+        // 자리 · 그리기 순서를 새로 잡도록 그 건물만 다시 만든다
+        private void OnMoved(PlacedBuilding b, int oldX, int oldY) {
+            if (views.TryGetValue(b, out var rt) && rt != null) {
+                Destroy(rt.gameObject);
+            }
+            Create(b, true);
         }
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {

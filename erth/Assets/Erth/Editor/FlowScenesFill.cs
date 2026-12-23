@@ -152,7 +152,7 @@ namespace Erth.EditorTools {
             }
             // 예전에 놓은 건설 막대에는 접기 버튼만 더한다
             var bar = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<BuildBarView>(true)).FirstOrDefault(c => c != null);
-            if (bar != null && bar.EnsureToggle()) {
+            if (bar != null && (bar.EnsureToggle() | bar.EnsureMove() | bar.AddMissingSlots(LoadConfig().Buildings))) {
                 EditorUtility.SetDirty(bar);
                 changed = true;
             }
@@ -160,6 +160,8 @@ namespace Erth.EditorTools {
             changed |= FillDialogue(scene);
             changed |= FillSound(scene);
             changed |= FillWardrobe(scene);
+            changed |= FillLife(scene);
+            changed |= FillLiving(scene);
             changed |= FillHud(scene);
             changed |= FillOverlays(scene);
             changed |= FillTouch(scene);
@@ -232,6 +234,42 @@ namespace Erth.EditorTools {
             return slot.gameObject.AddComponent<T>();
         }
 
+        // 연못 · 찌 · 손님 조각을 씬에 놓는다 (이미 있는 것은 그대로)
+        private static bool FillLiving(Scene scene) {
+            var living = FindOrAddSlot<Erth.World.LivingWorld>(scene, SceneNames.Living);
+            if (living == null || !living.EnsurePieces()) {
+                return false;
+            }
+            EditorUtility.SetDirty(living);
+            return true;
+        }
+
+        // 요리 · 진열 화면 조각을 씬에 놓는다 (이미 있으면 그대로)
+        private static bool FillLife(Scene scene) {
+            var screen = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<LifeScreen>(true)).FirstOrDefault(c => c != null);
+            if (screen == null) {
+                var game = scene.GetRootGameObjects().FirstOrDefault(o => o.name == SceneNames.GameRoot);
+                if (game == null) {
+                    return false;
+                }
+                var go = new GameObject(SceneNames.Life);
+                go.transform.SetParent(game.transform, false);
+                screen = go.AddComponent<LifeScreen>();
+            }
+            if (screen.root != null) {
+                if (screen.bubble != null) {
+                    return false;
+                }
+                screen.CreatePrompt(screen.root.transform.parent);
+                EditorUtility.SetDirty(screen);
+                return true;
+            }
+            var canvas = UiKit.MakeCanvas(screen.transform, "LifeCanvas", 61);
+            screen.CreateLayout(canvas.transform);
+            EditorUtility.SetDirty(screen);
+            return true;
+        }
+
         // 옷장 조각을 씬에 놓는다 (이미 있으면 그대로)
         private static bool FillWardrobe(Scene scene) {
             var screen = FindOrAddSlot<WardrobeScreen>(scene, SceneNames.Wardrobe);
@@ -239,7 +277,11 @@ namespace Erth.EditorTools {
                 return false;
             }
             if (screen.root != null) {
-                return false;
+                bool styled = screen.EnsureShopStyle();
+                if (styled) {
+                    EditorUtility.SetDirty(screen);
+                }
+                return styled;
             }
             var canvas = UiKit.MakeCanvas(screen.transform, "WardrobeCanvas", 60);
             screen.CreateLayout(canvas.transform);
@@ -254,7 +296,11 @@ namespace Erth.EditorTools {
                 return false;
             }
             if (hud.canvas != null) {
-                return false;
+                bool moved = hud.EnsureCompactLayout() | hud.EnsureQuestIcon() | hud.EnsureEnvelope() | hud.EnsureObjectiveClose() | hud.EnsureSettingsButton() | hud.EnsureObjectiveArrows();
+                if (moved) {
+                    EditorUtility.SetDirty(hud);
+                }
+                return moved;
             }
             hud.canvas = UiKit.MakeCanvas(hud.transform, "HudCanvas", 10);
             hud.CreateLayout(hud.canvas.transform);
@@ -265,8 +311,16 @@ namespace Erth.EditorTools {
         // 메뉴 화면 조각(일시정지 · 설정 · 도감 · 클리어 · 잠자기 · 하루 정산)을 씬에 놓는다 (이미 있으면 그대로). 화면은 모두 꺼진 채 놓인다
         private static bool FillOverlays(Scene scene) {
             var menus = FindOrAddSlot<Overlays>(scene, SceneNames.Menus);
-            if (menus == null || menus.canvas != null) {
+            if (menus == null) {
                 return false;
+            }
+            if (menus.canvas != null) {
+                // 예전에 놓은 화면에는 큰 목표 · 정산의 X 만 더한다
+                bool added = menus.EnsureBigGoal() | menus.EnsureDexButton() | menus.EnsureCloseDocked() | menus.EnsureSummaryCard();
+                if (added) {
+                    EditorUtility.SetDirty(menus);
+                }
+                return added;
             }
             menus.canvas = UiKit.MakeCanvas(menus.transform, "OverlayCanvas", 100);
             menus.CreateLayout(menus.canvas.transform);
@@ -402,6 +456,9 @@ namespace Erth.EditorTools {
             Show(screen.heroImage, Bake("hero_default_idle", HeroArt.Build(Look.Default, spec).Idle)[0], "Hero");
             PlaceMusic(screen, SoundBank.MenuMusic);
             Motion(screen);
+            screen.EnsureMenu();
+            screen.EnsureSimpleMenu();
+            screen.EnsureCloseX();
             EditorUtility.SetDirty(screen);
         }
 
@@ -590,6 +647,69 @@ namespace Erth.EditorTools {
             var option = go.AddComponent<LookOption>();
             option.part = part;
             option.value = value;
+        }
+    }
+
+    /// <summary>타이틀 씬을 열거나 코드가 컴파일되면 메뉴를 새 배치로 맞춘다 — ▶ 를 누르지 않아도 편집 화면이 같게. 저장은 사용자가 한다.</summary>
+    internal static class TitleMenuSync {
+        [InitializeOnLoadMethod]
+        private static void Watch() {
+            EditorSceneManager.sceneOpened += (scene, mode) => Apply(scene);
+            EditorApplication.delayCall += () => {
+                for (int i = 0; i < SceneManager.sceneCount; i++) {
+                    Apply(SceneManager.GetSceneAt(i));
+                }
+            };
+        }
+
+        private static void Closed(UnityEngine.UI.Button b, Scene scene) {
+            if (Erth.UI.UiKit.DockClose(b)) {
+                foreach (var piece in b.GetComponentsInChildren<Component>(true)) {
+                    EditorUtility.SetDirty(piece);
+                }
+                EditorSceneManager.MarkSceneDirty(scene);
+            }
+        }
+
+        private static void Apply(Scene scene) {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !scene.isLoaded) {
+                return;
+            }
+            foreach (var root in scene.GetRootGameObjects()) {
+                var title = root.GetComponentInChildren<Erth.UI.TitleScreen>(true);
+                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX())) {
+                    EditorUtility.SetDirty(title);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                }
+                foreach (var hud in root.GetComponentsInChildren<Erth.UI.Hud>(true)) {
+                    if (hud.questButton != null && hud.EnsureEnvelope()) {
+                        EditorUtility.SetDirty(hud);
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+                foreach (var menus in root.GetComponentsInChildren<Erth.UI.Overlays>(true)) {
+                    if (menus.okButton != null && (menus.EnsureCloseDocked() | menus.EnsureSummaryCard())) {
+                        foreach (var piece in menus.GetComponentsInChildren<Component>(true)) {
+                            EditorUtility.SetDirty(piece);
+                        }
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+                foreach (var life in root.GetComponentsInChildren<Erth.UI.LifeScreen>(true)) {
+                    Closed(life.closeButton, scene);
+                    if (life.EnsureFrame()) {
+                        EditorUtility.SetDirty(life);
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+                foreach (var shop in root.GetComponentsInChildren<Erth.UI.WardrobeScreen>(true)) {
+                    Closed(shop.closeButton, scene);
+                    if (shop.root != null && shop.EnsureShopStyle()) {
+                        EditorUtility.SetDirty(shop);
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
+            }
         }
     }
 }
