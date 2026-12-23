@@ -38,12 +38,11 @@
 
 | 문서 | 내용 |
 |---|---|
-| [docs/handoff.md](docs/handoff.md) | 인수인계 — 지금 상태 · 다음 할 일 (먼저 읽기) |
 | [docs/rules.md](docs/rules.md) | 개발 규칙 · 계층 · 무엇을 어디서 고치나 |
 | [docs/product-spec.md](docs/product-spec.md) | 이야기 · 핵심 순환 · 기능 목록 |
 | [docs/business-plan.md](docs/business-plan.md) | 사업 계획 |
 | [docs/launch-and-operations.md](docs/launch-and-operations.md) | 빌드 · 출시 · 운영 |
-| [docs/todo.md](docs/todo.md) | 할 일 · 결정 |
+| [docs/todo.md](docs/todo.md) | 할 일 · 결정 · 인수인계(지금 상태, 먼저 읽기) |
 | `openspec/specs/` | 기능별 동작 명세 (OpenSpec) |
 | `openspec/changes/` | 진행 중 변경 제안 — 확인 끝나면 `openspec archive <이름>` |
 
