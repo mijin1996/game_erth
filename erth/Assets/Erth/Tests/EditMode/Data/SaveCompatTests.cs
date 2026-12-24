@@ -76,6 +76,32 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
+        public void 시장_진행_판_수와_요리_종류를_저장하고_불러온다() {
+            var source = new MemorySaveDataSource();
+            var volumes = VolumeState.None.With(new VolumeProgress("market", new[] { true, false, false, false }, 0, true, 4, 0b101));
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Volumes = volumes });
+
+            var market = Load(source).Volumes.List.Single(v => v.Id == "market");
+
+            Assert.AreEqual(4, market.Sold);
+            Assert.AreEqual(0b101, market.Dishes);
+        }
+
+        [Test]
+        public void 판_수와_요리_칸이_없는_2권_저장은_0으로_읽는다() {
+            var source = new MemorySaveDataSource();
+            var volumes = VolumeState.None.With(new VolumeProgress("sea", new[] { true, false, false, false }, 1, true));
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Volumes = volumes });
+            source.Write(Regex.Replace(source.Read(), ",\\s*\"(sold|dishes)\":\\s*\\d+", ""));
+
+            var sea = Load(source).Volumes.List.Single(v => v.Id == "sea");
+
+            Assert.AreEqual(0, sea.Sold);
+            Assert.AreEqual(0, sea.Dishes);
+            Assert.AreEqual(1, sea.Catch);
+        }
+
+        [Test]
         public void 새_칸이_없는_옛_저장은_기본값으로_읽는다() {
             var source = new MemorySaveDataSource();
             new SaveRepository(source).Save(SaveRepositoryTests.Sample());
