@@ -37,6 +37,14 @@ namespace Erth.Domain.Service {
             return Result<RegionState, TravelError>.Ok(state.MoveTo(toId));
         }
 
+        /// <summary>place 에서 target 으로 가는 배를 타는 자리. 집에서는 target 의 HomeDock(없으면 집 나루터), 그 밖에서는 그 지역의 나루터.</summary>
+        public static GridPoint DockFor(RegionsSpec specs, RegionSpec place, RegionSpec target) {
+            if (place.Id == RegionState.HomeId) {
+                return target.HomeDock ?? specs.Home.Dock;
+            }
+            return place.Dock;
+        }
+
         /// <summary>바다에 괴물이 나올 자리: 뭍 한 곳 안. roll 둘은 0~1 난수.</summary>
         public static GridPoint SpawnPoint(RegionSpec region, float roll, float roll2) {
             var land = region.Land;

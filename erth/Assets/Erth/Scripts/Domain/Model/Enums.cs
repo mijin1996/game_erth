@@ -27,7 +27,10 @@ namespace Erth.Domain.Model {
         PurifyBoss,
         // 2권부터 (뒤에만 더한다)
         RepairRegion,
-        NightCatch
+        NightCatch,
+        // 3권 (뒤에만 더한다)
+        SellCount,
+        CookKinds
     }
 
     public enum SpellShape {

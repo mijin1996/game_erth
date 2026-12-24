@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Erth.Art;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using Erth.Story;
 using UnityEngine;
 
@@ -19,7 +20,7 @@ namespace Erth.World {
         }
 
         private readonly Dictionary<string, Built> built = new Dictionary<string, Built>();
-        private readonly List<(RegionSpec region, GameObject pier, TextMesh prompt)> piers = new List<(RegionSpec, GameObject, TextMesh)>();
+        private readonly List<(RegionSpec place, RegionSpec target, GameObject pier, TextMesh prompt)> piers = new List<(RegionSpec, RegionSpec, GameObject, TextMesh)>();
         private readonly List<(RegionSpec region, Npc npc)> sues = new List<(RegionSpec, Npc)>();
         private Sprite flatWater, flatSand, flatMud;
         private bool isShownHigh;
@@ -39,8 +40,11 @@ namespace Erth.World {
                 if (region.Land != null && region.Land.Count > 0) {
                     BuildGround(g, region);
                 }
-                if (region.Dock != null) {
-                    BuildPier(g, region);
+                foreach (var target in g.Data.Regions.List) {
+                    var dock = target.Id == region.Id ? null : RegionService.DockFor(g.Data.Regions, region, target);
+                    if (dock != null && IsPierBetween(region, target)) {
+                        BuildPier(g, region, target, dock);
+                    }
                 }
                 if (region.Npc != null) {
                     BuildSue(g, region);
@@ -78,10 +82,15 @@ namespace Erth.World {
             ShowFlats(b, false);
         }
 
-        private void BuildPier(Game g, RegionSpec region) {
-            var root = new GameObject("Pier_" + region.Id);
+        // 섬은 다른 지역마다, 다른 지역은 섬으로만 나루터가 있다
+        private static bool IsPierBetween(RegionSpec place, RegionSpec target) {
+            return place.Id == RegionState.HomeId || target.Id == RegionState.HomeId;
+        }
+
+        private void BuildPier(Game g, RegionSpec region, RegionSpec target, GridPoint dock) {
+            var root = new GameObject("Pier_" + region.Id + "_" + target.Id);
             root.transform.SetParent(transform, false);
-            root.transform.position = g.RegionTile(region, region.Dock.X, region.Dock.Y);
+            root.transform.position = g.RegionTile(region, dock.X, dock.Y);
             var body = new GameObject("Body");
             body.transform.SetParent(root.transform, false);
             var pier = body.AddComponent<SpriteRenderer>();
@@ -105,7 +114,7 @@ namespace Erth.World {
             text.characterSize = 0.035f;
             text.anchor = TextAnchor.MiddleCenter;
             text.color = Pal.Hex("#ffd23f");
-            piers.Add((region, root, text));
+            piers.Add((region, target, root, text));
         }
 
         // 바다에서는 구하기 전의 수, 집에서는 구한 뒤의 수
@@ -171,8 +180,8 @@ namespace Erth.World {
                 npc.gameObject.SetActive(shown);
                 npc.Wants = shown && (isHome ? g.HasNews("sue") : true);
             }
-            foreach (var (region, pier, prompt) in piers) {
-                bool shown = g.IsPierVisible(region);
+            foreach (var (place, target, pier, prompt) in piers) {
+                bool shown = g.IsPierVisible(place, target);
                 pier.SetActive(shown);
                 if (shown) {
                     prompt.gameObject.SetActive(Vector2.Distance(g.Players[0].Position, pier.transform.position) < Npc.TalkRadius);

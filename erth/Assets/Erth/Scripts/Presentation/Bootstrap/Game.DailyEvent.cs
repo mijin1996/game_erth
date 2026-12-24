@@ -32,7 +32,7 @@ namespace Erth {
             int day = DayNight.Clock.Day;
             DailyEvent = DailyEventService.Roll(DailyEvent, day, Data.Events, Village.PowerOf("shop") > 0,
                 Village.Count(LifeService.FieldId) > 0, DailyEventService.PickByDay(day));
-            eventNotice = Data.Events.LineOf(DailyEvent.Kind);
+            eventNotice = (Data.Events.LineOf(DailyEvent.Kind) + "\n" + ScaleNotice()).Trim();
             if (IsRaining) {
                 foreach (var plot in Life.Plots) {
                     Life = LifeService.Water(Life, plot.X, plot.Y);

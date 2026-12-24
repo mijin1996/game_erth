@@ -4,12 +4,12 @@ namespace Erth.Domain.Model {
     /// <summary>
     /// 지역 하나. Landing 은 도착해 서는 칸 좌표, Dock 은 나루터(배를 타는 곳), RepairWood 는 나루터를 고치는 나무.
     /// TideHours 가 0보다 크면 그 게임 시간마다 밀물 · 썰물이 바뀐다. Land(뭍)가 있으면 그 밖은 물이라 못 걷고,
-    /// Flats(갯벌)는 썰물에만 걷는다. Land 가 없는 지역은 어디든 걷는다.
+    /// HomeDock 은 섬에서 이 지역으로 가는 나루터 자리(없으면 섬의 기본 나루터). Flats(갯벌)는 썰물에만 걷는다. Land 가 없는 지역은 어디든 걷는다.
     /// </summary>
     public sealed record RegionSpec(string Id, string Name, int Width, int Height, GridPoint Landing,
         float TideHours = 0f, IReadOnlyList<GridArea> Land = null, IReadOnlyList<GridArea> Flats = null,
         GridPoint Dock = null, int RepairWood = 0, string SpawnEnemy = "", int SpawnCap = 0,
-        GridPoint BossSpawn = null, GridArea BossArena = null, GridPoint Npc = null);
+        GridPoint BossSpawn = null, GridArea BossArena = null, GridPoint Npc = null, GridPoint HomeDock = null);
 
     /// <summary>지역 목록. 첫 지역이 집(숲 섬)이다.</summary>
     public sealed record RegionsSpec(IReadOnlyList<RegionSpec> List) {

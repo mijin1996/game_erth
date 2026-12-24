@@ -148,6 +148,7 @@ namespace Erth {
             }
             Life = LifeService.Cook(Life, dish);
             Found = LivingService.Mark(Found, dish);
+            RecordDish(dish);
             cooked.Add(dish);
             Sfx.Play(Erth.Fx.SoundBank.Cook);
             GainXp(XpSource.Cook);

@@ -25,6 +25,14 @@ namespace Erth.Data.Dto {
         public ZonesDto zones;
         public RegionDto[] regions;
         public VolumeDto[] volumes;
+        public ScaleDto scale;
+    }
+
+    [Serializable]
+    public class ScaleDto {
+        public int highPercent;
+        public int midPercent;
+        public int lowPercent;
     }
 
     [Serializable]
@@ -56,6 +64,8 @@ namespace Erth.Data.Dto {
         public RectDto arena;
         public float npcX;
         public float npcY;
+        public float homeDockX;   // 섬에서 이 지역으로 가는 나루터 (0이면 섬의 기본 나루터)
+        public float homeDockY;
     }
 
     [Serializable]

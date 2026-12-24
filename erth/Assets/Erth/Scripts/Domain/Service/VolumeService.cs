@@ -104,6 +104,46 @@ namespace Erth.Domain.Service {
             return state;
         }
 
+        /// <summary>손님에게 하나 팔았다. 열린 권의 지금 장이 "판매"일 때만 센다.</summary>
+        public static VolumeState RecordSale(IReadOnlyList<VolumeSpec> specs, VolumeState state, bool bookOneDone) {
+            foreach (var spec in specs) {
+                int next = NextPage(spec, state);
+                if (next < 0 || spec.Pages[next].Type != PageType.SellCount || !IsOpen(specs, state, spec.Id, bookOneDone)) {
+                    continue;
+                }
+                var progress = Fit(Of(state, spec.Id), spec);
+                if (progress.Sold < spec.Pages[next].Count) {
+                    state = state.With(progress with { Sold = progress.Sold + 1 });
+                }
+            }
+            return state;
+        }
+
+        /// <summary>요리를 만들었다. 지금 장이 "요리 종류"일 때만, 같은 요리는 한 번만 센다.</summary>
+        public static VolumeState RecordDish(IReadOnlyList<VolumeSpec> specs, VolumeState state, ItemId dish) {
+            if (!LifeService.IsDish(dish)) {
+                return state;
+            }
+            foreach (var spec in specs) {
+                int next = NextPage(spec, state);
+                if (next < 0 || spec.Pages[next].Type != PageType.CookKinds) {
+                    continue;
+                }
+                var progress = Fit(Of(state, spec.Id), spec);
+                state = state.With(progress with { Dishes = progress.Dishes | 1 << (int)dish });
+            }
+            return state;
+        }
+
+        /// <summary>만든 요리 종류 수.</summary>
+        public static int DishKinds(VolumeProgress progress) {
+            int n = 0;
+            for (int bits = progress.Dishes; bits != 0; bits &= bits - 1) {
+                n++;
+            }
+            return n;
+        }
+
         public static VolumeState MarkOpened(IReadOnlyList<VolumeSpec> specs, VolumeState state, string id) {
             var spec = specs.FirstOrDefault(v => v.Id == id);
             return spec == null ? state : state.With(Fit(Of(state, id), spec) with { IsOpened = true });
@@ -111,7 +151,16 @@ namespace Erth.Domain.Service {
 
         /// <summary>화면에 보일 장의 목표 글. 밤 물고기는 센 수를 덧붙인다.</summary>
         public static string Objective(PageSpec page, VolumeProgress progress) {
-            return page.Type == PageType.NightCatch ? $"{page.Objective} {Math.Min(progress.Catch, page.Count)}/{page.Count}" : page.Objective;
+            switch (page.Type) {
+                case PageType.NightCatch:
+                    return $"{page.Objective} {Math.Min(progress.Catch, page.Count)}/{page.Count}";
+                case PageType.SellCount:
+                    return $"{page.Objective} {Math.Min(progress.Sold, page.Count)}/{page.Count}";
+                case PageType.CookKinds:
+                    return $"{page.Objective} {Math.Min(DishKinds(progress), page.Count)}/{page.Count}";
+                default:
+                    return page.Objective;
+            }
         }
 
         private static VolumeProgress Fit(VolumeProgress p, VolumeSpec spec) {
@@ -134,6 +183,10 @@ namespace Erth.Domain.Service {
                     return regions.HasCleared(page.Target);
                 case PageType.NightCatch:
                     return progress.Catch >= page.Count;
+                case PageType.SellCount:
+                    return progress.Sold >= page.Count;
+                case PageType.CookKinds:
+                    return DishKinds(progress) >= page.Count;
                 default:
                     return false;
             }

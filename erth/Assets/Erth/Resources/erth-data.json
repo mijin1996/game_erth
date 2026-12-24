@@ -65,6 +65,35 @@
             },
             "npcX": 32.0,
             "npcY": 12.0
+        },
+        {
+            "id": "market",
+            "name": "시장",
+            "width": 48,
+            "height": 32,
+            "landingX": 6.0,
+            "landingY": 17.0,
+            "dockX": 3.0,
+            "dockY": 17.0,
+            "repairWood": 30,
+            "tideHours": 0.0,
+            "land": [
+                {
+                    "x0": 1,
+                    "y0": 6,
+                    "x1": 46,
+                    "y1": 28
+                }
+            ],
+            "flats": [],
+            "spawnEnemy": "",
+            "spawnCap": 0,
+            "bossX": 0.0,
+            "bossY": 0.0,
+            "npcX": 0.0,
+            "npcY": 0.0,
+            "homeDockX": 22.0,
+            "homeDockY": 27.5
         }
     ],
     "zones": {
@@ -1011,6 +1040,27 @@
                         "text": "목표: 섬 남쪽 나루터 고치기 (나무 20개)."
                     }
                 ]
+            },
+            {
+                "id": "volumeMarket",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "할머니의 이야기책에 새 표지가 떠오른다. 「시장의 이야기」."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "가을 시장이 열렸단다. 먼저 우리 가게에서 물건을 팔아 보렴. 섬 남쪽에 시장으로 가는 나루터도 하나 더 생겼어."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "시장 저울은 날마다 값이 바뀐대! 오늘은 뭐가 비싼지 아침마다 보고 팔자!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 가게에서 물건 5개 팔기."
+                    }
+                ]
             }
         ],
         "pages": [
@@ -1566,6 +1616,54 @@
                     "seconds": 0.0
                 }
             ]
+        },
+        {
+            "id": "market",
+            "name": "시장의 이야기",
+            "opensAfter": "forest",
+            "pages": [
+                {
+                    "title": "첫 장사",
+                    "grandma": "가을이면 시장이 선단다. 먼저 우리 가게에서 손님에게 물건을 팔아 보렴.",
+                    "objective": "가게에서 물건 팔기",
+                    "type": "sellCount",
+                    "target": "",
+                    "count": 5,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "도리를 찾아요",
+                    "grandma": "시장 어귀에서 너구리 도리가 곤란에 빠졌다는구나. 나루터를 고쳐 가 보렴.",
+                    "objective": "시장에서 도리 구하기",
+                    "type": "rescueNpc",
+                    "target": "dori",
+                    "count": 1,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "요리 솜씨",
+                    "grandma": "도리는 맛있는 걸 알아보는 눈이 좋단다. 여러 가지 요리를 만들어 보렴.",
+                    "objective": "서로 다른 요리 만들기",
+                    "type": "cookKinds",
+                    "target": "",
+                    "count": 4,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "저울 도깨비",
+                    "grandma": "시장 끝에서 저울 도깨비가 값을 제멋대로 흔들고 있구나. 정화해 주렴.",
+                    "objective": "시장 끝 저울 도깨비 정화",
+                    "type": "purifyBoss",
+                    "target": "market",
+                    "count": 1,
+                    "seconds": 0.0
+                }
+            ]
         }
-    ]
+    ],
+    "scale": {
+        "highPercent": 150,
+        "midPercent": 100,
+        "lowPercent": 70
+    }
 }

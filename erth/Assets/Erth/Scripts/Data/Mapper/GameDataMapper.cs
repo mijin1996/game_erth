@@ -72,7 +72,8 @@ namespace Erth.Data.Mapper {
                 Neighbors(d.neighbors),
                 Zones(d.zones),
                 Regions(d.regions, d.world),
-                Volumes(d.volumes));
+                Volumes(d.volumes),
+                Scale(d.scale));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -135,12 +136,21 @@ namespace Erth.Data.Mapper {
                 new GridPoint(r.landingX, r.landingY), Math.Max(0f, r.tideHours), Map(r.land, Rect), Map(r.flats, Rect),
                 new GridPoint(r.dockX, r.dockY), Math.Max(0, r.repairWood), r.spawnEnemy ?? "", Math.Max(0, r.spawnCap),
                 r.bossX > 0f ? new GridPoint(r.bossX, r.bossY) : null, r.arena != null && r.arena.x1 > r.arena.x0 ? Rect(r.arena) : null,
-                r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null));
+                r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null,
+                r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
             }
             return new RegionsSpec(list);
+        }
+
+        // scale 이 없거나 값이 이상한 옛 데이터는 기본 시세 (비쌈 > 보통 > 쌈 이어야 하루에 고를 거리가 생긴다)
+        private static ScaleSpec Scale(ScaleDto d) {
+            if (d == null || d.lowPercent <= 0 || d.midPercent <= d.lowPercent || d.highPercent <= d.midPercent) {
+                return ScaleSpec.Default;
+            }
+            return new ScaleSpec(d.highPercent, d.midPercent, d.lowPercent);
         }
 
         // volumes 가 없던 옛 데이터는 숲 한 권만

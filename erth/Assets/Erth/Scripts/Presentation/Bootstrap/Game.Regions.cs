@@ -84,49 +84,43 @@ namespace Erth {
             return local;
         }
 
-        public bool IsPierVisible(RegionSpec region) {
-            if (region.Dock == null) {
+        /// <summary>place 에 있는 나루터 중 target 으로 가는 것이 보이는가: 섬에서는 열린 권의 지역만, 밖에서는 집으로 가는 것만.</summary>
+        public bool IsPierVisible(RegionSpec place, RegionSpec target) {
+            if (place.Id != regions.CurrentId || place.Id == target.Id || RegionService.DockFor(Data.Regions, place, target) == null) {
                 return false;
             }
-            return region.Id == regions.CurrentId && (IsAway || IsVolumeOpen(FirstOtherRegionId()));
+            return IsAway ? target.Id == RegionState.HomeId : IsVolumeOpen(target.Id);
         }
 
         /// <summary>나루터 앞에서 공격 키(클릭): 고치거나 배를 탄다. 나루터 앞이 아니면 false.</summary>
         public bool TryFerry(PlayerController p, Vector2? click) {
             var here = CurrentRegion;
-            if (!IsPierVisible(here)) {
-                return false;
+            foreach (var spec in Data.Regions.List) {
+                if (!IsPierVisible(here, spec)) {
+                    continue;
+                }
+                var point = RegionService.DockFor(Data.Regions, here, spec);
+                var dock = RegionTile(here, point.X, point.Y);
+                if (Vector2.Distance(p.Position, dock) <= FerryRadius
+                    && PointerTarget.Hits(click, dock + new Vector2(0f, 0.5f), FerryClickRadius)) {
+                    Board(spec);
+                    return true;
+                }
             }
-            var dock = RegionTile(here, here.Dock.X, here.Dock.Y);
-            if (Vector2.Distance(p.Position, dock) > FerryRadius
-                || !PointerTarget.Hits(click, dock + new Vector2(0f, 0.5f), FerryClickRadius)) {
-                return false;
-            }
-            string target = IsAway ? RegionState.HomeId : FirstOtherRegionId();
-            if (target == null) {
-                return false;
-            }
-            var spec = Data.Regions.Find(target);
-            if (!RegionService.IsUnlocked(Data.Regions, regions, target)) {
+            return false;
+        }
+
+        private void Board(RegionSpec spec) {
+            if (!RegionService.IsUnlocked(Data.Regions, regions, spec.Id)) {
                 RepairPier(spec);
-                return true;
+                return;
             }
-            var result = RegionService.Travel(Data.Regions, regions, target, Phase, Invasion.IsActive || IsPracticing);
+            var result = RegionService.Travel(Data.Regions, regions, spec.Id, Phase, Invasion.IsActive || IsPracticing);
             if (result is Result<RegionState, TravelError>.Success ok) {
                 MoveToRegion(ok.Data, spec.Landing, IsAway ? "섬으로 돌아왔어요" : spec.Name + "에 도착했어요");
             } else if (result is Result<RegionState, TravelError>.Failure fail) {
                 Hud.Toast(RegionService.Notice(fail.Error));
             }
-            return true;
-        }
-
-        private string FirstOtherRegionId() {
-            foreach (var r in Data.Regions.List) {
-                if (r.Id != RegionState.HomeId) {
-                    return r.Id;
-                }
-            }
-            return null;
         }
 
         private void RepairPier(RegionSpec spec) {
@@ -219,8 +213,8 @@ namespace Erth {
 
         /// <summary>낚시할 물 위의 자리. 물가가 아니면 null.</summary>
         private Vector2? SeaWaterSpot(Vector2 pos) {
-            if (!IsAway) {
-                return null;
+            if (!IsAway || CurrentRegion.TideHours <= 0f) {
+                return null;   // 시장처럼 물이 없는 지역은 낚시터가 아니다
             }
             var region = CurrentRegion;
             var local = pos - RegionOrigin(region);

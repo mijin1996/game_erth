@@ -123,7 +123,8 @@ namespace Erth.Domain.Model {
         StorySpec Story, LookSpec Look, DayNightSpec DayNight, MagicSpec Magic,
         InvasionSpec Invasion, DailyEventSpec Events,
         IReadOnlyList<BranchSpec> Branches, IReadOnlyList<DifficultySpec> Difficulties,
-        IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones, RegionsSpec Regions, IReadOnlyList<VolumeSpec> Volumes) {
+        IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones, RegionsSpec Regions, IReadOnlyList<VolumeSpec> Volumes,
+        ScaleSpec Scale) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

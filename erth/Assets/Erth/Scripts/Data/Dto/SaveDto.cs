@@ -106,6 +106,8 @@ namespace Erth.Data.Dto {
         public bool[] pages;
         public int catches;
         public bool opened;
+        public int sold;      // 3권: 판 수
+        public int dishes;    // 3권: 만든 요리 종류(비트)
     }
 
     [Serializable]

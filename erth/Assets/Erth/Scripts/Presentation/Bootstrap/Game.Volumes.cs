@@ -46,14 +46,26 @@ namespace Erth {
         /// <summary>왼쪽 위 목표 창의 제목과 목표.</summary>
         public bool TryVolumeQuest(out (string title, string objective) quest) {
             quest = default;
-            if (!TryVolumePage(out var spec, out var page, out var progress)) {
+            var lines = new List<string>();
+            string title = null;
+            foreach (var spec in Data.Volumes) {
+                int next = VolumeService.NextPage(spec, volumes);
+                if (next < 0 || !IsVolumeOpen(spec.Id)) {
+                    continue;
+                }
+                var progress = VolumeService.Of(volumes, spec.Id);
+                int done = 0;
+                foreach (bool p in progress.Pages) {
+                    done += p ? 1 : 0;
+                }
+                title ??= $"{spec.Name} {done}/{spec.Pages.Count}";
+                lines.Add(VolumeService.Objective(spec.Pages[next], progress));
+            }
+            if (lines.Count == 0) {
                 return false;
             }
-            int done = 0;
-            foreach (bool p in progress.Pages) {
-                done += p ? 1 : 0;
-            }
-            quest = ($"{spec.Name} {done}/{spec.Pages.Count}", VolumeService.Objective(page, progress));
+            // 권이 둘 이상 열려 있으면 순서가 자유이니 목표를 모두 보여 준다
+            quest = lines.Count == 1 ? (title, lines[0]) : ("이야기책", string.Join("\n", lines));
             return true;
         }
 
@@ -81,6 +93,28 @@ namespace Erth {
 
         private void RecordNightCatch() {
             volumes = VolumeService.RecordNightCatch(Data.Volumes, volumes);
+        }
+
+        private void RecordSale() {
+            volumes = VolumeService.RecordSale(Data.Volumes, volumes, IsBookOneDone);
+        }
+
+        private void RecordDish(ItemId dish) {
+            volumes = VolumeService.RecordDish(Data.Volumes, volumes, dish);
+        }
+
+        // ---------- 저울 시세 (3권이 열린 뒤) ----------
+        private const string MarketId = "market";
+
+        public bool IsScaleActive => IsVolumeOpen(MarketId);
+
+        /// <summary>오늘 시세를 반영한 값. 3권이 열리기 전에는 그대로.</summary>
+        private int ScaledPrice(ItemId item, int basePrice) {
+            return IsScaleActive ? ScaleService.Price(basePrice, item, DayNight.Clock.Day, Data.Scale) : basePrice;
+        }
+
+        private string ScaleNotice() {
+            return IsScaleActive ? ScaleService.Summary(DayNight.Clock.Day, Data.Scale) : "";
         }
     }
 }

@@ -202,12 +202,13 @@ namespace Erth {
 
         private void BuyFromStall() {
             var (next, item, basePrice) = LivingService.SellOne(Life, Village.PowerOf("shop"));
-            int gold = DailyEventService.SaleGold(basePrice, DailyEvent, Data.Events);
+            int gold = item == null ? 0 : DailyEventService.SaleGold(ScaledPrice(item.Value, basePrice), DailyEvent, Data.Events);
             if (item == null) {
                 Living.bubble.text = "다음에 올게요";
                 return;
             }
             Life = next;
+            RecordSale();
             daySold.Add((int)item.Value);
             CountGoal(GoalType.Sell);
             daySoldGold += gold;

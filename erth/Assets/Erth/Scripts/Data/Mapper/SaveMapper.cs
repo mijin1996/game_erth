@@ -57,7 +57,7 @@ namespace Erth.Data.Mapper {
         private static VolumeState VolumesFrom(SaveDto d) {
             return new VolumeState((d.volumes ?? Array.Empty<VolumeProgressDto>())
                 .Where(v => !string.IsNullOrEmpty(v.id))
-                .Select(v => new VolumeProgress(v.id, v.pages ?? Array.Empty<bool>(), Math.Max(0, v.catches), v.opened)).ToArray());
+                .Select(v => new VolumeProgress(v.id, v.pages ?? Array.Empty<bool>(), Math.Max(0, v.catches), v.opened, Math.Max(0, v.sold), Math.Max(0, v.dishes))).ToArray());
         }
 
         // 지역 칸이 없는 옛 저장은 집만 열린 상태. 이어하기는 늘 집에서
@@ -174,7 +174,7 @@ namespace Erth.Data.Mapper {
                 regionsUnlocked = (s.Regions ?? RegionState.Start).Unlocked.ToArray(),
                 regionsCleared = (s.Regions ?? RegionState.Start).Cleared?.ToArray() ?? new string[0],
                 volumes = (s.Volumes ?? VolumeState.None).List
-                    .Select(v => new VolumeProgressDto { id = v.Id, pages = v.Pages.ToArray(), catches = v.Catch, opened = v.IsOpened }).ToArray(),
+                    .Select(v => new VolumeProgressDto { id = v.Id, pages = v.Pages.ToArray(), catches = v.Catch, opened = v.IsOpened, sold = v.Sold, dishes = v.Dishes }).ToArray(),
                 zones = (s.Zones ?? ZoneState.None).Zones
                     .Select(z => new ZoneProgressDto { id = z.Id, value = z.Value, done = z.IsDone }).ToArray(),
                 newsDay = s.Neighbors?.Day ?? 0,
