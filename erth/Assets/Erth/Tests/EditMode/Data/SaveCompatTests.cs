@@ -11,7 +11,7 @@ namespace Erth.Tests.Data {
         // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
         private static readonly string[] NewKeys = {
             "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
-            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "xp", "talentActions", "talentFocus"
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "regionsCleared", "xp", "talentActions", "talentFocus"
         };
 
         private static SaveState Load(MemorySaveDataSource source) {
@@ -43,7 +43,21 @@ namespace Erth.Tests.Data {
             var back = Load(source);
 
             CollectionAssert.AreEqual(new[] { "sea", "market" }, back.Regions.Unlocked);
+            Assert.IsFalse(back.Regions.HasCleared("sue"));
             Assert.AreEqual(RegionState.HomeId, back.Regions.CurrentId);
+        }
+
+        [Test]
+        public void 바다에서_끝낸_일을_저장하고_불러온다() {
+            var source = new MemorySaveDataSource();
+            var regions = RegionState.Start.Unlock("sea").Clear("sea").Clear("sue");
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Regions = regions });
+
+            var back = Load(source);
+
+            Assert.IsTrue(back.Regions.HasCleared("sea"));
+            Assert.IsTrue(back.Regions.HasCleared("sue"));
+            Assert.IsFalse(back.Regions.HasCleared("market"));
         }
 
         [Test]

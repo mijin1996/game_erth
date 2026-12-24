@@ -40,6 +40,13 @@ namespace Erth.Data.Dto {
         public float tideHours;
         public RectDto[] land;
         public RectDto[] flats;
+        public string spawnEnemy;
+        public int spawnCap;
+        public float bossX;
+        public float bossY;
+        public RectDto arena;
+        public float npcX;
+        public float npcY;
     }
 
     [Serializable]
@@ -166,6 +173,9 @@ namespace Erth.Data.Dto {
         public bool unlockAfterStory;
         public float manaOnHit;
         public int magicDamageBonus;
+        public float rollBonusSeconds;
+        public int rollBonusDamage;
+        public string unlockRegion;
     }
 
     [Serializable]
@@ -183,6 +193,8 @@ namespace Erth.Data.Dto {
         public float bulletSpeed;
         public int contactDamage;
         public int gold;
+        public string weakTo;
+        public float weakScale;
     }
 
     [Serializable]

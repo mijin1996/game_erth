@@ -37,6 +37,18 @@ namespace Erth.Domain.Service {
             return Result<RegionState, TravelError>.Ok(state.MoveTo(toId));
         }
 
+        /// <summary>바다에 괴물이 나올 자리: 뭍 한 곳 안. roll 둘은 0~1 난수.</summary>
+        public static GridPoint SpawnPoint(RegionSpec region, float roll, float roll2) {
+            var land = region.Land;
+            if (land == null || land.Count == 0) {
+                return region.Landing;
+            }
+            var a = land[System.Math.Min(land.Count - 1, (int)(roll * land.Count))];
+            float x = a.X0 + 1f + (a.X1 - a.X0 - 2f) * System.Math.Max(0f, System.Math.Min(1f, roll2));
+            float y = a.Y0 + 1f + (a.Y1 - a.Y0 - 2f) * System.Math.Max(0f, System.Math.Min(1f, 1f - roll2 * roll));
+            return new GridPoint(x, y);
+        }
+
         /// <summary>집 밖에서 노을이 되면 집으로 돌아온다.</summary>
         public static bool MustReturn(RegionState state, DayPhase phase) {
             return state.IsAway && (phase == DayPhase.Dusk || phase == DayPhase.Night);

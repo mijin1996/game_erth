@@ -29,7 +29,8 @@ namespace Erth.Domain.Model {
 
     public sealed record WeaponSpec(string Id, string Name, string Label, float Cooldown, int DamageBonus, float Range,
         float ProjectileSpeed, string UnlockBuilding, float LineWidth = 0f, bool UnlockAfterStory = false,
-        float ManaOnHit = 0f, int MagicDamageBonus = 0) {
+        float ManaOnHit = 0f, int MagicDamageBonus = 0,
+        float RollBonusSeconds = 0f, int RollBonusDamage = 0, string UnlockRegion = "") {
         public bool IsRanged => ProjectileSpeed > 0f;
         /// <summary>앞으로 길게 찌르는 무기(창): 폭이 있으면 사거리까지 선 위의 모두를 맞힌다.</summary>
         public bool IsLine => LineWidth > 0f;
@@ -37,8 +38,9 @@ namespace Erth.Domain.Model {
 
     public sealed record EnemySpec(string Id, string Name, int Hp, float Speed, float AggroRange, float LoseRange,
         float ShootRange, float ShootInterval, float ChargeSeconds, BulletPattern Pattern, float BulletSpeed,
-        int ContactDamage, int Gold) {
-        public bool IsBoss => Pattern == BulletPattern.BossCycle;
+        int ContactDamage, int Gold, string WeakTo = "", float WeakScale = 1f) {
+        public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss;
+        public bool IsSeaBoss => Pattern == BulletPattern.TurtleCycle;
     }
 
     public sealed record BuildingSpec(string Id, string Name, int Size, IReadOnlyList<Cost> BaseCost, int MaxLevel,

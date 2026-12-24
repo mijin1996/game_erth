@@ -61,6 +61,11 @@ namespace Erth.Data.Mapper {
                     state = state.Unlock(id);
                 }
             }
+            foreach (var id in d.regionsCleared ?? Array.Empty<string>()) {
+                if (!string.IsNullOrEmpty(id)) {
+                    state = state.Clear(id);
+                }
+            }
             return state;
         }
 
@@ -160,6 +165,7 @@ namespace Erth.Data.Mapper {
                 daySoldGold = s.DaySoldGold,
                 keepsakes = s.Keepsakes,
                 regionsUnlocked = (s.Regions ?? RegionState.Start).Unlocked.ToArray(),
+                regionsCleared = (s.Regions ?? RegionState.Start).Cleared?.ToArray() ?? new string[0],
                 zones = (s.Zones ?? ZoneState.None).Zones
                     .Select(z => new ZoneProgressDto { id = z.Id, value = z.Value, done = z.IsDone }).ToArray(),
                 newsDay = s.Neighbors?.Day ?? 0,

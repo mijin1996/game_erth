@@ -77,6 +77,19 @@ namespace Erth.Domain.Service {
             return best;
         }
 
+        /// <summary>걷는 곳에서 한 칸 안에 물이 있으면 그쪽 방향(칸 단위, 낚시터). 물가가 아니면 null.</summary>
+        public static GridPoint WaterDirection(RegionSpec region, bool isHigh, float tx, float ty) {
+            if (!IsWalkable(region, isHigh, tx, ty)) {
+                return null;
+            }
+            foreach (var d in new[] { new GridPoint(-1f, 0f), new GridPoint(1f, 0f), new GridPoint(0f, -1f), new GridPoint(0f, 1f) }) {
+                if ((region.Land?.Count ?? 0) > 0 && !IsWalkable(region, isHigh, tx + d.X, ty + d.Y)) {
+                    return d;
+                }
+            }
+            return null;
+        }
+
         private static float Clamp(float v, float min, float max) => Math.Max(min, Math.Min(max, v));
 
         private static bool Inside(IReadOnlyList<GridArea> areas, float tx, float ty) {

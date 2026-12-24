@@ -32,16 +32,31 @@ namespace Erth.Domain.Service {
         }
 
         /// <summary>해금 조건: 이야기 완성이 필요한 무기는 그것부터, 건물이 있으면 그 건물을 지어야 한다.</summary>
-        public static List<string> UnlockedWeapons(GameConfig c, Func<string, int> levelOf, bool storyDone = false) {
+        public static List<string> UnlockedWeapons(GameConfig c, Func<string, int> levelOf, bool storyDone = false,
+            IReadOnlyCollection<string> clearedRegions = null) {
             var list = new List<string>();
             foreach (var w in c.Weapons) {
                 bool storyOk = !w.UnlockAfterStory || storyDone;
                 bool buildingOk = string.IsNullOrEmpty(w.UnlockBuilding) || levelOf(w.UnlockBuilding) > 0;
-                if (storyOk && buildingOk) {
+                bool regionOk = string.IsNullOrEmpty(w.UnlockRegion) || (clearedRegions != null && System.Linq.Enumerable.Contains(clearedRegions, w.UnlockRegion));
+                if (storyOk && buildingOk && regionOk) {
                     list.Add(w.Id);
                 }
             }
             return list;
+        }
+
+        /// <summary>구르기가 끝난 지 secondsSinceRoll 초 안이면 더해지는 공격력 (쌍단검). 구른 적이 없으면(음수) 0.</summary>
+        public static int RollBonus(WeaponSpec w, float secondsSinceRoll) {
+            return w.RollBonusDamage > 0 && secondsSinceRoll >= 0f && secondsSinceRoll <= w.RollBonusSeconds ? w.RollBonusDamage : 0;
+        }
+
+        /// <summary>약점 속성이면 배수만큼 (올림) 더 아프다.</summary>
+        public static int WeakDamage(EnemySpec e, string element, int damage) {
+            if (string.IsNullOrEmpty(e.WeakTo) || e.WeakTo != element) {
+                return damage;
+            }
+            return (int)Math.Ceiling(damage * e.WeakScale - 0.0001f);
         }
 
         /// <summary>창 판정: 바라보는 쪽 along(앞 거리) · across(옆 거리)가 사각형 안인지. pad는 큰 몸집의 여유.</summary>

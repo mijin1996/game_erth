@@ -12,7 +12,13 @@
             "repairWood": 0,
             "tideHours": 0.0,
             "land": [],
-            "flats": []
+            "flats": [],
+            "spawnEnemy": "",
+            "spawnCap": 0,
+            "bossX": 0.0,
+            "bossY": 0.0,
+            "npcX": 14.0,
+            "npcY": 22.0
         },
         {
             "id": "sea",
@@ -46,7 +52,19 @@
                     "x1": 30,
                     "y1": 18
                 }
-            ]
+            ],
+            "spawnEnemy": "wisp",
+            "spawnCap": 3,
+            "bossX": 41.0,
+            "bossY": 16.0,
+            "arena": {
+                "x0": 34,
+                "y0": 10,
+                "x1": 45,
+                "y1": 22
+            },
+            "npcX": 32.0,
+            "npcY": 12.0
         }
     ],
     "zones": {
@@ -133,6 +151,21 @@
             "thanksGold": 5,
             "clothesPart": "Eyes",
             "clothesIndex": 2
+        },
+        {
+            "id": "sue",
+            "name": "수",
+            "season": 1,
+            "day": 4,
+            "likes": "Salmon",
+            "news": [
+                "파도 소리가 오늘은 노래 같아. 들려?",
+                "갯벌에서 예쁜 조개껍데기를 주웠어. 너 줄까?",
+                "바다는 늘 같은 자리에서 기다려 줘서 좋아."
+            ],
+            "thanksGold": 5,
+            "clothesPart": "Top",
+            "clothesIndex": 3
         }
     ],
     "version": 2,
@@ -273,6 +306,23 @@
             "unlockAfterStory": false,
             "manaOnHit": 0.5,
             "magicDamageBonus": 1
+        },
+        {
+            "id": "dagger",
+            "name": "쌍단검",
+            "label": "DAGGER",
+            "cooldown": 0.16,
+            "damageBonus": 0,
+            "range": 11.0,
+            "projectileSpeed": 0.0,
+            "unlockBuilding": "",
+            "lineWidth": 0.0,
+            "unlockAfterStory": false,
+            "manaOnHit": 0.0,
+            "magicDamageBonus": 0,
+            "rollBonusSeconds": 1.0,
+            "rollBonusDamage": 1,
+            "unlockRegion": "sea"
         }
     ],
     "enemies": [
@@ -319,6 +369,38 @@
             "pattern": "bossCycle",
             "bulletSpeed": 55.0,
             "contactDamage": 2,
+            "gold": 0
+        },
+        {
+            "id": "wisp",
+            "name": "번개 도깨비불",
+            "hp": 4,
+            "speed": 24.0,
+            "aggroRange": 96.0,
+            "loseRange": 170.0,
+            "shootRange": 120.0,
+            "shootInterval": 2.4,
+            "chargeSeconds": 0.5,
+            "pattern": "lightning",
+            "bulletSpeed": 0.0,
+            "contactDamage": 1,
+            "gold": 3,
+            "weakTo": "frost",
+            "weakScale": 1.5
+        },
+        {
+            "id": "turtle",
+            "name": "파도 거북",
+            "hp": 120,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.0,
+            "chargeSeconds": 0.7,
+            "pattern": "turtleCycle",
+            "bulletSpeed": 50.0,
+            "contactDamage": 1,
             "gold": 0
         }
     ],
@@ -864,6 +946,48 @@
                     {
                         "speaker": "",
                         "text": "친구의 섬, 할머니의 결계 안에 도착했다. 함께 균열을 닫고 옛 세상을 되살려 보자."
+                    }
+                ]
+            },
+            {
+                "id": "sueMeet",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "썰물이 드러낸 바위섬 끝에서, 누군가 손을 흔든다."
+                    },
+                    {
+                        "speaker": "수",
+                        "text": "어, 사람이다! 파도가 길을 막아서 며칠을 여기 있었어."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "괜찮아? 우리 섬으로 같이 가자!"
+                    },
+                    {
+                        "speaker": "수",
+                        "text": "정말? 좋아. 바다 일이라면 나도 조금은 도울 수 있어. 연어를 좋아해!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "수가 마을에 살게 되었다."
+                    }
+                ]
+            },
+            {
+                "id": "turtleDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "파도 거북을 감싸던 재가 씻겨 나가고, 바다에 색이 돌아온다."
+                    },
+                    {
+                        "speaker": "파도 거북",
+                        "text": "…고맙다. 오래 길을 막아서 미안하구나."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "쌍단검을 얻었다! 구른 직후 1초 동안 공격이 더 아프다."
                     }
                 ]
             }

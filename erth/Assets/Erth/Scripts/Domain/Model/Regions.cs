@@ -8,7 +8,8 @@ namespace Erth.Domain.Model {
     /// </summary>
     public sealed record RegionSpec(string Id, string Name, int Width, int Height, GridPoint Landing,
         float TideHours = 0f, IReadOnlyList<GridArea> Land = null, IReadOnlyList<GridArea> Flats = null,
-        GridPoint Dock = null, int RepairWood = 0);
+        GridPoint Dock = null, int RepairWood = 0, string SpawnEnemy = "", int SpawnCap = 0,
+        GridPoint BossSpawn = null, GridArea BossArena = null, GridPoint Npc = null);
 
     /// <summary>지역 목록. 첫 지역이 집(숲 섬)이다.</summary>
     public sealed record RegionsSpec(IReadOnlyList<RegionSpec> List) {
@@ -25,7 +26,7 @@ namespace Erth.Domain.Model {
     }
 
     /// <summary>지금 있는 지역과 열린 지역. 집은 늘 열려 있어 Unlocked 에 적지 않는다. 저장하는 것은 Unlocked 뿐이다.</summary>
-    public sealed record RegionState(string CurrentId, IReadOnlyList<string> Unlocked) {
+    public sealed record RegionState(string CurrentId, IReadOnlyList<string> Unlocked, IReadOnlyList<string> Cleared = null) {
         public const string HomeId = "island";
 
         public static RegionState Start { get; } = new RegionState(HomeId, new string[0]);
@@ -41,6 +42,24 @@ namespace Erth.Domain.Model {
         }
 
         public RegionState MoveTo(string id) => this with { CurrentId = id };
+
+        /// <summary>지역에서 끝낸 일의 표식 (바다 보스 "sea", 수 구출 "sue").</summary>
+        public RegionState Clear(string id) {
+            if (HasCleared(id)) {
+                return this;
+            }
+            var list = new List<string>(Cleared ?? new string[0]) { id };
+            return this with { Cleared = list };
+        }
+
+        public bool HasCleared(string id) {
+            foreach (var c in Cleared ?? new string[0]) {
+                if (c == id) {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         public bool Contains(string id) {
             foreach (var u in Unlocked) {

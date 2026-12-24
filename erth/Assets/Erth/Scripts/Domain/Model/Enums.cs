@@ -13,7 +13,10 @@ namespace Erth.Domain.Model {
     public enum BulletPattern {
         Spread3,
         Ring8,
-        BossCycle
+        BossCycle,
+        // 바다 (뒤에만 더한다)
+        Lightning,
+        TurtleCycle
     }
 
     public enum PageType {

@@ -131,7 +131,9 @@ namespace Erth.Data.Mapper {
         private static RegionsSpec Regions(RegionDto[] dtos, WorldDto world) {
             var list = Map(dtos, r => new RegionSpec(r.id, r.name, Math.Max(1, r.width), Math.Max(1, r.height),
                 new GridPoint(r.landingX, r.landingY), Math.Max(0f, r.tideHours), Map(r.land, Rect), Map(r.flats, Rect),
-                new GridPoint(r.dockX, r.dockY), Math.Max(0, r.repairWood)));
+                new GridPoint(r.dockX, r.dockY), Math.Max(0, r.repairWood), r.spawnEnemy ?? "", Math.Max(0, r.spawnCap),
+                r.bossX > 0f ? new GridPoint(r.bossX, r.bossY) : null, r.arena != null && r.arena.x1 > r.arena.x0 ? Rect(r.arena) : null,
+                r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
@@ -188,13 +190,14 @@ namespace Erth.Data.Mapper {
         private static WeaponSpec ToModel(WeaponDto w) {
             return new WeaponSpec(w.id, w.name ?? w.id, w.label ?? w.id, w.cooldown, w.damageBonus, w.range,
                 w.projectileSpeed, w.unlockBuilding ?? "", Math.Max(0f, w.lineWidth), w.unlockAfterStory,
-                Math.Max(0f, w.manaOnHit), w.magicDamageBonus);
+                Math.Max(0f, w.manaOnHit), w.magicDamageBonus, Math.Max(0f, w.rollBonusSeconds), Math.Max(0, w.rollBonusDamage),
+                w.unlockRegion ?? "");
         }
 
         private static EnemySpec ToModel(EnemyDto e) {
             return new EnemySpec(e.id, e.name ?? e.id, Math.Max(1, e.hp), e.speed, e.aggroRange, e.loseRange,
                 e.shootRange, e.shootInterval, e.chargeSeconds, Parse(e.pattern, BulletPattern.Spread3), e.bulletSpeed,
-                e.contactDamage, e.gold);
+                e.contactDamage, e.gold, e.weakTo ?? "", e.weakScale > 0f ? e.weakScale : 1f);
         }
 
         private static BuildingSpec ToModel(BuildingDto b) {

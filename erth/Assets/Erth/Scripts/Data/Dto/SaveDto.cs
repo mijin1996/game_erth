@@ -96,6 +96,7 @@ namespace Erth.Data.Dto {
         public int[] talentActions;
         public int talentFocus;
         public string[] regionsUnlocked;   // 열린 지역 (집 제외). 없으면 집만
+        public string[] regionsCleared;    // 지역에서 끝낸 일 (바다 보스 · 수 구출). 없으면 없음
     }
 
     [Serializable]
