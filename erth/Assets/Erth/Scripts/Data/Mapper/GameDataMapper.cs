@@ -73,7 +73,7 @@ namespace Erth.Data.Mapper {
                 Zones(d.zones),
                 Regions(d.regions, d.world),
                 Volumes(d.volumes),
-                Scale(d.scale), Light(d.light));
+                Scale(d.scale), Light(d.light), Patterns(d.patterns));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -167,6 +167,17 @@ namespace Erth.Data.Mapper {
                 return LightSpec.Default;
             }
             return new LightSpec(d.lanternRadius, d.heroRadius, d.minGap, d.maxPerRegion);
+        }
+
+        // patterns 가 없던 옛 데이터는 무늬 없이 (값이 0 이하이거나 이름이 없는 것은 뺀다)
+        private static IReadOnlyList<PatternSpec> Patterns(PatternDto[] dtos) {
+            var list = new List<PatternSpec>();
+            foreach (var p in dtos ?? Array.Empty<PatternDto>()) {
+                if (p != null && !string.IsNullOrEmpty(p.id) && p.price > 0) {
+                    list.Add(new PatternSpec(p.id, string.IsNullOrEmpty(p.name) ? p.id : p.name, p.price));
+                }
+            }
+            return list;
         }
 
         // volumes 가 없던 옛 데이터는 숲 한 권만

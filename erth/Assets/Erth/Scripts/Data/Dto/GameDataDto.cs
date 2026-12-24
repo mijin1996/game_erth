@@ -27,6 +27,14 @@ namespace Erth.Data.Dto {
         public VolumeDto[] volumes;
         public ScaleDto scale;
         public LightDto light;
+        public PatternDto[] patterns;
+    }
+
+    [Serializable]
+    public class PatternDto {
+        public string id;
+        public string name;
+        public int price;
     }
 
     [Serializable]

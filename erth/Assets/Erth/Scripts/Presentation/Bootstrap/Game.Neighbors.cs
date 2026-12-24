@@ -36,6 +36,10 @@ namespace Erth {
                 case "bori": return Story.BoriHome;
                 case "sue":
                 case DoriId: return regions.HasCleared(id);
+                case PipiId: return regions.HasCleared(id);
+                case "con":
+                case "dudu":
+                case "byeol": return regions.Contains(PatternService.RegionId);
                 case "mori":
                 case RuruId: return regions.Contains(MarketService.RegionId);
                 default: return true;

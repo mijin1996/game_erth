@@ -148,16 +148,54 @@
                 }
             ],
             "flats": [],
-            "spawnEnemy": "",
-            "spawnCap": 0,
-            "bossX": 0.0,
-            "bossY": 0.0,
+            "spawnEnemy": "wraith",
+            "spawnCap": 3,
+            "bossX": 41.0,
+            "bossY": 17.0,
             "npcX": 0.0,
             "npcY": 0.0,
             "homeDockX": 36.0,
             "homeDockY": 27.5,
             "dark": true,
-            "ground": "snow"
+            "ground": "snow",
+            "arena": {
+                "x0": 34,
+                "y0": 10,
+                "x1": 45,
+                "y1": 24
+            },
+            "bossEnemy": "clown",
+            "bossPage": 2,
+            "npcs": [
+                {
+                    "id": "pipi",
+                    "x": 8.0,
+                    "y": 13.0,
+                    "homeX": 17.0,
+                    "homeY": 22.0
+                },
+                {
+                    "id": "con",
+                    "x": 14.0,
+                    "y": 21.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                },
+                {
+                    "id": "dudu",
+                    "x": 20.0,
+                    "y": 13.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                },
+                {
+                    "id": "byeol",
+                    "x": 26.0,
+                    "y": 21.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                }
+            ]
         }
     ],
     "zones": {
@@ -304,6 +342,66 @@
             "thanksGold": 6,
             "clothesPart": "Accessory",
             "clothesIndex": 2
+        },
+        {
+            "id": "con",
+            "name": "콘",
+            "season": 3,
+            "day": 6,
+            "likes": "Cherrysalmon",
+            "news": [
+                "눈 위에 그림을 그리면 금방 덮이지만, 그래서 더 좋아.",
+                "옷에 무늬를 그려 줄 수 있어. 광대만 물리쳐 주면!",
+                "오늘은 어떤 색이 눈에 어울릴까?"
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Hat",
+            "clothesIndex": 3
+        },
+        {
+            "id": "pipi",
+            "name": "삐삐",
+            "season": 3,
+            "day": 14,
+            "likes": "Jam",
+            "news": [
+                "어둠 속에서도 노래는 들렸어. 네가 불을 켜 준 덕분이야.",
+                "축제 날엔 내가 신호를 불어. 기대해!",
+                "휘파람은 추울수록 맑게 울려."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Accessory",
+            "clothesIndex": 3
+        },
+        {
+            "id": "dudu",
+            "name": "두두",
+            "season": 3,
+            "day": 21,
+            "likes": "FrostRadish",
+            "news": [
+                "서리무는 눈 속에서 더 달아져. 신기하지?",
+                "겨울 밭도 쉬는 게 아니야, 힘을 모으는 거지.",
+                "호미 손잡이를 새로 깎았어."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Hat",
+            "clothesIndex": 4
+        },
+        {
+            "id": "byeol",
+            "name": "별",
+            "season": 3,
+            "day": 27,
+            "likes": "Stirfry",
+            "news": [
+                "밤하늘 별자리가 오늘은 평소보다 또렷해.",
+                "마법은 책에서 시작해서 손에서 끝나는 거야.",
+                "등불 하나가 별 하나만큼 소중해."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Eyes",
+            "clothesIndex": 1
         }
     ],
     "version": 2,
@@ -570,6 +668,38 @@
             "chargeSeconds": 0.9,
             "pattern": "scaleCycle",
             "bulletSpeed": 140.0,
+            "contactDamage": 1,
+            "gold": 0
+        },
+        {
+            "id": "wraith",
+            "name": "서리 망령",
+            "hp": 8,
+            "speed": 20.0,
+            "aggroRange": 96.0,
+            "loseRange": 170.0,
+            "shootRange": 100.0,
+            "shootInterval": 2.6,
+            "chargeSeconds": 0.7,
+            "pattern": "ring8",
+            "bulletSpeed": 50.0,
+            "contactDamage": 1,
+            "gold": 4,
+            "weakTo": "fire",
+            "weakScale": 1.5
+        },
+        {
+            "id": "clown",
+            "name": "눈먼 광대",
+            "hp": 200,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.2,
+            "chargeSeconds": 0.8,
+            "pattern": "clownCycle",
+            "bulletSpeed": 52.0,
             "contactDamage": 1,
             "gold": 0
         }
@@ -1265,6 +1395,48 @@
                         "text": "목표: 마을에 가로등 5개 짓기."
                     }
                 ]
+            },
+            {
+                "id": "pipiMeet",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "캄캄한 광장 어귀, 얼어붙은 종탑 아래서 참새 한 마리가 떨고 있다."
+                    },
+                    {
+                        "speaker": "삐삐",
+                        "text": "누구세요? 불이 꺼지고 광대가 나타난 뒤로 아무것도 안 보여서 못 날았어요!"
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "등불을 켜 줄게. 우리 섬으로 같이 가자!"
+                    },
+                    {
+                        "speaker": "삐삐",
+                        "text": "정말요? 나는 삐삐, 악사예요. 딸기잼을 좋아해요!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "삐삐가 마을에 살게 되었다."
+                    }
+                ]
+            },
+            {
+                "id": "clownDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "눈먼 광대를 감싸던 재가 씻겨 나가고, 광장에 불꽃이 피어오른다."
+                    },
+                    {
+                        "speaker": "눈먼 광대",
+                        "text": "…보이지 않아서 그림자만 쫓았구나. 미안하다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "콘이 무늬를 그려 주기로 했다!"
+                    }
+                ]
             }
         ],
         "pages": [
@@ -1918,5 +2090,27 @@
         "heroRadius": 1.6,
         "minGap": 3.0,
         "maxPerRegion": 12
-    }
+    },
+    "patterns": [
+        {
+            "id": "stripe",
+            "name": "줄무늬",
+            "price": 20
+        },
+        {
+            "id": "dots",
+            "name": "물방울",
+            "price": 20
+        },
+        {
+            "id": "star",
+            "name": "별",
+            "price": 30
+        },
+        {
+            "id": "check",
+            "name": "체크",
+            "price": 30
+        }
+    ]
 }

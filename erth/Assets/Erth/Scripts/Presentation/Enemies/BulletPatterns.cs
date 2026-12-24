@@ -1,5 +1,6 @@
 using Erth.Combat;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using UnityEngine;
 
 namespace Erth.Enemies {
@@ -17,6 +18,9 @@ namespace Erth.Enemies {
                     break;   // 번개는 예고선 뒤에 SeaStrikes 가 친다
                 case BulletPattern.TurtleCycle:
                     Ring(origin, rage ? 16 : 12, time, speed, e.Palette);
+                    break;
+                case BulletPattern.ClownCycle:
+                    Ring(origin, FestivalCombatService.RingCount(rage), FestivalCombatService.SpinOffset(phase), speed, e.Palette);
                     break;
                 case BulletPattern.BossCycle:
                     if (phase % 3 == 1) {

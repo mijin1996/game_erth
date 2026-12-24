@@ -22,6 +22,11 @@ namespace Erth.UI {
                 case "도리": return Fit("dori", FileArt.Neighbor("dori", 0) ?? WorldArt.Grandma(0));
                 case "모리": return Fit("mori", FileArt.Neighbor("mori", 0) ?? WorldArt.Grandma(0));
                 case "루루": return Fit("ruru", FileArt.Neighbor("ruru", 0) ?? WorldArt.Grandma(0));
+                case "콘": return Fit("con", FileArt.Portrait("con") ?? FileArt.Neighbor("con", 0) ?? WorldArt.Grandma(0));
+                case "삐삐": return Fit("pipi", FileArt.Neighbor("pipi", 0) ?? WorldArt.Grandma(0));
+                case "두두": return Fit("dudu", FileArt.Neighbor("dudu", 0) ?? WorldArt.Grandma(0));
+                case "별": return Fit("byeol", FileArt.Neighbor("byeol", 0) ?? WorldArt.Grandma(0));
+                case "눈먼 광대": return Fit("clown", FileArt.ClownBoss() ?? WorldArt.Boss(0));
                 case "저울 도깨비": return Fit("scale", FileArt.ScaleBoss() ?? WorldArt.Boss(0));
                 case "파도 거북": return Fit("turtle", FileArt.Turtle() ?? WorldArt.Boss(0));
                 default: return null;

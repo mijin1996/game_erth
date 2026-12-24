@@ -240,6 +240,7 @@ namespace Erth.World {
 
         // 그림 파일이 없으면 할머니 그림에 주민 색만 입힌다
         private static readonly Dictionary<string, Color> PersonTint = new Dictionary<string, Color> {
+            { "pipi", new Color(0.95f, 0.8f, 0.55f) }, { "dudu", new Color(0.7f, 0.7f, 0.75f) }, { "byeol", new Color(0.7f, 0.65f, 1f) },
             { "dori", new Color(0.85f, 0.65f, 0.45f) }, { "mori", new Color(0.55f, 0.85f, 0.55f) }, { "ruru", new Color(1f, 0.7f, 0.85f) }
         };
 

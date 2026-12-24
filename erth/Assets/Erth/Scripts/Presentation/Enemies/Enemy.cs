@@ -111,6 +111,7 @@ namespace Erth.Enemies {
         }
 
         private void OnDisable() {
+            ClearDecoys();
             All.Remove(this);
         }
 
@@ -245,6 +246,7 @@ namespace Erth.Enemies {
             }
         }
 
+        private const string WraithId = "wraith";
         private const float DashSeconds = 0.55f;
 
         // 돌진이 가는 거리(칸): 예고선 길이와 같아야 정직하다
@@ -300,7 +302,106 @@ namespace Erth.Enemies {
             }
         }
 
+        // ---------- 눈먼 광대 ----------
+        private const float ClownRx = 4f, ClownRy = 3f;
+        private const float VolleyGap = 0.35f;
+        private readonly List<GameObject> decoys = new List<GameObject>();
+        private GameObject clownShadow;
+        private int volleyLeft;
+        private float volleyTimer;
+
+        /// <summary>눈먼 광대: 주기마다 진짜와 분신 셋이 네 자리에 서고(진짜만 그림자), 자리를 바꾼 뒤 도는 탄막 고리를 쏜다.</summary>
+        private void UpdateClownBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null || !g.IsInBossArena(target.Position)) {
+                state = State.Idle;
+                ClearDecoys();
+                transform.position = Vector2.MoveTowards(Position, home, 30f * Map.Px * dt);
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = 1.2f;
+                g.Fx.Play("boss", Position);
+                ShuffleFigures(g);
+            }
+            bool rage = Hp < Def.Hp / 2;
+            if (volleyLeft > 0) {
+                if ((volleyTimer -= dt) <= 0f) {
+                    volleyLeft--;
+                    volleyTimer = VolleyGap * (rage ? 0.75f : 1f);
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    BulletPatterns.Fire(this, target.Position, Time.time, FestivalCombatService.VolleyRings - volleyLeft - 1, rage);
+                }
+            } else if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    state = State.Fight;
+                    volleyLeft = FestivalCombatService.VolleyRings;
+                    volleyTimer = 0f;
+                    shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                }
+            } else if ((shootTimer -= dt) <= 0f) {
+                phase++;
+                state = State.Charge;
+                stateTimer = Def.ChargeSeconds;
+                ShuffleFigures(g);
+                g.Fx.Play("charge", Position, 0f, null, Palette);
+            }
+            if (d < 24f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
+        // 진짜가 선 자리를 정하고 나머지 자리에 분신(그림자 없음)을 세운다
+        private void ShuffleFigures(Game g) {
+            ClearDecoys();
+            var region = g.CurrentRegion;
+            var a = region.BossArena;
+            var center = g.RegionTile(region, (a.X0 + a.X1) / 2f, (a.Y0 + a.Y1) / 2f);
+            var spots = FestivalCombatService.FigureSpots(ClownRx, ClownRy, FestivalCombatService.Figures);
+            int real = FestivalCombatService.RealIndex(phase, spots.Count);
+            for (int i = 0; i < spots.Count; i++) {
+                var at = center + new Vector2(spots[i].X, spots[i].Y);
+                if (i == real) {
+                    transform.position = at;
+                } else {
+                    decoys.Add(MakeDecoy(at));
+                }
+            }
+            if (clownShadow == null) {
+                clownShadow = new GameObject("Shadow");
+                clownShadow.transform.SetParent(transform, false);
+                var s = clownShadow.AddComponent<SpriteRenderer>();
+                s.sprite = HeroArt.Shadow();
+                s.sortingOrder = -1;
+            }
+        }
+
+        private GameObject MakeDecoy(Vector2 at) {
+            var go = new GameObject("Decoy");
+            go.transform.position = at;
+            var r = new GameObject("Body");
+            r.transform.SetParent(go.transform, false);
+            var dsr = r.AddComponent<SpriteRenderer>();
+            dsr.sprite = sr.sprite;
+            dsr.color = sr.color;
+            go.AddComponent<YSort>();
+            return go;
+        }
+
+        private void ClearDecoys() {
+            foreach (var go in decoys) {
+                if (go != null) {
+                    Destroy(go);
+                }
+            }
+            decoys.Clear();
+        }
+
         private void UpdateBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (Def.IsFestivalBoss) {
+                UpdateClownBoss(g, target, d, dt);
+                return;
+            }
             if (Def.IsSeaBoss) {
                 UpdateTurtle(g, target, d, dt);
                 return;
@@ -412,10 +513,15 @@ namespace Erth.Enemies {
             bool flash = hitTimer > 0f;
             if (Def.IsSeaBoss) {
                 sr.sprite = FileArt.Turtle() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.IsFestivalBoss) {
+                sr.sprite = FileArt.ClownBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+                SyncDecoys();
             } else if (Def.IsMarketBoss) {
                 sr.sprite = FileArt.ScaleBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (IsBoss) {
                 sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.Id == WraithId && FileArt.Wraith() != null) {
+                sr.sprite = FileArt.Wraith();
             } else if (Def.Pattern == BulletPattern.Charge && FileArt.Boar() != null) {
                 sr.sprite = FileArt.Boar();
             } else if (Def.Pattern == BulletPattern.Lightning && FileArt.Wisp() != null) {
@@ -431,8 +537,25 @@ namespace Erth.Enemies {
             RefreshMark();
         }
 
+        // 분신은 진짜와 같은 그림 · 색 (그림자만 다르다)
+        private void SyncDecoys() {
+            foreach (var go in decoys) {
+                if (go != null) {
+                    var dsr = go.GetComponentInChildren<SpriteRenderer>();
+                    dsr.sprite = sr.sprite;
+                    dsr.color = sr.color;
+                }
+            }
+        }
+
         // 시장 그림이 아직 없으면 기존 그림에 색만 입혀 구별한다 (멧돼지 갈색, 저울 도깨비 금색)
         private Color FallbackTint() {
+            if (Def.IsFestivalBoss && FileArt.ClownBoss() == null) {
+                return new Color(0.95f, 0.55f, 0.85f);
+            }
+            if (Def.Id == WraithId && FileArt.Wraith() == null) {
+                return new Color(0.7f, 0.85f, 1f, 0.85f);
+            }
             if (Def.IsMarketBoss && FileArt.ScaleBoss() == null) {
                 return new Color(1f, 0.85f, 0.35f);
             }

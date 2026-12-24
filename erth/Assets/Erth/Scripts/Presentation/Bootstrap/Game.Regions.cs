@@ -242,8 +242,7 @@ namespace Erth {
         private const string RuruId = "ruru";
 
         private bool TalkMarketNpc(string id) {
-            var region = Data.Regions.Find(MarketService.RegionId);
-            var spot = region?.Npcs?.FirstOrDefault(n => n.Id == id);
+            var spot = Data.Regions.List.SelectMany(r => r.Npcs ?? new RegionNpc[0]).FirstOrDefault(n => n.Id == id);
             if (spot == null) {
                 return false;
             }
@@ -257,6 +256,9 @@ namespace Erth {
                 return true;
             }
             if (TryNeighborNews(id)) {
+                return true;
+            }
+            if (TalkFestivalNpc(id)) {
                 return true;
             }
             bool isOpen = MarketService.IsShopOpen(regions);
@@ -342,7 +344,8 @@ namespace Erth {
             regions = regions.Clear(region.Id);
             regionBoss = null;
             SayDialogue(enemyId + "Done", () => {
-                Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요" : "도리의 상점과 루루의 재봉이 열렸어요");
+                Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요"
+                    : region.Id == PatternService.RegionId ? "콘의 무늬가 열렸어요 — 콘에게 말을 걸어요" : "도리의 상점과 루루의 재봉이 열렸어요");
                 Save();
             });
         }

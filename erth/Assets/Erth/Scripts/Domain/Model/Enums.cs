@@ -19,7 +19,9 @@ namespace Erth.Domain.Model {
         TurtleCycle,
         // 시장 (뒤에만 더한다)
         Charge,
-        ScaleCycle
+        ScaleCycle,
+        // 축제 (뒤에만 더한다)
+        ClownCycle
     }
 
     public enum PageType {
