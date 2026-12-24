@@ -14,7 +14,7 @@ namespace Erth.Combat {
         private const float WaveClear = 5f * Map.Px;
         private static Sprite square;
 
-        private enum Kind { Bolt, Wave }
+        private enum Kind { Bolt, Wave, Lane, Coin }
 
         private Kind kind;
         private SpriteRenderer sr;
@@ -22,6 +22,8 @@ namespace Erth.Combat {
         private float warn, age, speed;
         private bool hasStruck;
         private readonly bool[] hit = new bool[2];
+        private const float CoinRadius = 1.3f;
+        private float length = BoltLength;
 
         private static Sprite Square() {
             if (square == null) {
@@ -39,6 +41,29 @@ namespace Erth.Combat {
             s.warn = warn;
             s.sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(s.dir.y, s.dir.x) * Mathf.Rad2Deg);
             s.Fit(0.12f, new Color(1f, 0.9f, 0.3f, 0.5f));
+        }
+
+        /// <summary>돌진 예고선: warn 초 동안 길이만큼 깜빡이다 사라진다 (맞히지 않는다).</summary>
+        public static void Lane(Vector2 origin, Vector2 dir, float warn, float lengthTiles) {
+            var s = Create("Lane", Kind.Lane, origin);
+            s.dir = dir.normalized;
+            s.warn = warn;
+            s.length = lengthTiles;
+            s.sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(s.dir.y, s.dir.x) * Mathf.Rad2Deg);
+            s.sr.transform.localScale = new Vector3(lengthTiles, 0.9f, 1f);
+            s.sr.color = new Color(1f, 0.45f, 0.3f, 0.4f);
+        }
+
+        /// <summary>동전 낙하: 플레이어 자리와 둘레에 원이 깜빡이다 warn 초 뒤 떨어진다.</summary>
+        public static void Coins(Vector2 center, float warn, int count) {
+            var spots = Erth.Domain.Service.MarketCombatService.DropSpots(center.x, center.y, count, 2.2f);
+            foreach (var (x, y) in spots) {
+                var s = Create("Coin", Kind.Coin, new Vector2(x, y));
+                s.warn = warn;
+                s.sr.transform.localPosition = new Vector3(-CoinRadius, 0f, 0f);
+                s.sr.transform.localScale = new Vector3(CoinRadius * 2f, CoinRadius * 1.2f, 1f);
+                s.sr.color = new Color(1f, 0.85f, 0.25f, 0.4f);
+            }
         }
 
         /// <summary>origin 에서 dir(좌우)으로 밀려가는 파도. 밀려가는 동안 땅에 있으면 맞는다.</summary>
@@ -79,6 +104,10 @@ namespace Erth.Combat {
             age += Time.deltaTime;
             if (kind == Kind.Bolt) {
                 UpdateBolt(g);
+            } else if (kind == Kind.Lane) {
+                UpdateLane();
+            } else if (kind == Kind.Coin) {
+                UpdateCoin(g);
             } else {
                 UpdateWave(g);
             }
@@ -105,6 +134,42 @@ namespace Erth.Combat {
                     }
                     Vector2 at = p.Position + Vector2.up * (3f * Map.Px);
                     if (SeaCombatService.IsInBolt(origin.x, origin.y, dir.x, dir.y, BoltLength, BoltHalfWidth, at.x, at.y)) {
+                        hit[i] = true;
+                        p.TakeDamage(1, origin);
+                    }
+                }
+                return;
+            }
+            if (age >= StrikeShow) {
+                Destroy(gameObject);
+            }
+        }
+
+        private void UpdateLane() {
+            var c = sr.color;
+            c.a = Mathf.FloorToInt(age * 14f) % 2 == 0 ? 0.55f : 0.25f;
+            sr.color = c;
+            if (age >= warn) {
+                Destroy(gameObject);
+            }
+        }
+
+        private void UpdateCoin(Game g) {
+            if (!hasStruck) {
+                var c = sr.color;
+                c.a = Mathf.FloorToInt(age * 14f) % 2 == 0 ? 0.55f : 0.25f;
+                sr.color = c;
+                if (age < warn) {
+                    return;
+                }
+                hasStruck = true;
+                age = 0f;
+                sr.color = new Color(1f, 0.9f, 0.3f, 0.95f);
+                g.Fx.Play("explode", origin);
+                for (int i = 0; i < g.Players.Length; i++) {
+                    var p = g.Players[i];
+                    if (p != null && !p.Hidden && !p.IsDown && !hit[i]
+                        && Erth.Domain.Service.MarketCombatService.IsInDrop(origin.x, origin.y, CoinRadius, p.Position.x, p.Position.y)) {
                         hit[i] = true;
                         p.TakeDamage(1, origin);
                     }

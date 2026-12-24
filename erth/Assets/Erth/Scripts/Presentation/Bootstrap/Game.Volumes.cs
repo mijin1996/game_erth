@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using Erth.Art;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
+using UnityEngine;
 
 namespace Erth {
     /// <summary>Game 의 이야기책 2권부터: 열림 · 장 진행 · 목표 글 (명세 add-volume-2-sea-story). 권 번호는 데이터의 id 이고, 바다 권의 id 는 지역 id 와 같다.</summary>
     public sealed partial class Game {
-        private const int SeaNightPage = 2;   // 이 장(밤 물고기)을 끝내야 거북의 만이 열린다
-
         private VolumeState volumes = VolumeState.None;
 
         public VolumeState Volumes => volumes;
@@ -111,6 +111,23 @@ namespace Erth {
         /// <summary>오늘 시세를 반영한 값. 3권이 열리기 전에는 그대로.</summary>
         private int ScaledPrice(ItemId item, int basePrice) {
             return IsScaleActive ? ScaleService.Price(basePrice, item, DayNight.Clock.Day, Data.Scale) : basePrice;
+        }
+
+        /// <summary>도리 상점에서 하나 판다 (오늘 시세 · 상점 레벨 · 하루 사건을 모두 반영).</summary>
+        public void SellToDori(ItemId item) {
+            var sale = MarketService.SellToDori(Life, item, Village.PowerOf("shop"), DayNight.Clock.Day, Data.Scale);
+            if (sale.Gold <= 0) {
+                return;
+            }
+            int gold = DailyEventService.SaleGold(sale.Gold, DailyEvent, Data.Events);
+            Life = sale.State;
+            daySold.Add((int)item);
+            daySoldGold += gold;
+            soldToday = true;
+            Wallet.Add("gold", gold);
+            Fx.PopItem(WorldArt.Item(item), Players[0].Position, $"+{gold}골드");
+            Sfx.Play("coin");
+            Save();
         }
 
         private string ScaleNotice() {

@@ -397,7 +397,7 @@ namespace Erth {
             }
             Invasion.Abort();
             ClearInvaders();
-            LifeNewDay();
+            LifeNewDay(endedDay);
             foreach (var p in Players) {
                 p.RestoreFull();
             }

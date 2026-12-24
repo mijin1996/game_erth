@@ -137,12 +137,19 @@ namespace Erth.Data.Mapper {
                 new GridPoint(r.dockX, r.dockY), Math.Max(0, r.repairWood), r.spawnEnemy ?? "", Math.Max(0, r.spawnCap),
                 r.bossX > 0f ? new GridPoint(r.bossX, r.bossY) : null, r.arena != null && r.arena.x1 > r.arena.x0 ? Rect(r.arena) : null,
                 r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null,
-                r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null));
+                r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null,
+                BossEnemyOf(r), r.bossPage > 0 ? r.bossPage : 2,
+                Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null))));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
             }
             return new RegionsSpec(list);
+        }
+
+        // 보스 자리는 있는데 보스 이름이 없던 옛 데이터(바다)는 파도 거북
+        private static string BossEnemyOf(RegionDto r) {
+            return !string.IsNullOrEmpty(r.bossEnemy) ? r.bossEnemy : r.bossX > 0f ? "turtle" : "";
         }
 
         // scale 이 없거나 값이 이상한 옛 데이터는 기본 시세 (비쌈 > 보통 > 쌈 이어야 하루에 고를 거리가 생긴다)

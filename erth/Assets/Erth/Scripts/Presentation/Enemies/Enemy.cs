@@ -16,7 +16,8 @@ namespace Erth.Enemies {
             Alert,
             Chase,
             Charge,
-            Fight
+            Fight,
+            Dash
         }
 
         public EnemySpec Def { get; private set; }
@@ -79,6 +80,7 @@ namespace Erth.Enemies {
         private float stateTimer, shootTimer, hitTimer, bob;
         private int phase;
         private Vector2 wander;
+        private Vector2 dashDir;
         private Vector2 home;
         private SpriteRenderer sr;
 
@@ -170,6 +172,9 @@ namespace Erth.Enemies {
                         g.Fx.Play("charge", Position, 0f, null, Palette);
                         if (Def.Pattern == BulletPattern.Lightning) {
                             SeaStrikes.Bolt(Position + Vector2.up * (4f * Map.Px), target.Position - Position, Def.ChargeSeconds);
+                        } else if (Def.Pattern == BulletPattern.Charge) {
+                            dashDir = (target.Position - Position).normalized;
+                            SeaStrikes.Lane(Position, dashDir, Def.ChargeSeconds, DashLength(Def));
                         }
                     }
                     if (d > Def.LoseRange) {
@@ -179,9 +184,21 @@ namespace Erth.Enemies {
                 case State.Charge:
                     if ((stateTimer -= dt) <= 0f) {
                         g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                        if (Def.Pattern == BulletPattern.Charge) {
+                            state = State.Dash;
+                            stateTimer = DashSeconds;
+                            break;
+                        }
                         BulletPatterns.Fire(this, target.Position, Time.time, 0, false);
                         state = State.Chase;
                         shootTimer = Def.ShootInterval * shootScale * (g.DayNight.IsNight ? g.Data.Rules.NightShootMultiplier : 1f);
+                    }
+                    break;
+                case State.Dash:
+                    transform.position = Position + dashDir * Def.BulletSpeed * Map.Px * dt;
+                    if ((stateTimer -= dt) <= 0f) {
+                        state = State.Chase;
+                        shootTimer = Def.ShootInterval * shootScale;
                     }
                     break;
             }
@@ -228,9 +245,68 @@ namespace Erth.Enemies {
             }
         }
 
+        private const float DashSeconds = 0.55f;
+
+        // 돌진이 가는 거리(칸): 예고선 길이와 같아야 정직하다
+        private static float DashLength(EnemySpec def) => def.BulletSpeed * DashSeconds / 16f;
+
+        /// <summary>저울 도깨비: 동전 낙하(예고 원 뒤에 떨어짐)와 돌진(예고선 뒤에 한 줄로 달림)을 번갈아 한다.</summary>
+        private void UpdateScaleBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null || !g.IsInBossArena(target.Position)) {
+                state = State.Idle;
+                transform.position = Vector2.MoveTowards(Position, home, 30f * Map.Px * dt);
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = 1.5f;
+                g.Fx.Play("boss", Position);
+            }
+            bool rage = Hp < Def.Hp / 2;
+            if (state == State.Dash) {
+                transform.position = g.ClampToBossArena(Position + dashDir * Def.BulletSpeed * Map.Px * (rage ? 1.25f : 1f) * dt);
+                if ((stateTimer -= dt) <= 0f) {
+                    state = State.Fight;
+                    shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                }
+            } else if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    if (MarketCombatService.AttackOf(phase) == MarketAttack.Dash) {
+                        state = State.Dash;
+                        stateTimer = DashSeconds;
+                    } else {
+                        state = State.Fight;
+                        shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                    }
+                    phase++;
+                }
+            } else {
+                transform.position = Vector2.MoveTowards(Position, home, 20f * Map.Px * dt);
+                if ((shootTimer -= dt) <= 0f) {
+                    state = State.Charge;
+                    stateTimer = Def.ChargeSeconds;
+                    g.Fx.Play("charge", Position, 0f, null, Palette);
+                    if (MarketCombatService.AttackOf(phase) == MarketAttack.Dash) {
+                        dashDir = (target.Position - Position).normalized;
+                        SeaStrikes.Lane(Position, dashDir, Def.ChargeSeconds, DashLength(Def) * (rage ? 1.25f : 1f));
+                    } else {
+                        SeaStrikes.Coins(target.Position, Def.ChargeSeconds, rage ? 5 : 3);
+                    }
+                }
+            }
+            if (d < 24f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
         private void UpdateBoss(Game g, Player.PlayerController target, float d, float dt) {
             if (Def.IsSeaBoss) {
                 UpdateTurtle(g, target, d, dt);
+                return;
+            }
+            if (Def.IsMarketBoss) {
+                UpdateScaleBoss(g, target, d, dt);
                 return;
             }
             bool someoneInArena = false;
@@ -312,8 +388,8 @@ namespace Erth.Enemies {
             g.OnEnemyDefeated(Def, IsBoss, IsGolden, lastCredit);
             if (IsBoss) {
                 g.Fx.Play("bossdie", Position);
-                if (Def.IsSeaBoss) {
-                    g.OnSeaBossDefeated();
+                if (Def.IsRegionBoss) {
+                    g.OnRegionBossDefeated(Def.Id);
                 } else {
                     g.Director.OnGuardianPurified();
                 }
@@ -336,8 +412,12 @@ namespace Erth.Enemies {
             bool flash = hitTimer > 0f;
             if (Def.IsSeaBoss) {
                 sr.sprite = FileArt.Turtle() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.IsMarketBoss) {
+                sr.sprite = FileArt.ScaleBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (IsBoss) {
                 sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.Pattern == BulletPattern.Charge && FileArt.Boar() != null) {
+                sr.sprite = FileArt.Boar();
             } else if (Def.Pattern == BulletPattern.Lightning && FileArt.Wisp() != null) {
                 sr.sprite = FileArt.Wisp();
             } else {
@@ -347,8 +427,16 @@ namespace Erth.Enemies {
             bool chargeBlink = state == State.Charge && Mathf.FloorToInt(Time.time * 20f) % 2 == 0;
             bool slowed = Time.time < slowUntil;
             sr.color = flash ? new Color(1f, 1f, 1f, 0.55f) : chargeBlink ? new Color(1f, 0.85f, 1f)
-                : slowed ? new Color(0.72f, 0.88f, 1f) : IsGolden ? GoldenGlow : Color.white;
+                : slowed ? new Color(0.72f, 0.88f, 1f) : IsGolden ? GoldenGlow : FallbackTint();
             RefreshMark();
+        }
+
+        // 시장 그림이 아직 없으면 기존 그림에 색만 입혀 구별한다 (멧돼지 갈색, 저울 도깨비 금색)
+        private Color FallbackTint() {
+            if (Def.IsMarketBoss && FileArt.ScaleBoss() == null) {
+                return new Color(1f, 0.85f, 0.35f);
+            }
+            return Def.Pattern == BulletPattern.Charge && FileArt.Boar() == null ? new Color(0.72f, 0.5f, 0.3f) : Color.white;
         }
 
         private void RefreshMark() {

@@ -184,11 +184,12 @@ namespace Erth {
         }
 
         // 하루가 끝남: 작물이 자라고 진열한 것이 팔리고 음식 버프가 끝난다
-        private void LifeNewDay() {
+        private void LifeNewDay(int endedDay) {
             int hp = HpBonus;
             // 지나간 날의 사건(비 · 상인)으로 정산한다
             bool autoWater = Village.PowerOf("spring") >= 2 || DailyEventService.WatersFields(DailyEvent);
-            var (state, baseGold) = LifeService.NextDay(Life, Village.PowerOf("shop"), autoWater);
+            var (state, baseGold) = LifeService.NextDay(Life, Village.PowerOf("shop"), autoWater,
+                IsScaleActive ? (item, price) => ScaleService.Price(price, item, endedDay, Data.Scale) : (System.Func<ItemId, int, int>)null);
             int gold = GrowthService.CraftSaleGold(DailyEventService.SaleGold(baseGold, DailyEvent, Data.Events),
                 TalentLevelOf(TalentId.Crafting));
             foreach (var id in Life.Stall) {

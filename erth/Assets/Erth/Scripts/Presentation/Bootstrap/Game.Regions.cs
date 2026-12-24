@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
@@ -136,7 +137,7 @@ namespace Erth {
 
         private void MoveToRegion(RegionState next, GridPoint landing, string notice) {
             Spawner.Clear();
-            seaBoss = null;
+            regionBoss = null;
             regions = next;
             var spot = RegionTile(CurrentRegion, landing.X, landing.Y);
             Players[0].PlaceAt(spot);
@@ -186,11 +187,12 @@ namespace Erth {
         private const float SpawnAwayFromPlayers = 6f;
         private const float WipeFrontTiles = 1f;
         private float seaSpawnTimer;
-        private Enemy seaBoss;
+        private Enemy regionBoss;
 
         public IReadOnlyList<string> RegionsCleared => regions.Cleared;
         public bool IsSueRescued => regions.HasCleared(SueId);
-        public bool IsSeaBossFight => IsAway && seaBoss != null && seaBoss.Hp > 0;
+        public bool IsRegionCleared(string id) => regions.HasCleared(id);
+        public bool IsRegionBossFight => IsAway && regionBoss != null && regionBoss.Hp > 0;
 
         /// <summary>칸 좌표 기준 경기장 안인가 (거북이 싸우기 시작하는 곳).</summary>
         public bool IsInBossArena(Vector2 pos) {
@@ -223,14 +225,59 @@ namespace Erth {
         }
 
         public bool TryRegionInteract(PlayerController p, Vector2? click) {
-            return TryFerry(p, click) || TrySue(p, click);
+            return TryFerry(p, click) || TryRegionNpc(p, click);
         }
 
-        private bool TrySue(PlayerController p, Vector2? click) {
-            var sue = RegionView.NpcNear(p.Position);
-            if (sue == null || !PointerTarget.Hits(click, (Vector2)sue.transform.position + new Vector2(0f, 0.5f), FerryClickRadius)) {
+        private bool TryRegionNpc(PlayerController p, Vector2? click) {
+            var npc = RegionView.NpcNear(p.Position);
+            if (npc == null || !PointerTarget.Hits(click, (Vector2)npc.transform.position + new Vector2(0f, 0.5f), FerryClickRadius)) {
                 return false;
             }
+            return npc.Id == SueId ? TalkSue() : TalkMarketNpc(npc.Id);
+        }
+
+        // ---------- 시장 주민 (도리 · 모리 · 루루) ----------
+        private const string DoriId = "dori";
+        private const string RuruId = "ruru";
+
+        private bool TalkMarketNpc(string id) {
+            var region = Data.Regions.Find(MarketService.RegionId);
+            var spot = region?.Npcs?.FirstOrDefault(n => n.Id == id);
+            if (spot == null) {
+                return false;
+            }
+            string name = Data.Neighbors.FirstOrDefault(n => n.Id == id)?.Name ?? id;
+            if (spot.HomeAt != null && !regions.HasCleared(id)) {
+                SayDialogue(id + "Meet", () => {
+                    regions = regions.Clear(id);
+                    Hud.Toast($"{name}이(가) 마을에 살게 되었어요");
+                    Save();
+                });
+                return true;
+            }
+            if (TryNeighborNews(id)) {
+                return true;
+            }
+            bool isOpen = MarketService.IsShopOpen(regions);
+            if (id == DoriId) {
+                if (isOpen) {
+                    LifeScreen.OpenDori();
+                } else {
+                    Hud.Toast("도리: 가게는 저울 도깨비를 물리치면 열게!");
+                }
+            } else if (id == RuruId) {
+                if (isOpen) {
+                    Wardrobe.OpenTailor();
+                } else {
+                    Hud.Toast("루루: 시장이 평화로워지면 염색을 시작할게요");
+                }
+            } else {
+                Hud.Toast("모리: 나무는 다듬는 만큼 말을 들어요");
+            }
+            return true;
+        }
+
+        private bool TalkSue() {
             if (IsSueRescued) {
                 if (!TryNeighborNews(SueId)) {
                     Hud.Toast("수: 오늘도 바다 냄새가 좋아요");
@@ -251,8 +298,9 @@ namespace Erth {
         }
 
         private void UpdateSeaMonsters(RegionSpec region) {
-            if (region.BossSpawn != null && !regions.HasCleared(SeaId) && seaBoss == null && IsVolumePageDone(SeaId, SeaNightPage)) {
-                seaBoss = Enemy.Spawn(Data.FindEnemy("turtle"), RegionTile(region, region.BossSpawn.X, region.BossSpawn.Y));
+            if (region.BossSpawn != null && !string.IsNullOrEmpty(region.BossEnemy) && !regions.HasCleared(region.Id)
+                && regionBoss == null && IsVolumePageDone(region.Id, region.BossPage)) {
+                regionBoss = Enemy.Spawn(Data.FindEnemy(region.BossEnemy), RegionTile(region, region.BossSpawn.X, region.BossSpawn.Y));
             }
             if (string.IsNullOrEmpty(region.SpawnEnemy) || (seaSpawnTimer -= Time.deltaTime) > 0f || Dialogue.IsOpen) {
                 return;
@@ -279,21 +327,43 @@ namespace Erth {
             Fx.Play("spawn", pos);
         }
 
-        public void OnSeaBossDefeated() {
-            regions = regions.Clear(SeaId);
-            seaBoss = null;
-            SayDialogue("turtleDone", () => {
-                Hud.Toast("쌍단검을 얻었어요 — Q 로 바꿔 들어요");
+        /// <summary>지역 보스(거북 · 저울 도깨비)를 정화했다: 그 지역 완료 표식을 남기고 "(보스 id)Done" 대사를 보인다.</summary>
+        public void OnRegionBossDefeated(string enemyId) {
+            RegionSpec region = null;
+            foreach (var r in Data.Regions.List) {
+                if (r.BossEnemy == enemyId) {
+                    region = r;
+                }
+            }
+            if (region == null) {
+                return;
+            }
+            regions = regions.Clear(region.Id);
+            regionBoss = null;
+            SayDialogue(enemyId + "Done", () => {
+                Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요" : "도리의 상점과 루루의 재봉이 열렸어요");
                 Save();
             });
         }
 
-        // 둘 다 쓰러지면 골드를 잃지 않고 보스 앞에서 처음부터 (거북은 체력을 되찾는다)
-        private void RetrySeaBoss() {
+        /// <summary>돌진하는 보스가 경기장 밖으로 나가지 않게.</summary>
+        public Vector2 ClampToBossArena(Vector2 pos) {
             var region = CurrentRegion;
-            if (seaBoss != null) {
-                Destroy(seaBoss.gameObject);
-                seaBoss = null;
+            var a = region.BossArena;
+            if (a == null) {
+                return pos;
+            }
+            var lo = RegionTile(region, a.X0 + 1f, a.Y1 - 1f);
+            var hi = RegionTile(region, a.X1 - 1f, a.Y0 + 1f);
+            return new Vector2(Mathf.Clamp(pos.x, lo.x, hi.x), Mathf.Clamp(pos.y, lo.y, hi.y));
+        }
+
+        // 둘 다 쓰러지면 골드를 잃지 않고 보스 앞에서 처음부터 (거북은 체력을 되찾는다)
+        private void RetryRegionBoss() {
+            var region = CurrentRegion;
+            if (regionBoss != null) {
+                Destroy(regionBoss.gameObject);
+                regionBoss = null;
             }
             Spawner.Clear();
             var front = RegionTile(region, region.BossArena.X0 - WipeFrontTiles, (region.BossArena.Y0 + region.BossArena.Y1) / 2f);

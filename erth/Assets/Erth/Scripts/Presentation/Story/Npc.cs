@@ -12,6 +12,9 @@ namespace Erth.Story {
 
         public Color MarkerColor { set => marker.color = value; }
 
+        /// <summary>몸 그림에 입히는 색 (전용 그림이 없는 주민을 구별).</summary>
+        public Color Tint { set => body.color = value; }
+
         private Sprite[] frames;
         private SpriteRenderer body;
         private SpriteRenderer marker;

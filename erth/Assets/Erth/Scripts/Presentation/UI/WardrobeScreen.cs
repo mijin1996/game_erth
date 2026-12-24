@@ -39,6 +39,7 @@ namespace Erth.UI {
         public Button[] itemButtons;
 
         private LookPart part = LookPart.Skin;
+        private bool isTailor;   // 루루의 재봉: 색만, 반값, 상점 레벨 없이
         private readonly Dictionary<string, Sprite> thumbnails = new Dictionary<string, Sprite>();
         private bool bound;
 
@@ -250,6 +251,7 @@ namespace Erth.UI {
             gameObject.SetActive(true);
             Build();
             g.RequestPause(this);
+            isTailor = false;
             part = LookPart.Skin;
             root.SetActive(true);
             Refresh();
@@ -257,10 +259,26 @@ namespace Erth.UI {
             return true;
         }
 
+        /// <summary>루루의 재봉(염색)을 연다. 상점 건물이 없어도 열린다.</summary>
+        public void OpenTailor() {
+            if (IsOpen) {
+                return;
+            }
+            gameObject.SetActive(true);
+            Build();
+            Game.I.RequestPause(this);
+            isTailor = true;
+            part = LookPart.TopColor;
+            root.SetActive(true);
+            Refresh();
+            UiKit.Select(partButtons[5]);
+        }
+
         public void Close() {
             if (!IsOpen) {
                 return;
             }
+            isTailor = false;
             root.SetActive(false);
             ClosedFrame = Time.frameCount;
             Game.I.ReleasePause(this);
@@ -307,8 +325,10 @@ namespace Erth.UI {
             var spec = g.Data.Look;
             goldText.text = $"골드 {gold}";
             for (int i = 0; i < partButtons.Length && i < PartOrder.Length; i++) {
+                partButtons[i].gameObject.SetActive(!isTailor || WardrobeService.IsTailorPart(PartOrder[i]));
                 UiKit.Highlight(partButtons[i], PartOrder[i] == part);
             }
+            sellButton.gameObject.SetActive(!isTailor);
             int count = Math.Min(ItemSlots, Look.CountOf(part, spec));
             for (int i = 0; i < itemButtons.Length; i++) {
                 var b = itemButtons[i];
@@ -318,7 +338,8 @@ namespace Erth.UI {
                 }
                 ShowCard(b, i, shopLevel);
             }
-            noteText.text = shopLevel < WardrobeService.ShopLevelOf(part) ? $"상점 Lv{WardrobeService.ShopLevelOf(part)}이 되면 살 수 있어요" : "사고 싶은 것을 눌러 보세요";
+            noteText.text = isTailor ? "루루의 염색: 색은 반값이에요"
+                : shopLevel < WardrobeService.ShopLevelOf(part) ? $"상점 Lv{WardrobeService.ShopLevelOf(part)}이 되면 살 수 있어요" : "사고 싶은 것을 눌러 보세요";
             preview.sprite = Thumbnail(g.PlayerLook);
             preview.color = Color.white;
         }
@@ -329,7 +350,7 @@ namespace Erth.UI {
             var spec = g.Data.Look;
             bool worn = g.PlayerLook.Get(part) == index;
             bool owned = g.Owned.Has(part, index);
-            bool locked = !owned && shopLevel < WardrobeService.ShopLevelOf(part);
+            bool locked = !owned && !isTailor && shopLevel < WardrobeService.ShopLevelOf(part);
             bool color = CreatorSteps.IsColor(part);
 
             UiKit.SetButtonText(b, color ? "" : CreatorSteps.NameOf(part, index, spec));
@@ -349,7 +370,8 @@ namespace Erth.UI {
 
             var tag = b.transform.Find("Tag").GetComponent<Image>();
             var price = tag.GetComponentInChildren<Text>();
-            price.text = worn ? "착용 중" : owned ? "구매함" : locked ? $"Lv{WardrobeService.ShopLevelOf(part)} 필요" : $"{WardrobeService.PriceOf(part)}G";
+            price.text = worn ? "착용 중" : owned ? "구매함" : locked ? $"Lv{WardrobeService.ShopLevelOf(part)} 필요"
+                : $"{(isTailor ? WardrobeService.TailorPriceOf(part) : WardrobeService.PriceOf(part))}G";
             tag.color = Pal.Hex(worn ? "#7a4a12" : owned ? "#9be36b" : "#14141c");
             price.color = worn ? UiKit.Paper : owned ? Pal.Hex("#14141c") : locked ? Pal.Hex("#9a9aa8") : UiKit.Gold;
         }
@@ -374,7 +396,9 @@ namespace Erth.UI {
                 Refresh();
                 return;
             }
-            var result = WardrobeService.Check(part, index, g.Owned, g.Wallet.Get("gold"), g.Village.LevelOf("shop"), Look.CountOf(part, spec));
+            int count = Look.CountOf(part, spec);
+            var result = isTailor ? WardrobeService.CheckTailor(part, index, g.Owned, g.Wallet.Get("gold"), count)
+                : WardrobeService.Check(part, index, g.Owned, g.Wallet.Get("gold"), g.Village.LevelOf("shop"), count);
             switch (result) {
                 case Result<int, WardrobeError>.Success ok:
                     g.Wallet.Add("gold", -ok.Data);

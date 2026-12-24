@@ -64,7 +64,9 @@
                 "y1": 22
             },
             "npcX": 32.0,
-            "npcY": 12.0
+            "npcY": 12.0,
+            "bossEnemy": "turtle",
+            "bossPage": 2
         },
         {
             "id": "market",
@@ -86,14 +88,45 @@
                 }
             ],
             "flats": [],
-            "spawnEnemy": "",
-            "spawnCap": 0,
-            "bossX": 0.0,
-            "bossY": 0.0,
+            "spawnEnemy": "boar",
+            "spawnCap": 3,
+            "bossX": 41.0,
+            "bossY": 17.0,
             "npcX": 0.0,
             "npcY": 0.0,
             "homeDockX": 22.0,
-            "homeDockY": 27.5
+            "homeDockY": 27.5,
+            "arena": {
+                "x0": 34,
+                "y0": 10,
+                "x1": 45,
+                "y1": 24
+            },
+            "bossEnemy": "scale",
+            "bossPage": 2,
+            "npcs": [
+                {
+                    "id": "dori",
+                    "x": 8.0,
+                    "y": 13.0,
+                    "homeX": 11.0,
+                    "homeY": 22.0
+                },
+                {
+                    "id": "mori",
+                    "x": 14.0,
+                    "y": 21.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                },
+                {
+                    "id": "ruru",
+                    "x": 20.0,
+                    "y": 13.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                }
+            ]
         }
     ],
     "zones": {
@@ -195,6 +228,51 @@
             "thanksGold": 5,
             "clothesPart": "Top",
             "clothesIndex": 3
+        },
+        {
+            "id": "dori",
+            "name": "도리",
+            "season": 2,
+            "day": 5,
+            "likes": "Pumpkin",
+            "news": [
+                "오늘 저울은 어느 쪽이 비쌀까? 아침마다 확인하는 게 장사의 시작이야.",
+                "내일 시세를 알면 오늘 안 팔고 묵히는 법도 있어.",
+                "좋은 물건은 값이 오를 때까지 기다리는 거야, 너도 해 봐!"
+            ],
+            "thanksGold": 6,
+            "clothesPart": "Hat",
+            "clothesIndex": 2
+        },
+        {
+            "id": "mori",
+            "name": "모리",
+            "season": 2,
+            "day": 12,
+            "likes": "Potato",
+            "news": [
+                "나무는 말이야, 다듬는 만큼 말을 들어. 급하면 부러지지.",
+                "시장 천막 기둥을 새로 깎았어. 튼튼할걸?",
+                "언젠가 네 집도 넓혀 줄게. 목재만 넉넉히 가져와."
+            ],
+            "thanksGold": 6,
+            "clothesPart": "Accessory",
+            "clothesIndex": 1
+        },
+        {
+            "id": "ruru",
+            "name": "루루",
+            "season": 2,
+            "day": 20,
+            "likes": "Tomato",
+            "news": [
+                "천은 염색하면 새것 같아져. 한번 들러서 색을 골라 봐!",
+                "오늘은 빨강이 잘 물드는 날이야. 어울릴 것 같아?",
+                "바늘은 작아도 옷 한 벌을 이어 줘. 너처럼."
+            ],
+            "thanksGold": 6,
+            "clothesPart": "Accessory",
+            "clothesIndex": 2
         }
     ],
     "version": 2,
@@ -429,6 +507,38 @@
             "chargeSeconds": 0.7,
             "pattern": "turtleCycle",
             "bulletSpeed": 50.0,
+            "contactDamage": 1,
+            "gold": 0
+        },
+        {
+            "id": "boar",
+            "name": "갑옷 멧돼지",
+            "hp": 10,
+            "speed": 22.0,
+            "aggroRange": 92.0,
+            "loseRange": 170.0,
+            "shootRange": 90.0,
+            "shootInterval": 2.8,
+            "chargeSeconds": 0.9,
+            "pattern": "charge",
+            "bulletSpeed": 150.0,
+            "contactDamage": 1,
+            "gold": 4,
+            "weakTo": "thunder",
+            "weakScale": 1.5
+        },
+        {
+            "id": "scale",
+            "name": "저울 도깨비",
+            "hp": 160,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.2,
+            "chargeSeconds": 0.9,
+            "pattern": "scaleCycle",
+            "bulletSpeed": 140.0,
             "contactDamage": 1,
             "gold": 0
         }
@@ -1059,6 +1169,48 @@
                     {
                         "speaker": "",
                         "text": "목표: 가게에서 물건 5개 팔기."
+                    }
+                ]
+            },
+            {
+                "id": "doriMeet",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "시장 어귀 천막 아래서 너구리 한 마리가 무너진 짐더미에 깔려 끙끙댄다."
+                    },
+                    {
+                        "speaker": "도리",
+                        "text": "살려 줘! 저울 도깨비가 시세를 마구 흔들다가 가게가 와르르 무너졌어!"
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "잠깐만, 짐부터 치울게!"
+                    },
+                    {
+                        "speaker": "도리",
+                        "text": "휴, 고마워. 나는 도리, 장사꾼이야. 너희 섬에 가게 하나 열어도 될까?"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "도리가 마을에 살게 되었다. 호박을 좋아한다."
+                    }
+                ]
+            },
+            {
+                "id": "scaleDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "저울 도깨비를 감싸던 재가 씻겨 나가고, 시장에 가을 색이 돌아온다."
+                    },
+                    {
+                        "speaker": "저울 도깨비",
+                        "text": "…값을 속여서 미안하다. 저울은 정직해야 하는데."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "도리의 상점과 루루의 재봉이 열렸다!"
                     }
                 ]
             }

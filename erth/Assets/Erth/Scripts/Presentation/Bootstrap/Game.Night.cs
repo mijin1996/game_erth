@@ -99,8 +99,8 @@ namespace Erth {
                 FailInvasion();
                 RespawnAll(true);
                 DayNight.Sleep();
-            } else if (IsSeaBossFight) {
-                RetrySeaBoss();
+            } else if (IsRegionBossFight) {
+                RetryRegionBoss();
             } else if (BossFight()) {
                 RespawnAll(false);
                 Spawner.RestartBoss();

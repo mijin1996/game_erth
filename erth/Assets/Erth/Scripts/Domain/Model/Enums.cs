@@ -16,7 +16,10 @@ namespace Erth.Domain.Model {
         BossCycle,
         // 바다 (뒤에만 더한다)
         Lightning,
-        TurtleCycle
+        TurtleCycle,
+        // 시장 (뒤에만 더한다)
+        Charge,
+        ScaleCycle
     }
 
     public enum PageType {

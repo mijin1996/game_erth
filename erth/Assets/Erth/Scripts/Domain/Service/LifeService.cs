@@ -131,14 +131,15 @@ namespace Erth.Domain.Service {
         /// 하루가 끝남: 물 준 작물이 하루 자라고(autoWater 면 모두), 진열한 것이 팔리고, 음식 버프가 사라진다.
         /// gold = 판 값.
         /// </summary>
-        public static (LifeState state, int gold) NextDay(LifeState s, int shopLevel, bool autoWater) {
+        public static (LifeState state, int gold) NextDay(LifeState s, int shopLevel, bool autoWater, Func<ItemId, int, int> priceOf = null) {
             var plots = new List<FarmPlot>();
             foreach (var p in s.Plots) {
                 plots.Add(p with { Days = p.Watered || autoWater ? Math.Min(p.Days + 1, GrowDays(p.Crop)) : p.Days, Watered = false });
             }
             int gold = 0;
             foreach (var id in s.Stall) {
-                gold += SellPrice(id, shopLevel);
+                int price = SellPrice(id, shopLevel);
+                gold += priceOf == null ? price : priceOf(id, price);   // 저울 시세는 부른 쪽이 정한다
             }
             return (s with { Plots = plots, Stall = new ItemId[0], Buff = -1 }, gold);
         }

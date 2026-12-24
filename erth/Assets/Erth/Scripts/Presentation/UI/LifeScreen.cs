@@ -45,7 +45,7 @@ namespace Erth.UI {
         public Text attackKey, elementKey, attackText, elementText;
 
         private readonly List<System.Action> actions = new List<System.Action>();
-        private bool kitchen, book;
+        private bool kitchen, book, dori;
         public Text bookList;   // 수집 도감 글
         private bool bound;
 
@@ -267,9 +267,15 @@ namespace Erth.UI {
             return true;
         }
 
-        private void Open(bool asKitchen, bool asBook = false) {
+        /// <summary>도리 상점: 가진 것을 오늘 저울 시세로 바로 판다.</summary>
+        public void OpenDori() {
+            Open(false, false, true);
+        }
+
+        private void Open(bool asKitchen, bool asBook = false, bool asDori = false) {
             kitchen = asKitchen;
             book = asBook;
+            dori = asDori;
             gameObject.SetActive(true);
             Build();
             Game.I.RequestPause(this);
@@ -327,10 +333,28 @@ namespace Erth.UI {
                 bookList.text = CollectionText(g.Found, g.Keepsakes);
                 return;
             }
-            heading.text = kitchen ? "모닥불 요리" : "진열대";
-            clearButton.gameObject.SetActive(!kitchen && life.Stall.Count > 0);
+            heading.text = kitchen ? "모닥불 요리" : dori ? "도리 상점" : "진열대";
+            clearButton.gameObject.SetActive(!kitchen && !dori && life.Stall.Count > 0);
             int n = 0;
-            if (kitchen) {
+            if (dori) {
+                int shop = g.Village.PowerOf("shop");
+                int day = g.DayNight.Clock.Day;
+                for (var id = ItemId.Strawberry; id <= ItemId.Cherrysalmon && n < buttons.Length; id++) {
+                    var item = id;
+                    int count = LifeService.CountOf(life, item);
+                    if (count <= 0) {
+                        continue;
+                    }
+                    int price = ScaleService.Price(LifeService.SellPrice(item, shop), item, day, g.Data.Scale);
+                    int percent = ScaleService.PercentOf(item, day, g.Data.Scale);
+                    string mark = percent >= g.Data.Scale.HighPercent ? " ▲" : percent <= g.Data.Scale.LowPercent ? " ▼" : "";
+                    labels[n] = $"{LifeService.NameOf(item)} ×{count}\n{price}G 팔기{mark}";
+                    enabled[n] = true;
+                    actions.Add(() => g.SellToDori(item));
+                    n++;
+                }
+                noteText.text = n == 0 ? "팔 것이 없어요" : ScaleService.Summary(day, g.Data.Scale).Split('\n')[0];
+            } else if (kitchen) {
                 // 윗줄부터: 만들기 5개, 그다음 줄부터 먹기 5개
                 for (var dish = ItemId.Jam; dish <= ItemId.Pie && n < 8; dish++, n++) {
                     var d = dish;

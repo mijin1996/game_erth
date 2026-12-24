@@ -27,7 +27,19 @@ namespace Erth {
         }
 
         private List<string> PresentNeighbors() {
-            return Data.Neighbors.Where(n => (n.Id != "bori" || Story.BoriHome) && (n.Id != "sue" || regions.HasCleared("sue"))).Select(n => n.Id).ToList();
+            return Data.Neighbors.Where(n => IsNeighborHome(n.Id)).Select(n => n.Id).ToList();
+        }
+
+        // 구해야 사는 주민(수 · 도리)은 구한 뒤부터, 시장에 사는 모리 · 루루는 시장 나루터를 고친 뒤부터
+        private bool IsNeighborHome(string id) {
+            switch (id) {
+                case "bori": return Story.BoriHome;
+                case "sue":
+                case DoriId: return regions.HasCleared(id);
+                case "mori":
+                case RuruId: return regions.Contains(MarketService.RegionId);
+                default: return true;
+            }
         }
 
         private NeighborSpec PresentSpec(string id) {
@@ -86,7 +98,12 @@ namespace Erth {
         // 곁에 있는 주민에게 지금 줄 수 있는 것. 오늘 이미 줬거나 가진 것이 없으면 false (속성 버튼은 원래대로)
         private bool GiftAt(Vector2 pos, out NeighborSpec spec, out ItemId item, out Vector2 at) {
             item = 0;
-            spec = PresentSpec(Director.NpcNear(pos, out at));
+            string who = Director.NpcNear(pos, out at);
+            if (who == null && RegionView.NpcNear(pos) is Erth.Story.Npc regionNpc) {   // 수 · 도리 · 모리 · 루루
+                who = regionNpc.Id;
+                at = regionNpc.transform.position;
+            }
+            spec = PresentSpec(who);
             if (spec == null || neighbors.Of(spec.Id).GiftDay == DayNight.Clock.Day) {
                 return false;
             }

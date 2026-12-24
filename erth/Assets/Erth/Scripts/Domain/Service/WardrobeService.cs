@@ -36,6 +36,27 @@ namespace Erth.Domain.Service {
             }
         }
 
+        /// <summary>재봉(염색)이 파는 부위: 색만.</summary>
+        public static bool IsTailorPart(LookPart part) {
+            return part == LookPart.TopColor || part == LookPart.HairColor;
+        }
+
+        /// <summary>재봉의 값: 옷장 값의 반 (올림).</summary>
+        public static int TailorPriceOf(LookPart part) => (PriceOf(part) + 1) / 2;
+
+        /// <summary>재봉에서 살 수 있으면 값, 아니면 이유. 상점 레벨은 따지지 않는다.</summary>
+        public static Result<int, WardrobeError> CheckTailor(LookPart part, int index, OwnedLooks owned, int gold,
+            int count = OwnedLooks.MaxIndex + 1) {
+            if (!IsTailorPart(part) || index < 0 || index >= count) {
+                return Result<int, WardrobeError>.Fail(WardrobeError.NoSuchItem);
+            }
+            if (owned.Has(part, index)) {
+                return Result<int, WardrobeError>.Fail(WardrobeError.AlreadyOwned);
+            }
+            int price = TailorPriceOf(part);
+            return gold < price ? Result<int, WardrobeError>.Fail(WardrobeError.NotEnoughGold) : Result<int, WardrobeError>.Ok(price);
+        }
+
         /// <summary>살 수 있으면 값(골드), 아니면 이유. count = 그 부위의 번호 개수.</summary>
         public static Result<int, WardrobeError> Check(LookPart part, int index, OwnedLooks owned, int gold, int shopLevel,
             int count = OwnedLooks.MaxIndex + 1) {

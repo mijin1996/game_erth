@@ -73,6 +73,13 @@ namespace Erth.Art {
 
         public static Sprite Turtle() => SpriteStore.Find(TurtleKey);
 
+        // 시장 그림 (아직 없으면 null — 그리는 쪽이 기존 그림으로 대신한다). 파일이 생기면 Keys 에 더한다
+        public static Sprite Boar() => SpriteStore.Find("enemy_boar_0");
+
+        public static Sprite ScaleBoss() => SpriteStore.Find("boss_scale_0");
+
+        public static Sprite Neighbor(string id, int frame) => SpriteStore.Find($"npc_{id}_{Mathf.Abs(frame) % 2}");
+
         public static Sprite Sue(int frame) => SpriteStore.Find(SueKeys[Mathf.Abs(frame) % SueKeys.Length]);
 
         /// <summary>기념품 팝업에 곁들이는 계절 모자 그림 (옷으로는 쓰지 않는다).</summary>

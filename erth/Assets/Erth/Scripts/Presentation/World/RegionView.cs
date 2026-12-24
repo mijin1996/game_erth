@@ -22,6 +22,8 @@ namespace Erth.World {
         private readonly Dictionary<string, Built> built = new Dictionary<string, Built>();
         private readonly List<(RegionSpec place, RegionSpec target, GameObject pier, TextMesh prompt)> piers = new List<(RegionSpec, RegionSpec, GameObject, TextMesh)>();
         private readonly List<(RegionSpec region, Npc npc)> sues = new List<(RegionSpec, Npc)>();
+        // 시장 주민: 구해야 하는 주민은 지역판과 섬판 둘을 만든다 (isHome = 섬판)
+        private readonly List<(RegionSpec place, string id, bool isHome, bool isRescue, Npc npc)> people = new List<(RegionSpec, string, bool, bool, Npc)>();
         private Sprite flatWater, flatSand, flatMud;
         private bool isShownHigh;
 
@@ -33,6 +35,7 @@ namespace Erth.World {
             built.Clear();
             piers.Clear();
             sues.Clear();
+            people.Clear();
             flatWater = FileArt.TileWater() ?? Flat(Water);
             flatSand = FileArt.TileSand() ?? Flat(Sand);
             flatMud = FileArt.TileMud() ?? Flat(Mud);
@@ -48,6 +51,12 @@ namespace Erth.World {
                 }
                 if (region.Npc != null) {
                     BuildSue(g, region);
+                }
+                foreach (var spot in region.Npcs ?? new RegionNpc[0]) {
+                    BuildPerson(g, region, spot, false, spot.At);
+                    if (spot.HomeAt != null) {
+                        BuildPerson(g, g.Data.Regions.Home, spot, true, spot.HomeAt);
+                    }
                 }
             }
             g.TideChanged -= ShowTide;
@@ -124,11 +133,30 @@ namespace Erth.World {
             sues.Add((region, npc));
         }
 
-        /// <summary>말 걸 거리 안의 수 (없으면 null).</summary>
+        // 그림 파일이 없으면 할머니 그림에 주민 색만 입힌다
+        private static readonly Dictionary<string, Color> PersonTint = new Dictionary<string, Color> {
+            { "dori", new Color(0.85f, 0.65f, 0.45f) }, { "mori", new Color(0.55f, 0.85f, 0.55f) }, { "ruru", new Color(1f, 0.7f, 0.85f) }
+        };
+
+        private void BuildPerson(Game g, RegionSpec place, RegionNpc spot, bool isHome, GridPoint at) {
+            var frames = new[] { FileArt.Neighbor(spot.Id, 0) ?? WorldArt.Grandma(0), FileArt.Neighbor(spot.Id, 1) ?? WorldArt.Grandma(1) };
+            var npc = Npc.Create(transform, spot.Id, frames, g.RegionTile(place, at.X, at.Y), 1.4f);
+            if (FileArt.Neighbor(spot.Id, 0) == null && PersonTint.TryGetValue(spot.Id, out var tint)) {
+                npc.Tint = tint;
+            }
+            people.Add((place, spot.Id, isHome, spot.HomeAt != null, npc));
+        }
+
+        /// <summary>말 걸 거리 안의 수 · 시장 주민 (없으면 null).</summary>
         public Npc NpcNear(Vector2 pos) {
             foreach (var (_, npc) in sues) {
                 if (npc.gameObject.activeSelf && npc.IsNear(pos)) {
                     return npc;
+                }
+            }
+            foreach (var p in people) {
+                if (p.npc.gameObject.activeSelf && p.npc.IsNear(pos)) {
+                    return p.npc;
                 }
             }
             return null;
@@ -179,6 +207,12 @@ namespace Erth.World {
                 bool shown = region.Id == current && (isHome ? g.IsSueRescued : !g.IsSueRescued);
                 npc.gameObject.SetActive(shown);
                 npc.Wants = shown && (isHome ? g.HasNews("sue") : true);
+            }
+            foreach (var (place, id, isHome, isRescue, npc) in people) {
+                bool rescued = g.IsRegionCleared(id);
+                bool shown = place.Id == current && (!isRescue || isHome == rescued);
+                npc.gameObject.SetActive(shown);
+                npc.Wants = shown && (isRescue && !rescued || g.HasNews(id));
             }
             foreach (var (place, target, pier, prompt) in piers) {
                 bool shown = g.IsPierVisible(place, target);

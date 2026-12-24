@@ -39,8 +39,11 @@ namespace Erth.Domain.Model {
     public sealed record EnemySpec(string Id, string Name, int Hp, float Speed, float AggroRange, float LoseRange,
         float ShootRange, float ShootInterval, float ChargeSeconds, BulletPattern Pattern, float BulletSpeed,
         int ContactDamage, int Gold, string WeakTo = "", float WeakScale = 1f) {
-        public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss;
+        public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss || IsMarketBoss;
         public bool IsSeaBoss => Pattern == BulletPattern.TurtleCycle;
+        public bool IsMarketBoss => Pattern == BulletPattern.ScaleCycle;
+        /// <summary>섬 밖 지역의 보스(거북 · 저울 도깨비): 이기면 그 지역 완료 표식이 남는다.</summary>
+        public bool IsRegionBoss => IsSeaBoss || IsMarketBoss;
     }
 
     public sealed record BuildingSpec(string Id, string Name, int Size, IReadOnlyList<Cost> BaseCost, int MaxLevel,

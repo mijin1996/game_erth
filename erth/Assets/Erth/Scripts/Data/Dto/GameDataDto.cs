@@ -66,6 +66,18 @@ namespace Erth.Data.Dto {
         public float npcY;
         public float homeDockX;   // 섬에서 이 지역으로 가는 나루터 (0이면 섬의 기본 나루터)
         public float homeDockY;
+        public string bossEnemy;   // 이 지역의 보스 몬스터 id
+        public int bossPage;       // 이 쪽(0부터)을 끝낸 뒤 보스가 나온다 (0이면 2)
+        public RegionNpcDto[] npcs;
+    }
+
+    [Serializable]
+    public class RegionNpcDto {
+        public string id;
+        public float x;
+        public float y;
+        public float homeX;   // 0이면 늘 그 지역에 있는 주민
+        public float homeY;
     }
 
     [Serializable]
