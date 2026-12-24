@@ -14,6 +14,7 @@ namespace Erth.World {
         private static readonly Color Sand = new Color32(0xe6, 0xcf, 0x9a, 0xff);
         private static readonly Color Water = new Color32(0x3b, 0x82, 0xc4, 0xff);
         private static readonly Color Snow = new Color32(0xe8, 0xef, 0xf7, 0xff);
+        private static readonly Color Ash = new Color32(0x6b, 0x68, 0x70, 0xff);
         private static readonly Color Mud = new Color32(0x9a, 0x82, 0x68, 0xff);
 
         private sealed class Built {
@@ -26,7 +27,7 @@ namespace Erth.World {
         private readonly List<(RegionSpec region, Npc npc)> sues = new List<(RegionSpec, Npc)>();
         // 시장 주민: 구해야 하는 주민은 지역판과 섬판 둘을 만든다 (isHome = 섬판)
         private readonly List<(RegionSpec place, string id, bool isHome, bool isRescue, Npc npc)> people = new List<(RegionSpec, string, bool, bool, Npc)>();
-        private Sprite flatWater, flatSand, flatMud, flatSnow;
+        private Sprite flatWater, flatSand, flatMud, flatSnow, flatAsh;
         // 어두운 지역의 덮개: 한 칸을 VeilPerTile 칸으로 쪼갠 낮은 해상도 그림을 부드럽게 늘려 쓴다
         private const int VeilPerTile = 2;
         private const float VeilMaxAlpha = 0.94f;
@@ -61,6 +62,7 @@ namespace Erth.World {
             flatWater = FileArt.TileWater() ?? Flat(Water);
             flatSand = FileArt.TileSand() ?? Flat(Sand);
             flatMud = FileArt.TileMud() ?? Flat(Mud);
+            flatAsh = Flat(Ash);   // 재의 왕국 타일 그림이 생기기 전까지 평면 색
             flatSnow = Flat(Snow);   // 눈 타일 그림이 생기기 전까지 평면 색
             foreach (var region in g.Data.Regions.List) {
                 if (region.Land != null && region.Land.Count > 0) {
@@ -106,7 +108,7 @@ namespace Erth.World {
                     tile.transform.SetParent(b.Root.transform, false);
                     tile.transform.position = g.RegionTile(region, tx + 0.5f, ty + 0.5f);
                     var sr = tile.AddComponent<SpriteRenderer>();
-                    sr.sprite = isLand ? (region.Ground == "snow" ? flatSnow : flatSand) : flatWater;
+                    sr.sprite = isLand ? (region.Ground == "snow" ? flatSnow : region.Ground == "ash" ? flatAsh : flatSand) : flatWater;
                     sr.sortingOrder = GroundOrder;
                     if (isFlat) {
                         b.Flats.Add(sr);

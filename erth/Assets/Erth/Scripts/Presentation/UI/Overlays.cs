@@ -370,11 +370,11 @@ namespace Erth.UI {
             clearTitleButton = CenterButton(t, "Title", -72f, "타이틀로", null);
         }
 
-        public void ShowChapterClear() {
+        public void ShowChapterClear(bool isEnding = false) {
             var g = Game.I;
             HideAll();
             int min = Mathf.FloorToInt(g.PlayTime / 60f);
-            clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.";
+            clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n"+(isEnding ? "잿빛 왕에게 불씨를 나눠 주었어요. 이야기는 끝났지만 섬은 계속 자라요 — 마을과 도감을 마음껏 채워 보세요." : "이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.");
             g.Sfx.Play("win");
             Open(clear);
         }

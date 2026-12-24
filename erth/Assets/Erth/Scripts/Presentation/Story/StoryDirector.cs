@@ -221,6 +221,8 @@ namespace Erth.Story {
                 SayLines(new[] { L("할머니", page.Grandma), L("할머니", $"(이야기책: {page.Objective})") });
             } else if (g.TryVolumePage(out _, out var volumePage, out var volumeProgress)) {
                 SayLines(new[] { L("할머니", volumePage.Grandma), L("할머니", $"(이야기책: {VolumeService.Objective(volumePage, volumeProgress, g.VolumeNow)})") });
+            } else if (g.IsFinalOpen && !g.IsFinalCleared) {
+                SayLines(new[] { L("할머니", "재의 왕국의 나루터가 열렸단다. 불씨를 함께 지켜 주렴.") });
             } else {
                 SayLines(new[] { L("할머니", "이제 너희가 이야기를 들려주렴. 섬을 마음껏 꾸며 보거라.") });
             }

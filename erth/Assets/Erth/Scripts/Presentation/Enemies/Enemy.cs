@@ -397,7 +397,46 @@ namespace Erth.Enemies {
             decoys.Clear();
         }
 
+        /// <summary>잿빛 왕: 앞 네 보스의 공격(부채탄 · 고리탄 · 동전 · 회전탄)을 차례로 한다. 자리는 Game 이 정한다(걸어오기).</summary>
+        private void UpdateKingBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null || !g.IsInBossArena(target.Position)) {
+                state = State.Idle;
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = 1.5f;
+                g.Fx.Play("boss", Position);
+            }
+            bool rage = Hp < Def.Hp / 2;
+            if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    if (FinalService.AttackOf(phase) != FinalAttack.Coins) {
+                        BulletPatterns.Fire(this, target.Position, Time.time, phase, rage);
+                    }
+                    phase++;
+                    state = State.Fight;
+                    shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                }
+            } else if ((shootTimer -= dt) <= 0f) {
+                state = State.Charge;
+                stateTimer = Def.ChargeSeconds;
+                g.Fx.Play("charge", Position, 0f, null, Palette);
+                if (FinalService.AttackOf(phase) == FinalAttack.Coins) {
+                    SeaStrikes.Coins(target.Position, Def.ChargeSeconds, rage ? 5 : 3);
+                }
+            }
+            if (d < 24f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
         private void UpdateBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (Def.IsFinalBoss) {
+                UpdateKingBoss(g, target, d, dt);
+                return;
+            }
             if (Def.IsFestivalBoss) {
                 UpdateClownBoss(g, target, d, dt);
                 return;
@@ -466,6 +505,11 @@ namespace Erth.Enemies {
             if (Hp <= 0) {
                 return;
             }
+            if (Def.IsFinalBoss && g.IsKingShielded) {
+                g.Fx.Play("hit", Position);
+                g.Fx.FloatText(Position + Vector2.up * 0.4f, "방어막", new Color(0.6f, 0.85f, 1f));
+                return;
+            }
             lastCredit = credit ?? lastCredit;
             Hp -= amount;
             hitTimer = 0.12f;
@@ -513,6 +557,8 @@ namespace Erth.Enemies {
             bool flash = hitTimer > 0f;
             if (Def.IsSeaBoss) {
                 sr.sprite = FileArt.Turtle() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.IsFinalBoss) {
+                sr.sprite = FileArt.KingBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (Def.IsFestivalBoss) {
                 sr.sprite = FileArt.ClownBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
                 SyncDecoys();
@@ -550,6 +596,9 @@ namespace Erth.Enemies {
 
         // 시장 그림이 아직 없으면 기존 그림에 색만 입혀 구별한다 (멧돼지 갈색, 저울 도깨비 금색)
         private Color FallbackTint() {
+            if (Def.IsFinalBoss) {
+                return Game.I.IsKingShielded ? new Color(0.65f, 0.8f, 1f) : new Color(0.62f, 0.6f, 0.68f);
+            }
             if (Def.IsFestivalBoss && FileArt.ClownBoss() == null) {
                 return new Color(0.95f, 0.55f, 0.85f);
             }

@@ -73,7 +73,7 @@ namespace Erth.Data.Mapper {
                 Zones(d.zones),
                 Regions(d.regions, d.world),
                 Volumes(d.volumes),
-                Scale(d.scale), Light(d.light), Patterns(d.patterns));
+                Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -167,6 +167,22 @@ namespace Erth.Data.Mapper {
                 return LightSpec.Default;
             }
             return new LightSpec(d.lanternRadius, d.heroRadius, d.minGap, d.maxPerRegion);
+        }
+
+        // finale 이 없거나 값이 이상한 옛 데이터는 기본 마지막 장 수치
+        private static FinaleSpec Finale(FinaleDto d) {
+            var waves = new List<WaveSpec>();
+            foreach (var w in d?.waves ?? Array.Empty<WaveDto>()) {
+                if (w != null && !string.IsNullOrEmpty(w.enemy) && w.count > 0) {
+                    waves.Add(new WaveSpec(w.enemy, w.count));
+                }
+            }
+            if (d == null || waves.Count == 0 || d.emberHp <= 0 || d.drainSeconds <= 0f || d.emberReach <= 0f
+                || d.standSeconds <= 0f || d.shieldOffSeconds <= 0f || d.walkEvery <= 0f || d.walkSeconds <= 0f) {
+                return FinaleSpec.Default;
+            }
+            return new FinaleSpec(new GridPoint(d.emberX, d.emberY), d.emberHp, d.drainSeconds, d.emberReach, waves,
+                d.standSeconds, d.shieldOffSeconds, d.walkEvery, d.walkSeconds);
         }
 
         // patterns 가 없던 옛 데이터는 무늬 없이 (값이 0 이하이거나 이름이 없는 것은 뺀다)

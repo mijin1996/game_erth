@@ -90,7 +90,7 @@ namespace Erth {
             if (place.Id != regions.CurrentId || place.Id == target.Id || RegionService.DockFor(Data.Regions, place, target) == null) {
                 return false;
             }
-            return IsAway ? target.Id == RegionState.HomeId : IsVolumeOpen(target.Id);
+            return IsAway ? target.Id == RegionState.HomeId : (target.Id == FinalService.RegionId ? IsFinalOpen : IsVolumeOpen(target.Id));
         }
 
         /// <summary>나루터 앞에서 공격 키(클릭): 고치거나 배를 탄다. 나루터 앞이 아니면 false.</summary>
@@ -136,6 +136,7 @@ namespace Erth {
         }
 
         private void MoveToRegion(RegionState next, GridPoint landing, string notice) {
+            ResetFinal();
             Spawner.Clear();
             regionBoss = null;
             regions = next;
@@ -165,6 +166,7 @@ namespace Erth {
             }
             UpdateSeaMonsters(CurrentRegion);
             UpdateLight(Time.deltaTime);
+            UpdateFinal(Time.deltaTime);
             bool wasHigh = IsHighTide;
             RefreshTide();
             if (IsHighTide != wasHigh) {
@@ -344,6 +346,10 @@ namespace Erth {
             regions = regions.Clear(region.Id);
             regionBoss = null;
             SayDialogue(enemyId + "Done", () => {
+                if (region.Id == FinalService.RegionId) {
+                    PlayEnding();
+                    return;
+                }
                 Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요"
                     : region.Id == PatternService.RegionId ? "콘의 무늬가 열렸어요 — 콘에게 말을 걸어요" : "도리의 상점과 루루의 재봉이 열렸어요");
                 Save();

@@ -65,7 +65,7 @@ namespace Erth {
                 lines.Add(VolumeService.Objective(spec.Pages[next], progress, VolumeNow));
             }
             if (lines.Count == 0) {
-                return false;
+                return TryFinalQuest(out quest);
             }
             // 권이 둘 이상 열려 있으면 순서가 자유이니 목표를 모두 보여 준다
             quest = lines.Count == 1 ? (title, lines[0]) : ("이야기책", string.Join("\n", lines));
@@ -78,6 +78,7 @@ namespace Erth {
             }
             var step = VolumeService.Tick(Data.Volumes, volumes, IsBookOneDone, VolumeNow);
             volumes = step.State;
+            UpdateFinalOpen();
             foreach (var (id, index) in step.Completed) {
                 var spec = Data.Volumes.First(v => v.Id == id);
                 Fx.Play("page", Players[0].Position, 0f, "STORY!");

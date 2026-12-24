@@ -81,6 +81,8 @@ namespace Erth.Art {
 
         public static Sprite Wraith() => SpriteStore.Find("enemy_wraith_0");
 
+        public static Sprite KingBoss() => SpriteStore.Find("boss_king_0");
+
         public static Sprite ClownBoss() => SpriteStore.Find("boss_clown_0");
 
         public static Sprite Portrait(string id) => SpriteStore.Find($"portrait_{id}");

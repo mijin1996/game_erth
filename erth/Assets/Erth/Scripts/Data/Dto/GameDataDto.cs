@@ -28,6 +28,27 @@ namespace Erth.Data.Dto {
         public ScaleDto scale;
         public LightDto light;
         public PatternDto[] patterns;
+        public FinaleDto finale;
+    }
+
+    [Serializable]
+    public class FinaleDto {
+        public float emberX;
+        public float emberY;
+        public int emberHp;
+        public float drainSeconds;
+        public float emberReach;
+        public WaveDto[] waves;
+        public float standSeconds;
+        public float shieldOffSeconds;
+        public float walkEvery;
+        public float walkSeconds;
+    }
+
+    [Serializable]
+    public class WaveDto {
+        public string enemy;
+        public int count;
     }
 
     [Serializable]

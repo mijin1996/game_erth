@@ -21,7 +21,9 @@ namespace Erth.Domain.Model {
         Charge,
         ScaleCycle,
         // 축제 (뒤에만 더한다)
-        ClownCycle
+        ClownCycle,
+        // 마지막 장 (뒤에만 더한다)
+        AshCycle
     }
 
     public enum PageType {

@@ -196,6 +196,44 @@
                     "homeY": 0.0
                 }
             ]
+        },
+        {
+            "id": "ash",
+            "name": "재의 왕국",
+            "width": 48,
+            "height": 32,
+            "landingX": 6.0,
+            "landingY": 17.0,
+            "dockX": 3.0,
+            "dockY": 17.0,
+            "repairWood": 0,
+            "tideHours": 0.0,
+            "land": [
+                {
+                    "x0": 1,
+                    "y0": 6,
+                    "x1": 46,
+                    "y1": 28
+                }
+            ],
+            "flats": [],
+            "spawnEnemy": "",
+            "spawnCap": 0,
+            "bossX": 38.0,
+            "bossY": 17.0,
+            "npcX": 0.0,
+            "npcY": 0.0,
+            "homeDockX": 44.0,
+            "homeDockY": 27.5,
+            "arena": {
+                "x0": 2,
+                "y0": 7,
+                "x1": 45,
+                "y1": 27
+            },
+            "bossEnemy": "king",
+            "bossPage": 99,
+            "ground": "ash"
         }
     ],
     "zones": {
@@ -700,6 +738,21 @@
             "chargeSeconds": 0.8,
             "pattern": "clownCycle",
             "bulletSpeed": 52.0,
+            "contactDamage": 1,
+            "gold": 0
+        },
+        {
+            "id": "king",
+            "name": "잿빛 왕",
+            "hp": 400,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.0,
+            "chargeSeconds": 0.8,
+            "pattern": "ashCycle",
+            "bulletSpeed": 55.0,
             "contactDamage": 1,
             "gold": 0
         }
@@ -1437,6 +1490,52 @@
                         "text": "콘이 무늬를 그려 주기로 했다!"
                     }
                 ]
+            },
+            {
+                "id": "finalOpen",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "네 권의 이야기가 모두 채워지자, 이야기책의 마지막 장이 떠오른다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "이제 재의 왕국으로 갈 때가 되었구나. 섬 남쪽 끝에 새 나루터가 열렸단다."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "왕은 불을 독차지한 외로운 마음이래. 우리 불씨를 함께 지켜 보자!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 재의 왕국에서 불씨 지키기."
+                    }
+                ]
+            },
+            {
+                "id": "kingDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "잿빛 왕을 감싸던 재가 씻겨 나가고, 왕의 손에 작은 불씨 하나가 남는다."
+                    },
+                    {
+                        "speaker": "잿빛 왕",
+                        "text": "…불은 나눌수록 커지는 것이었구나. 혼자 쥐고 있어서 늘 추웠다."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "같이 쓰면 돼. 우리 불씨를 나눠 줄게."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "재의 왕국에 초록이 돌아오고, 이야기책의 마지막 장이 닫힌다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "이제 너희가 이야기를 들려주렴."
+                    }
+                ]
             }
         ],
         "pages": [
@@ -2112,5 +2211,30 @@
             "name": "체크",
             "price": 30
         }
-    ]
+    ],
+    "finale": {
+        "emberX": 24.0,
+        "emberY": 17.0,
+        "emberHp": 10,
+        "drainSeconds": 2.0,
+        "emberReach": 2.5,
+        "waves": [
+            {
+                "enemy": "slime",
+                "count": 4
+            },
+            {
+                "enemy": "red",
+                "count": 6
+            },
+            {
+                "enemy": "wraith",
+                "count": 8
+            }
+        ],
+        "standSeconds": 3.0,
+        "shieldOffSeconds": 8.0,
+        "walkEvery": 20.0,
+        "walkSeconds": 6.0
+    }
 }

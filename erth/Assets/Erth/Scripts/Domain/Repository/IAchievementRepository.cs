@@ -18,5 +18,6 @@ namespace Erth.Domain.Repository {
         public const string AllCombos = "all_combos";
         public const string GateOpen = "gate_open";
         public const string BookOne = "book_one";
+        public const string Ending = "ending";
     }
 }

@@ -59,7 +59,7 @@ namespace Erth.Domain.Service {
 
         /// <summary>집 밖에서 노을이 되면 집으로 돌아온다.</summary>
         public static bool MustReturn(RegionState state, DayPhase phase) {
-            return state.IsAway && (phase == DayPhase.Dusk || phase == DayPhase.Night);
+            return state.IsAway && state.CurrentId != FinalService.RegionId && (phase == DayPhase.Dusk || phase == DayPhase.Night);
         }
 
         public static string Notice(TravelError error) {
