@@ -12,7 +12,7 @@ namespace Erth.Tests.Data {
         // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
         private static readonly string[] NewKeys = {
             "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
-            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "regionsCleared", "volumes", "xp", "talentActions", "talentFocus"
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "regionsCleared", "volumes", "xp", "talentActions", "talentFocus", "lanterns"
         };
 
         private static SaveState Load(MemorySaveDataSource source) {
@@ -99,6 +99,27 @@ namespace Erth.Tests.Data {
             Assert.AreEqual(0, sea.Sold);
             Assert.AreEqual(0, sea.Dishes);
             Assert.AreEqual(1, sea.Catch);
+        }
+
+        [Test]
+        public void 켠_등불을_저장하고_불러온다() {
+            var source = new MemorySaveDataSource();
+            var light = LanternState.None.With(new Lantern("festival", new GridPoint(10.5f, 8f))).With(new Lantern("festival", new GridPoint(20f, 12f)));
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Light = light });
+
+            var back = Load(source).Light;
+
+            Assert.AreEqual(2, back.CountIn("festival"));
+            Assert.AreEqual(new Lantern("festival", new GridPoint(10.5f, 8f)), back.Lanterns[0]);
+        }
+
+        [Test]
+        public void 등불_칸이_없는_옛_저장은_등불이_없다() {
+            var source = new MemorySaveDataSource();
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample());
+            source.Write(Regex.Replace(source.Read(), ",\\s*\"lanterns\":\\s*\\[[^\\]]*\\]", ""));
+
+            Assert.AreEqual(0, Load(source).Light.Lanterns.Count);
         }
 
         [Test]
