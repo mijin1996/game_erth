@@ -322,7 +322,7 @@
             "magicDamageBonus": 0,
             "rollBonusSeconds": 1.0,
             "rollBonusDamage": 1,
-            "unlockRegion": "sea"
+            "unlockVolume": "sea"
         }
     ],
     "enemies": [
@@ -990,6 +990,27 @@
                         "text": "쌍단검을 얻었다! 구른 직후 1초 동안 공격이 더 아프다."
                     }
                 ]
+            },
+            {
+                "id": "volumeSea",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "할머니의 이야기책에 새 표지가 떠오른다. 「바다의 이야기」."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "숲이 돌아왔으니, 이제 바다 차례구나. 섬 남쪽 나루터를 고치면 배로 바다에 갈 수 있단다."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "바다엔 밀물이랑 썰물이 있대! 물이 빠졌을 때 길이 드러난다니까 시간을 잘 봐!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 섬 남쪽 나루터 고치기 (나무 20개)."
+                    }
+                ]
             }
         ],
         "pages": [
@@ -1500,6 +1521,51 @@
             "bulletSpeedScale": 1.2,
             "monsterHpScale": 1.5,
             "xpScale": 1.25
+        }
+    ],
+    "volumes": [
+        {
+            "id": "sea",
+            "name": "바다의 이야기",
+            "opensAfter": "forest",
+            "pages": [
+                {
+                    "title": "나루터를 고쳐요",
+                    "grandma": "섬 남쪽 나루터가 낡았구나. 나무 20개로 고치면 배가 다시 뜰 거란다.",
+                    "objective": "섬 남쪽 나루터 고치기 (나무 20)",
+                    "type": "repairRegion",
+                    "target": "sea",
+                    "count": 0,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "바위섬의 손짓",
+                    "grandma": "썰물이 되면 갯벌 길이 드러난단다. 그 끝에서 누가 손을 흔들고 있을지 몰라.",
+                    "objective": "썰물에 갯벌 길을 건너 바위섬의 수 구하기",
+                    "type": "rescueNpc",
+                    "target": "sue",
+                    "count": 1,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "밤 물고기",
+                    "grandma": "해가 지면 낮엔 없던 물고기가 올라온단다. 노을 뒤에 낚싯대를 던져 보렴.",
+                    "objective": "밤 물고기 낚기",
+                    "type": "nightCatch",
+                    "target": "",
+                    "count": 2,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "파도 거북",
+                    "grandma": "밤 물고기가 거북의 만을 알려 줬구나. 길을 막고 있는 파도 거북을 정화해 주렴.",
+                    "objective": "바위섬 끝 거북의 만에서 파도 거북 정화",
+                    "type": "purifyBoss",
+                    "target": "sea",
+                    "count": 1,
+                    "seconds": 0.0
+                }
+            ]
         }
     ]
 }

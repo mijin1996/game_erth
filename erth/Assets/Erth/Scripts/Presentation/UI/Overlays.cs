@@ -219,6 +219,17 @@ namespace Erth.UI {
             for (int i = 0; i < pages.Count; i++) {
                 sb.AppendLine(StoryLine(g.Story.IsPageDone(i), pages[i].Title, pages[i].Objective));
             }
+            foreach (var v in g.Data.Volumes) {
+                if (!g.IsVolumeOpen(v.Id)) {
+                    continue;
+                }
+                var progress = VolumeService.Of(g.Volumes, v.Id);
+                sb.AppendLine("\n" + v.Name + "\n");
+                for (int i = 0; i < v.Pages.Count; i++) {
+                    bool done = i < progress.Pages.Count && progress.Pages[i];
+                    sb.AppendLine(StoryLine(done, v.Pages[i].Title, VolumeService.Objective(v.Pages[i], progress)));
+                }
+            }
             if (g.Story.Stage >= StoryStage.Book) {
                 sb.AppendLine(ZoneService.Summary(g.Data.Zones.List, g.Zones));
             }

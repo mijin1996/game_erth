@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using Erth.Data.DataSource;
 using Erth.Data.Repository;
@@ -11,7 +12,7 @@ namespace Erth.Tests.Data {
         // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
         private static readonly string[] NewKeys = {
             "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
-            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "regionsCleared", "xp", "talentActions", "talentFocus"
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "regionsCleared", "volumes", "xp", "talentActions", "talentFocus"
         };
 
         private static SaveState Load(MemorySaveDataSource source) {
@@ -61,6 +62,20 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
+        public void 권_진행을_저장하고_불러온다() {
+            var source = new MemorySaveDataSource();
+            var volumes = VolumeState.None.With(new VolumeProgress("sea", new[] { true, true, false, false }, 1, true));
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Volumes = volumes });
+
+            var back = Load(source);
+
+            var sea = back.Volumes.List.Single(v => v.Id == "sea");
+            CollectionAssert.AreEqual(new[] { true, true, false, false }, sea.Pages);
+            Assert.AreEqual(1, sea.Catch);
+            Assert.IsTrue(sea.IsOpened);
+        }
+
+        [Test]
         public void 새_칸이_없는_옛_저장은_기본값으로_읽는다() {
             var source = new MemorySaveDataSource();
             new SaveRepository(source).Save(SaveRepositoryTests.Sample());
@@ -80,6 +95,7 @@ namespace Erth.Tests.Data {
             Assert.AreEqual(0, back.Keepsakes);
             Assert.IsEmpty(back.Zones.Zones);
             Assert.IsEmpty(back.Regions.Unlocked);
+            Assert.IsEmpty(back.Volumes.List);
             Assert.AreEqual(RegionState.HomeId, back.Regions.CurrentId);
             Assert.IsNull(back.Neighbors.News);
             Assert.IsEmpty(back.Neighbors.Friends);

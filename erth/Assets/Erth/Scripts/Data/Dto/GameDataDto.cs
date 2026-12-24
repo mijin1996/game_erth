@@ -24,6 +24,15 @@ namespace Erth.Data.Dto {
         public NeighborDto[] neighbors;
         public ZonesDto zones;
         public RegionDto[] regions;
+        public VolumeDto[] volumes;
+    }
+
+    [Serializable]
+    public class VolumeDto {
+        public string id;
+        public string name;
+        public string opensAfter;
+        public PageDto[] pages;
     }
 
     [Serializable]
@@ -175,7 +184,7 @@ namespace Erth.Data.Dto {
         public int magicDamageBonus;
         public float rollBonusSeconds;
         public int rollBonusDamage;
-        public string unlockRegion;
+        public string unlockVolume;
     }
 
     [Serializable]

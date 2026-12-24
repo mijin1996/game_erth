@@ -88,7 +88,7 @@ namespace Erth {
             if (region.Dock == null) {
                 return false;
             }
-            return region.Id == regions.CurrentId && (IsAway || Story.Stage == StoryStage.Done || regions.Unlocked.Count > 0);
+            return region.Id == regions.CurrentId && (IsAway || IsVolumeOpen(FirstOtherRegionId()));
         }
 
         /// <summary>나루터 앞에서 공격 키(클릭): 고치거나 배를 탄다. 나루터 앞이 아니면 false.</summary>
@@ -257,7 +257,7 @@ namespace Erth {
         }
 
         private void UpdateSeaMonsters(RegionSpec region) {
-            if (region.BossSpawn != null && !regions.HasCleared(SeaId) && seaBoss == null) {
+            if (region.BossSpawn != null && !regions.HasCleared(SeaId) && seaBoss == null && IsVolumePageDone(SeaId, SeaNightPage)) {
                 seaBoss = Enemy.Spawn(Data.FindEnemy("turtle"), RegionTile(region, region.BossSpawn.X, region.BossSpawn.Y));
             }
             if (string.IsNullOrEmpty(region.SpawnEnemy) || (seaSpawnTimer -= Time.deltaTime) > 0f || Dialogue.IsOpen) {

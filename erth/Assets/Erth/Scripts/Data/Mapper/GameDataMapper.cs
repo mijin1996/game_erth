@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Erth.Data.Dto;
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 
 namespace Erth.Data.Mapper {
     /// <summary>
@@ -70,7 +71,8 @@ namespace Erth.Data.Mapper {
                 Difficulties(d.difficulties),
                 Neighbors(d.neighbors),
                 Zones(d.zones),
-                Regions(d.regions, d.world));
+                Regions(d.regions, d.world),
+                Volumes(d.volumes));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -141,6 +143,16 @@ namespace Erth.Data.Mapper {
             return new RegionsSpec(list);
         }
 
+        // volumes 가 없던 옛 데이터는 숲 한 권만
+        private static IReadOnlyList<VolumeSpec> Volumes(VolumeDto[] dtos) {
+            return Map(dtos, v => new VolumeSpec(v.id, v.name ?? v.id, string.IsNullOrEmpty(v.opensAfter) ? VolumeService.FirstId : v.opensAfter,
+                Map(v.pages, Page)));
+        }
+
+        private static PageSpec Page(PageDto p) {
+            return new PageSpec(p.title ?? "", p.grandma ?? "", p.objective ?? "", Parse(p.type, PageType.Unknown), p.target ?? "", p.count, p.seconds);
+        }
+
         private static GridArea Rect(RectDto r) => new GridArea(r.x0, r.y0, r.x1, r.y1);
 
         private static IReadOnlyList<DifficultySpec> Difficulties(DifficultyDto[] dtos) {
@@ -191,7 +203,7 @@ namespace Erth.Data.Mapper {
             return new WeaponSpec(w.id, w.name ?? w.id, w.label ?? w.id, w.cooldown, w.damageBonus, w.range,
                 w.projectileSpeed, w.unlockBuilding ?? "", Math.Max(0f, w.lineWidth), w.unlockAfterStory,
                 Math.Max(0f, w.manaOnHit), w.magicDamageBonus, Math.Max(0f, w.rollBonusSeconds), Math.Max(0, w.rollBonusDamage),
-                w.unlockRegion ?? "");
+                w.unlockVolume ?? "");
         }
 
         private static EnemySpec ToModel(EnemyDto e) {

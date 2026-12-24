@@ -101,6 +101,9 @@ namespace Erth {
             if (happened == FishEvent.Caught) {
                 var fish = LivingService.FishOf(DayClockService.SeasonIndex(DayNight.Clock.Day), IsDark);
                 Life = LifeService.Gain(Life, fish);
+                if (IsDark) {
+                    RecordNightCatch();
+                }
                 p.Work();
                 Fx.Splash(Living.bobber.transform.position);
                 Collect(fish, p.Position);

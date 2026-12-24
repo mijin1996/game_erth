@@ -219,6 +219,8 @@ namespace Erth.Story {
             } else if (story.Stage == StoryStage.Book) {
                 var page = g.Data.Story.Pages[Mathf.Max(0, story.NextPageIndex)];
                 SayLines(new[] { L("할머니", page.Grandma), L("할머니", $"(이야기책: {page.Objective})") });
+            } else if (g.TryVolumePage(out _, out var volumePage, out var volumeProgress)) {
+                SayLines(new[] { L("할머니", volumePage.Grandma), L("할머니", $"(이야기책: {VolumeService.Objective(volumePage, volumeProgress)})") });
             } else {
                 SayLines(new[] { L("할머니", "이제 너희가 이야기를 들려주렴. 섬을 마음껏 꾸며 보거라.") });
             }
@@ -378,7 +380,7 @@ namespace Erth.Story {
                     int i = Mathf.Max(0, story.NextPageIndex);
                     return ($"숲의 이야기 {story.CompletedCount}/{pages.Count}", PageObjective(g, pages[i]));
                 default:
-                    return ("숲의 이야기 완성", "마을을 꾸미고 수집 도감을 채워 보세요.");
+                    return g.TryVolumeQuest(out var volumeQuest) ? volumeQuest : ("숲의 이야기 완성", "마을을 꾸미고 수집 도감을 채워 보세요.");
             }
         }
 

@@ -33,13 +33,13 @@ namespace Erth.Domain.Service {
 
         /// <summary>해금 조건: 이야기 완성이 필요한 무기는 그것부터, 건물이 있으면 그 건물을 지어야 한다.</summary>
         public static List<string> UnlockedWeapons(GameConfig c, Func<string, int> levelOf, bool storyDone = false,
-            IReadOnlyCollection<string> clearedRegions = null) {
+            IReadOnlyCollection<string> completedVolumes = null) {
             var list = new List<string>();
             foreach (var w in c.Weapons) {
                 bool storyOk = !w.UnlockAfterStory || storyDone;
                 bool buildingOk = string.IsNullOrEmpty(w.UnlockBuilding) || levelOf(w.UnlockBuilding) > 0;
-                bool regionOk = string.IsNullOrEmpty(w.UnlockRegion) || (clearedRegions != null && System.Linq.Enumerable.Contains(clearedRegions, w.UnlockRegion));
-                if (storyOk && buildingOk && regionOk) {
+                bool volumeOk = string.IsNullOrEmpty(w.UnlockVolume) || (completedVolumes != null && System.Linq.Enumerable.Contains(completedVolumes, w.UnlockVolume));
+                if (storyOk && buildingOk && volumeOk) {
                     list.Add(w.Id);
                 }
             }

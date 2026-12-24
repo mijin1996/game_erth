@@ -24,7 +24,10 @@ namespace Erth.Domain.Model {
         BuildCount,
         RescueNpc,
         NightInZone,
-        PurifyBoss
+        PurifyBoss,
+        // 2권부터 (뒤에만 더한다)
+        RepairRegion,
+        NightCatch
     }
 
     public enum SpellShape {

@@ -18,5 +18,5 @@ namespace Erth.Domain.Model {
         int Found = 0, int DeliveredDay = 0, IReadOnlyList<int> DaySold = null, int DaySoldGold = 0,
         DailyEventState Event = null, BranchState Branch = null, int Keepsakes = 0,
         DifficultyId Difficulty = DifficultyId.Normal, NeighborState Neighbors = null, ZoneState Zones = null,
-        RegionState Regions = null, GrowthState Growth = null);
+        RegionState Regions = null, GrowthState Growth = null, VolumeState Volumes = null);
 }

@@ -31,7 +31,7 @@ namespace Erth {
         }
 
         /// <summary>위협도는 끝낸 이야기 페이지 수에서 계산한다 (새 위협도는 다음 밤부터).</summary>
-        public ThreatLevel CurrentThreat => ThreatRules.ForCompletedPages(Story.CompletedCount);
+        public ThreatLevel CurrentThreat => ThreatRules.ForCompletedPages(Story.CompletedCount + VolumeService.CompletedPages(Data.Volumes, volumes));
 
         private void UpdateThreat() {
             if (!Invasion.IsActive) {

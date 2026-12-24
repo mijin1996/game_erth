@@ -319,7 +319,7 @@ namespace Erth.Player {
 
         // ---------- 전투 ----------
         private void SwapWeapon() {
-            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf, G.Story.Stage == StoryStage.Done, G.Regions.Cleared);
+            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf, G.Story.Stage == StoryStage.Done, G.CompletedVolumeIds);
             if (list.Count < 2) {
                 G.Hud.Toast("대장간(망치) · 궁수탑(활) · 마법 서재(지팡이)를 지으면, 숲의 이야기를 끝내면(창) 무기가 늘어나요");
                 return;
