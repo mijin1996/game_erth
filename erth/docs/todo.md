@@ -70,7 +70,7 @@
 
 ## 2. 지금 상태 (2026-12-24)
 - 씬 4개: `Title` → `Character`(6단계) → `Prologue` → `Play`. 편집 화면에서 보고 고치는 구조 (맵 표식 · 하이어라키 이름 · UI 테마 · 갈무리 글꼴)
-- 구현됨: 하루 시계 · 밤 침공 · 위협도 자동 · 농사 · 요리 · 낚시 · 가게 진열 · 옷장 · 오늘의 의뢰 · 첫 1시간 안내 · 하루 사건 4종(`add-daily-events`) · 사진 모드와 마을 카드(`add-photo-mode`) · 목표 3갈래(`add-goal-branches`) · 조합 마법과 연습 침공 앞당김(`update-early-combo-and-practice-raid`) · 난이도 이야기 · 보통(`update-difficulty` 1차) · 계절 7일차 행사와 첫 1시간 옷 보상(`add-season-festival`) · 주민 3명 소식 · 생일 · 선물(`update-neighbor-news-gifts`) · 숲 구역 3곳(`add-zones` 데모 범위) — 모두 Play 확인 대기. 갈래는 일시정지의 `목표 갈래` 버튼으로도 고름
+- 구현됨: 하루 시계 · 밤 침공 · 위협도 자동 · 농사 · 요리 · 낚시 · 가게 진열 · 옷장 · 오늘의 의뢰 · 첫 1시간 안내 · 하루 사건 4종(`add-daily-events`) · 사진 모드와 마을 카드(`add-photo-mode`) · 목표 3갈래(`add-goal-branches`) · 조합 마법과 연습 침공 앞당김(`update-early-combo-and-practice-raid`) · 난이도 이야기 · 보통(`update-difficulty` 1차) · 계절 7일차 행사와 첫 1시간 옷 보상(`add-season-festival`) · 주민 3명 소식 · 생일 · 선물(`update-neighbor-news-gifts`) · 숲 구역 3곳(`add-zones` 데모 범위) · 지역 이동 규칙과 열린 지역 저장(`add-regions`, 화면은 2권에서) — 모두 Play 확인 대기. 갈래는 일시정지의 `목표 갈래` 버튼으로도 고름
 - 이번 점검에서 고침 (미커밋): 터치 버튼 크기 · 안전 영역(`SafeAreaFitter`) · HUD 휴대폰 배율 · 번쩍임 끄기 · 장치별 조작 안내(`fix-mobile-input-feel`), 소리 설정 · 누름 소리 · 프롤로그 배경음(`fix-sound-basics`), 저장 교체를 `File.Replace`로, 실패 테스트 6개
 - EditMode 테스트 **416개 통과 — 임시 복사본 기준** (다른 세션이 작업 중인 파일이 섞인 시점, 작업 폴더에서 재확인 필요). 화면 확인은 대부분 아직
 - 출시 가능한 완제품은 **아직 아님** — 이야기 4편 중 1편(숲), 무기 5종(창 · 지팡이는 `add-spear-and-staff`, ▶ 확인 대기), 주민 · 집 꾸미기 · 틈새 동굴 · 재능 없음. 둘이 하기는 꺼 둠 (`Game.LocalCoopEnabled`)
