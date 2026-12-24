@@ -20,6 +20,7 @@ namespace Erth.World {
 
         private readonly Dictionary<string, Built> built = new Dictionary<string, Built>();
         private readonly List<(RegionSpec region, GameObject pier, TextMesh prompt)> piers = new List<(RegionSpec, GameObject, TextMesh)>();
+        private readonly List<(RegionSpec region, Npc npc)> sues = new List<(RegionSpec, Npc)>();
         private Sprite flatWater, flatSand, flatMud;
         private bool isShownHigh;
 
@@ -30,6 +31,7 @@ namespace Erth.World {
             }
             built.Clear();
             piers.Clear();
+            sues.Clear();
             flatWater = FileArt.TileWater() ?? Flat(Water);
             flatSand = FileArt.TileSand() ?? Flat(Sand);
             flatMud = FileArt.TileMud() ?? Flat(Mud);
@@ -39,6 +41,9 @@ namespace Erth.World {
                 }
                 if (region.Dock != null) {
                     BuildPier(g, region);
+                }
+                if (region.Npc != null) {
+                    BuildSue(g, region);
                 }
             }
             g.TideChanged -= ShowTide;
@@ -103,6 +108,23 @@ namespace Erth.World {
             piers.Add((region, root, text));
         }
 
+        // 바다에서는 구하기 전의 수, 집에서는 구한 뒤의 수
+        private void BuildSue(Game g, RegionSpec region) {
+            var frames = new[] { FileArt.Sue(0) ?? WorldArt.Grandma(0), FileArt.Sue(1) ?? WorldArt.Grandma(1) };
+            var npc = Npc.Create(transform, "sue", frames, g.RegionTile(region, region.Npc.X, region.Npc.Y), 1.4f);
+            sues.Add((region, npc));
+        }
+
+        /// <summary>말 걸 거리 안의 수 (없으면 null).</summary>
+        public Npc NpcNear(Vector2 pos) {
+            foreach (var (_, npc) in sues) {
+                if (npc.gameObject.activeSelf && npc.IsNear(pos)) {
+                    return npc;
+                }
+            }
+            return null;
+        }
+
         private static bool Contains(IReadOnlyList<GridArea> areas, int tx, int ty) {
             if (areas == null) {
                 return false;
@@ -142,6 +164,12 @@ namespace Erth.World {
             if (g.IsAway && built.TryGetValue(current, out var b) && isShownHigh != g.IsHighTide) {
                 ShowFlats(b, g.IsHighTide);
                 isShownHigh = g.IsHighTide;
+            }
+            foreach (var (region, npc) in sues) {
+                bool isHome = region.Id == RegionState.HomeId;
+                bool shown = region.Id == current && (isHome ? g.IsSueRescued : !g.IsSueRescued);
+                npc.gameObject.SetActive(shown);
+                npc.Wants = shown && (isHome ? g.HasNews("sue") : true);
             }
             foreach (var (region, pier, prompt) in piers) {
                 bool shown = g.IsPierVisible(region);

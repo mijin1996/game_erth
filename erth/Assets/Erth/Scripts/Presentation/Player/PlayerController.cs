@@ -36,6 +36,7 @@ namespace Erth.Player {
         public bool RecentlyHit => invuln > 0f;
         public bool Invulnerable => invuln > 0f || rollLeft > 0f || Z > 5f * Map.Px || IsDown || Hidden;
 
+        private float sinceRoll = 999f;   // 구르기가 끝난 지 몇 초 (쌍단검)
         private float vz, cooldown, rollCd, rollLeft, invuln, flash, runTime, animTime, stepTimer, attackTimer, castTimer;
         private float damageCarry;   // 1 이 안 된 받은 피해 (이야기 난이도)
         private float blinkTimer = 3f;
@@ -217,7 +218,7 @@ namespace Erth.Player {
                 return;
             }
             var click = c.Attack ? PointerTarget.Clicked() : null;
-            if (c.Attack && !IsAi && (G.Director.TryTalk(this, click) || G.TryFerry(this, click))) {
+            if (c.Attack && !IsAi && (G.Director.TryTalk(this, click) || G.TryRegionInteract(this, click))) {
                 attackUsed = true;
                 return;
             }
@@ -278,8 +279,10 @@ namespace Erth.Player {
             runTime = moving ? runTime + dt : 0f;
             bool run = runTime > D.Player.RunAfterSeconds;
             Vector2 pos = Position;
+            sinceRoll += dt;
             if (rollLeft > 0f) {
                 rollLeft -= dt;
+                sinceRoll = 0f;
                 pos += rollDir * D.Player.RollSpeed * Map.Px * dt;
                 if (Random.value < 0.5f) {
                     G.Fx.Ghost(Position, body.sprite, body.flipX);
@@ -316,7 +319,7 @@ namespace Erth.Player {
 
         // ---------- 전투 ----------
         private void SwapWeapon() {
-            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf, G.Story.Stage == StoryStage.Done);
+            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf, G.Story.Stage == StoryStage.Done, G.Regions.Cleared);
             if (list.Count < 2) {
                 G.Hud.Toast("대장간(망치) · 궁수탑(활) · 마법 서재(지팡이)를 지으면, 숲의 이야기를 끝내면(창) 무기가 늘어나요");
                 return;
@@ -374,7 +377,8 @@ namespace Erth.Player {
             cooldown = w.Cooldown;
             attackTimer = AttackShow;
             animTime = 0f;
-            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus + (Index == 0 ? G.TalentAttackBonus(w.IsRanged) : 0);
+            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus + (Index == 0 ? G.TalentAttackBonus(w.IsRanged) : 0)
+                + CombatService.RollBonus(w, sinceRoll);
             Vector2 chest = Position + Vector2.up * (3f * Map.Px);
             Vector2 dir = AimDir;
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;

@@ -1,8 +1,12 @@
+using System.Collections.Generic;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
 using Erth.Input;
+using Erth.Enemies;
 using Erth.Player;
+using Erth.UI;
+using Erth.World;
 using UnityEngine;
 
 namespace Erth {
@@ -138,6 +142,7 @@ namespace Erth {
 
         private void MoveToRegion(RegionState next, GridPoint landing, string notice) {
             Spawner.Clear();
+            seaBoss = null;
             regions = next;
             var spot = RegionTile(CurrentRegion, landing.X, landing.Y);
             Players[0].PlaceAt(spot);
@@ -163,6 +168,7 @@ namespace Erth {
                 MoveToRegion(regions.MoveTo(RegionState.HomeId), Data.Regions.Home.Landing, "노을이 져요 — 배가 섬으로 데려다 줘요");
                 return;
             }
+            UpdateSeaMonsters(CurrentRegion);
             bool wasHigh = IsHighTide;
             RefreshTide();
             if (IsHighTide != wasHigh) {
@@ -176,6 +182,132 @@ namespace Erth {
             if (IsHighTide) {
                 MoveOffFlats();
             }
+        }
+
+
+        // ---------- 바다 괴물 · 보스 · 수 · 낚시터 ----------
+        private const string SeaId = "sea";
+        private const string SueId = "sue";
+        private const float SpawnEvery = 3.2f;
+        private const float SpawnAwayFromPlayers = 6f;
+        private const float WipeFrontTiles = 1f;
+        private float seaSpawnTimer;
+        private Enemy seaBoss;
+
+        public IReadOnlyList<string> RegionsCleared => regions.Cleared;
+        public bool IsSueRescued => regions.HasCleared(SueId);
+        public bool IsSeaBossFight => IsAway && seaBoss != null && seaBoss.Hp > 0;
+
+        /// <summary>칸 좌표 기준 경기장 안인가 (거북이 싸우기 시작하는 곳).</summary>
+        public bool IsInBossArena(Vector2 pos) {
+            var region = CurrentRegion;
+            if (region.BossArena == null) {
+                return false;
+            }
+            var local = pos - RegionOrigin(region);
+            float tx = local.x, ty = region.Height - local.y;
+            var a = region.BossArena;
+            return tx >= a.X0 && tx < a.X1 && ty >= a.Y0 && ty < a.Y1;
+        }
+
+        /// <summary>날아다니는 괴물(도깨비불)은 가장자리 안이면 물 위도 지난다.</summary>
+        public Vector2 ClampFlying(Vector2 pos) {
+            var region = CurrentRegion;
+            var origin = RegionOrigin(region);
+            return origin + EdgeClamped(region, pos - origin);
+        }
+
+        /// <summary>낚시할 물 위의 자리. 물가가 아니면 null.</summary>
+        private Vector2? SeaWaterSpot(Vector2 pos) {
+            if (!IsAway) {
+                return null;
+            }
+            var region = CurrentRegion;
+            var local = pos - RegionOrigin(region);
+            var dir = TideService.WaterDirection(region, IsHighTide, local.x, region.Height - local.y);
+            return dir == null ? (Vector2?)null : pos + new Vector2(dir.X, -dir.Y) * 1.4f;
+        }
+
+        public bool TryRegionInteract(PlayerController p, Vector2? click) {
+            return TryFerry(p, click) || TrySue(p, click);
+        }
+
+        private bool TrySue(PlayerController p, Vector2? click) {
+            var sue = RegionView.NpcNear(p.Position);
+            if (sue == null || !PointerTarget.Hits(click, (Vector2)sue.transform.position + new Vector2(0f, 0.5f), FerryClickRadius)) {
+                return false;
+            }
+            if (IsSueRescued) {
+                if (!TryNeighborNews(SueId)) {
+                    Hud.Toast("수: 오늘도 바다 냄새가 좋아요");
+                }
+                return true;
+            }
+            SayDialogue("sueMeet", () => {
+                regions = regions.Clear(SueId);
+                Hud.Toast("수가 마을에 살게 되었어요");
+                Save();
+            });
+            return true;
+        }
+
+        private void SayDialogue(string id, System.Action done) {
+            var d = Data.Story.FindDialogue(id);
+            Dialogue.Show(d == null ? new DialogueLine[0] : d.Lines, done);
+        }
+
+        private void UpdateSeaMonsters(RegionSpec region) {
+            if (region.BossSpawn != null && !regions.HasCleared(SeaId) && seaBoss == null) {
+                seaBoss = Enemy.Spawn(Data.FindEnemy("turtle"), RegionTile(region, region.BossSpawn.X, region.BossSpawn.Y));
+            }
+            if (string.IsNullOrEmpty(region.SpawnEnemy) || (seaSpawnTimer -= Time.deltaTime) > 0f || Dialogue.IsOpen) {
+                return;
+            }
+            seaSpawnTimer = SpawnEvery;
+            int alive = 0;
+            foreach (var e in Enemy.All) {
+                alive += e.IsBoss ? 0 : 1;
+            }
+            if (alive >= region.SpawnCap) {
+                return;
+            }
+            var spot = RegionService.SpawnPoint(region, Random.value, Random.value);
+            var pos = RegionTile(region, spot.X, spot.Y);
+            if (IsInBossArena(pos)) {
+                return;
+            }
+            foreach (var p in ActivePlayers()) {
+                if (Vector2.Distance(p.Position, pos) < SpawnAwayFromPlayers) {
+                    return;
+                }
+            }
+            Enemy.Spawn(Data.FindEnemy(region.SpawnEnemy), pos);
+            Fx.Play("spawn", pos);
+        }
+
+        public void OnSeaBossDefeated() {
+            regions = regions.Clear(SeaId);
+            seaBoss = null;
+            SayDialogue("turtleDone", () => {
+                Hud.Toast("쌍단검을 얻었어요 — Q 로 바꿔 들어요");
+                Save();
+            });
+        }
+
+        // 둘 다 쓰러지면 골드를 잃지 않고 보스 앞에서 처음부터 (거북은 체력을 되찾는다)
+        private void RetrySeaBoss() {
+            var region = CurrentRegion;
+            if (seaBoss != null) {
+                Destroy(seaBoss.gameObject);
+                seaBoss = null;
+            }
+            Spawner.Clear();
+            var front = RegionTile(region, region.BossArena.X0 - WipeFrontTiles, (region.BossArena.Y0 + region.BossArena.Y1) / 2f);
+            foreach (var p in Players) {
+                p.RespawnAtVillage(false);
+                p.PlaceAt(front + new Vector2(p.Index == 0 ? -0.4f : 0.4f, 0f));
+            }
+            Hud.Toast("다시 일어나 도전해요!");
         }
 
         private void RefreshTide() {

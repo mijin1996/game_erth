@@ -129,7 +129,7 @@ namespace Erth {
                 string days = $"{plot.Days}/{LifeService.GrowDays(plot.Crop)}일";
                 return AroundBuilding(f, plot.Watered ? "" : $"물 주기 {days}", "", plot.Watered ? $"자라는 중 {days}" : "");
             }
-            if (Living.NearShore(pos)) {
+            if (Living.NearShore(pos) || SeaWaterSpot(pos) != null) {
                 string fish = fishing.Phase == FishPhase.Biting ? "지금 당기기!" : IsFishing ? "기다리는 중" : "낚시하기";
                 return new InteractionPrompt(pos, new Vector2(1f, 1.4f), fish, "");
             }

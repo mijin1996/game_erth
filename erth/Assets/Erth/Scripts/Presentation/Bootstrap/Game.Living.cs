@@ -83,13 +83,14 @@ namespace Erth {
         /// <summary>공격 버튼: 물가면 던지기 · 당기기. 처리했으면 true.</summary>
         public bool TryFish(PlayerController p) {
             if (!IsFishing) {
-                if (!Living.NearShore(p.Position) || Invasion.IsActive) {
+                Vector2? sea = SeaWaterSpot(p.Position);
+                if ((!Living.NearShore(p.Position) && sea == null) || Invasion.IsActive) {
                     return false;
                 }
                 fishing = LivingService.Cast(Random.value);
                 fishingFrom = p.Position;
-                p.FaceTowards(Living.PondCenter - p.Position);
-                Living.bobber.transform.position = Vector2.Lerp(p.Position, Living.PondCenter, 0.6f);
+                p.FaceTowards(sea.HasValue ? sea.Value - p.Position : Living.PondCenter - p.Position);
+                Living.bobber.transform.position = sea ?? Vector2.Lerp(p.Position, Living.PondCenter, 0.6f);
                 Living.bobber.gameObject.SetActive(true);
                 Fx.Water(Living.bobber.transform.position);
                 Sfx.Play(Erth.Fx.SoundBank.FishCast);

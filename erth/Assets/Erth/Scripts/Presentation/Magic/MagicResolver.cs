@@ -17,7 +17,7 @@ namespace Erth.Magic {
                 e.Slow(2.5f, el.Slow);
             }
             var combo = g.Magic.Strike(e.Mark, el.Id, Time.time);
-            e.TakeDamage(damage, from, el.Knockback, TalentId.Magic);
+            e.TakeDamage(Erth.Domain.Service.CombatService.WeakDamage(e.Def, el.Id, damage), from, el.Knockback, TalentId.Magic);
             if (combo != null) {
                 ComboEffects.Trigger(combo, e.Position, owner);
             }

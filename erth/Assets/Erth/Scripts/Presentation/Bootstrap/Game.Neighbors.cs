@@ -27,7 +27,7 @@ namespace Erth {
         }
 
         private List<string> PresentNeighbors() {
-            return Data.Neighbors.Where(n => n.Id != "bori" || Story.BoriHome).Select(n => n.Id).ToList();
+            return Data.Neighbors.Where(n => (n.Id != "bori" || Story.BoriHome) && (n.Id != "sue" || regions.HasCleared("sue"))).Select(n => n.Id).ToList();
         }
 
         private NeighborSpec PresentSpec(string id) {

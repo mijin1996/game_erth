@@ -168,6 +168,9 @@ namespace Erth.Enemies {
                         state = State.Charge;
                         stateTimer = Def.ChargeSeconds;
                         g.Fx.Play("charge", Position, 0f, null, Palette);
+                        if (Def.Pattern == BulletPattern.Lightning) {
+                            SeaStrikes.Bolt(Position + Vector2.up * (4f * Map.Px), target.Position - Position, Def.ChargeSeconds);
+                        }
                     }
                     if (d > Def.LoseRange) {
                         state = State.Idle;
@@ -182,13 +185,54 @@ namespace Erth.Enemies {
                     }
                     break;
             }
-            KeepInForest(g);
+            if (g.IsAway) {
+                transform.position = g.ClampFlying(Position);
+            } else {
+                KeepInForest(g);
+            }
             if (target != null && d < 9f) {
                 target.TakeDamage(Def.ContactDamage, Position);
             }
         }
 
+        private void UpdateTurtle(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null || !g.IsInBossArena(target.Position)) {
+                state = State.Idle;
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = 1.5f;
+                g.Fx.Play("boss", Position);
+            }
+            if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    bool rage = Hp < Def.Hp / 2;
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    if (SeaCombatService.AttackOf(phase) == TurtleAttack.Wave) {
+                        SeaStrikes.Wave(Position, Vector2.left, Def.BulletSpeed * Map.Px * (rage ? 1.3f : 1f));
+                    } else {
+                        BulletPatterns.Fire(this, target.Position, Time.time, phase, rage);
+                    }
+                    phase++;
+                    state = State.Fight;
+                    shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                }
+            } else if ((shootTimer -= dt) <= 0f) {
+                state = State.Charge;
+                stateTimer = Def.ChargeSeconds;
+                g.Fx.Play("charge", Position, 0f, null, Palette);
+            }
+            if (d < 24f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
         private void UpdateBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (Def.IsSeaBoss) {
+                UpdateTurtle(g, target, d, dt);
+                return;
+            }
             bool someoneInArena = false;
             foreach (var p in g.ActivePlayers()) {
                 if (p.Position.x > g.Data.World.BossX) {
@@ -268,7 +312,11 @@ namespace Erth.Enemies {
             g.OnEnemyDefeated(Def, IsBoss, IsGolden, lastCredit);
             if (IsBoss) {
                 g.Fx.Play("bossdie", Position);
-                g.Director.OnGuardianPurified();
+                if (Def.IsSeaBoss) {
+                    g.OnSeaBossDefeated();
+                } else {
+                    g.Director.OnGuardianPurified();
+                }
             } else {
                 g.CountKill();
                 g.ZoneKill(this);
@@ -286,8 +334,12 @@ namespace Erth.Enemies {
 
         private void RefreshSprite() {
             bool flash = hitTimer > 0f;
-            if (IsBoss) {
+            if (Def.IsSeaBoss) {
+                sr.sprite = FileArt.Turtle() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (IsBoss) {
                 sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.Pattern == BulletPattern.Lightning && FileArt.Wisp() != null) {
+                sr.sprite = FileArt.Wisp();
             } else {
                 int frame = Mathf.FloorToInt(bob * (state == State.Chase ? 10f : 5f)) % 2;
                 sr.sprite = WorldArt.Slime(Def.Id, frame, state != State.Idle);

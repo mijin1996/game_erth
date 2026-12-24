@@ -68,7 +68,8 @@ namespace Erth.Combat {
                 }
             }
             var m = g.Map;
-            bool outside = Position.x < 1f || Position.y < 1f || Position.x > m.Width - 1f || Position.y > m.Height - 1f;
+            float originX = g.RegionOrigin(g.CurrentRegion).x;
+            bool outside = Position.x < originX + 1f || Position.y < 1f || Position.x > originX + m.Width - 1f || Position.y > m.Height - 1f;
             if (life <= 0f || outside) {
                 if (life <= 0f) {
                     g.Fx.Play("poof", Position);

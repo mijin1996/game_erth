@@ -13,6 +13,11 @@ namespace Erth.Enemies {
                 case BulletPattern.Ring8:
                     Ring(origin, 8, time, speed, e.Palette);
                     break;
+                case BulletPattern.Lightning:
+                    break;   // 번개는 예고선 뒤에 SeaStrikes 가 친다
+                case BulletPattern.TurtleCycle:
+                    Ring(origin, rage ? 16 : 12, time, speed, e.Palette);
+                    break;
                 case BulletPattern.BossCycle:
                     if (phase % 3 == 1) {
                         Ring(origin, rage ? 20 : 16, time, speed, e.Palette);

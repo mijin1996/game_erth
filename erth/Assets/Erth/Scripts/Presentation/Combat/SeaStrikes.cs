@@ -1,0 +1,140 @@
+using Erth.Art;
+using Erth.Domain.Service;
+using UnityEngine;
+
+namespace Erth.Combat {
+    /// <summary>바다 공격 연출 둘: 예고선 뒤 직선 번개, 땅 위를 훑는 파도 (점프로 넘는다).</summary>
+    public sealed class SeaStrikes : MonoBehaviour {
+        private const float BoltHalfWidth = 0.45f;
+        private const float BoltLength = 9f;
+        private const float StrikeShow = 0.18f;
+        private const float WaveHalfBand = 0.5f;
+        private const float WaveLife = 6f;
+        private const float WaveHeight = 12f;
+        private const float WaveClear = 5f * Map.Px;
+        private static Sprite square;
+
+        private enum Kind { Bolt, Wave }
+
+        private Kind kind;
+        private SpriteRenderer sr;
+        private Vector2 origin, dir;
+        private float warn, age, speed;
+        private bool hasStruck;
+        private readonly bool[] hit = new bool[2];
+
+        private static Sprite Square() {
+            if (square == null) {
+                var canvas = new PixelCanvas(16, 16);
+                canvas.Rect(0, 0, 16, 16, Color.white);
+                square = canvas.ToSprite(new Vector2(0f, 0.5f));
+            }
+            return square;
+        }
+
+        /// <summary>예고선이 warn 초 보이다가 번개가 친다.</summary>
+        public static void Bolt(Vector2 origin, Vector2 dir, float warn) {
+            var s = Create("Bolt", Kind.Bolt, origin);
+            s.dir = dir.normalized;
+            s.warn = warn;
+            s.sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(s.dir.y, s.dir.x) * Mathf.Rad2Deg);
+            s.Fit(0.12f, new Color(1f, 0.9f, 0.3f, 0.5f));
+        }
+
+        /// <summary>origin 에서 dir(좌우)으로 밀려가는 파도. 밀려가는 동안 땅에 있으면 맞는다.</summary>
+        public static void Wave(Vector2 origin, Vector2 dir, float speedUnits) {
+            var s = Create("SeaWave", Kind.Wave, origin);
+            s.dir = new Vector2(Mathf.Sign(dir.x), 0f);
+            s.speed = speedUnits;
+            s.sr.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            s.sr.transform.localScale = new Vector3(WaveHeight, WaveHalfBand * 2f, 1f);
+            s.sr.transform.localPosition = new Vector3(0f, -1f, 0f);
+            s.sr.color = new Color(0.55f, 0.85f, 1f, 0.55f);
+        }
+
+        private static SeaStrikes Create(string name, Kind kind, Vector2 origin) {
+            var go = new GameObject(name);
+            go.transform.position = origin;
+            var s = go.AddComponent<SeaStrikes>();
+            s.kind = kind;
+            s.origin = origin;
+            var body = new GameObject("Body");
+            body.transform.SetParent(go.transform, false);
+            s.sr = body.AddComponent<SpriteRenderer>();
+            s.sr.sprite = Square();
+            s.sr.sortingOrder = 19000;
+            return s;
+        }
+
+        private void Fit(float thickness, Color color) {
+            sr.transform.localScale = new Vector3(BoltLength, thickness, 1f);
+            sr.color = color;
+        }
+
+        private void Update() {
+            var g = Game.I;
+            if (g == null || g.Paused) {
+                return;
+            }
+            age += Time.deltaTime;
+            if (kind == Kind.Bolt) {
+                UpdateBolt(g);
+            } else {
+                UpdateWave(g);
+            }
+        }
+
+        private void UpdateBolt(Game g) {
+            if (!hasStruck) {
+                // 예고선이 깜빡인다
+                var c = sr.color;
+                c.a = Mathf.FloorToInt(age * 16f) % 2 == 0 ? 0.65f : 0.3f;
+                sr.color = c;
+                if (age < warn) {
+                    return;
+                }
+                hasStruck = true;
+                age = 0f;
+                Fit(BoltHalfWidth * 2f, new Color(1f, 0.97f, 0.55f, 0.95f));
+                g.Fx.Play("explode", origin + dir * 2f);
+                g.Cam.Shake(0.06f);
+                for (int i = 0; i < g.Players.Length; i++) {
+                    var p = g.Players[i];
+                    if (p == null || p.Hidden || p.IsDown || hit[i]) {
+                        continue;
+                    }
+                    Vector2 at = p.Position + Vector2.up * (3f * Map.Px);
+                    if (SeaCombatService.IsInBolt(origin.x, origin.y, dir.x, dir.y, BoltLength, BoltHalfWidth, at.x, at.y)) {
+                        hit[i] = true;
+                        p.TakeDamage(1, origin);
+                    }
+                }
+                return;
+            }
+            if (age >= StrikeShow) {
+                Destroy(gameObject);
+            }
+        }
+
+        private void UpdateWave(Game g) {
+            transform.position += (Vector3)(dir * speed * Time.deltaTime);
+            for (int i = 0; i < g.Players.Length; i++) {
+                var p = g.Players[i];
+                if (p == null || p.Hidden || p.IsDown || hit[i]) {
+                    continue;
+                }
+                float dy = p.Position.y - origin.y;
+                if (dy < -1f || dy > WaveHeight) {
+                    continue;
+                }
+                if (SeaCombatService.WaveHits(transform.position.x, WaveHalfBand, p.Position.x, p.Z, WaveClear)) {
+                    hit[i] = true;
+                    p.TakeDamage(1, transform.position);
+                }
+            }
+            if (age > WaveLife) {
+                Destroy(gameObject);
+            }
+        }
+    }
+}
