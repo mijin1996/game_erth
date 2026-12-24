@@ -153,7 +153,7 @@ namespace Erth.Player {
                 return;
             }
             castTimer -= dt;
-            Caster.Tick(dt, D.Magic.ManaRegen * G.ManaBonus);
+            Caster.Tick(dt, (D.Magic.ManaRegen + (Index == 0 ? G.TalentManaRegen : 0f)) * G.ManaBonus);
             Controls.Poll();
             var c = gate.Filter(Controls.Current, Time.frameCount);
             if (Time.frameCount - G.Dialogue.ClosedFrame <= 1 || Time.frameCount - G.Wardrobe.ClosedFrame <= 1 || Time.frameCount - G.LifeScreen.ClosedFrame <= 1) {
@@ -371,7 +371,7 @@ namespace Erth.Player {
             cooldown = w.Cooldown;
             attackTimer = AttackShow;
             animTime = 0f;
-            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus;
+            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus + (Index == 0 ? G.TalentAttackBonus(w.IsRanged) : 0);
             Vector2 chest = Position + Vector2.up * (3f * Map.Px);
             Vector2 dir = AimDir;
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -386,7 +386,7 @@ namespace Erth.Player {
             G.Fx.Play(heavy ? "smash" : "slash", heavy ? hit : chest, ang, null, Index);
             foreach (var e in Enemy.All.ToArray()) {
                 if (Vector2.Distance(e.Position, hit) < r + (e.IsBoss ? 10f * Map.Px : 0f)) {
-                    e.TakeDamage(dmg, Position);
+                    e.TakeDamage(dmg, Position, 7f, Index == 0 ? TalentId.Sword : null);
                     if (!heavy) {
                         G.Cam.Shake(SwordShake);   // 망치는 "smash" 연출이 흔든다
                     }

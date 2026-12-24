@@ -43,7 +43,7 @@ namespace Erth.Data.Mapper {
                 d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold,
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
-                NeighborsFrom(d), ZonesFrom(d));
+                NeighborsFrom(d), ZonesFrom(d), GrowthFrom(d));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -51,6 +51,14 @@ namespace Erth.Data.Mapper {
             var friends = (d.friends ?? Array.Empty<FriendDto>())
                 .Select(f => new Friend(f.id, f.affinity, f.talkedDay, f.giftDay, f.birthdayGifted)).ToArray();
             return new NeighborState(d.newsDay, string.IsNullOrEmpty(d.news) ? null : d.news, d.newsHeard, friends);
+        }
+
+        // 성장 칸이 없는 옛 저장은 null (레벨 1 · 재능 0)
+        private static GrowthState GrowthFrom(SaveDto d) {
+            if (d.xp <= 0 && (d.talentActions == null || d.talentActions.Length == 0) && d.talentFocus <= 0) {
+                return null;
+            }
+            return GrowthState.Restore(d.xp, d.talentActions, d.talentFocus - 1);
         }
 
         private static ZoneState ZonesFrom(SaveDto d) {
@@ -183,6 +191,9 @@ namespace Erth.Data.Mapper {
                 dayBuilt = (s.Today ?? DayTally.Empty).Built,
                 threat = (int)s.Threat,
                 difficulty = (int)s.Difficulty,
+                xp = s.Growth?.Xp ?? 0,
+                talentActions = s.Growth == null ? null : s.Growth.Actions.ToArray(),
+                talentFocus = (s.Growth?.Focus ?? GrowthState.NoFocus) + 1,
                 ownedLooks = s.Owned?.ToArray(),
                 requestDay = s.Requests?.Day ?? 0,
                 requestKinds = s.Requests == null ? null : s.Requests.Slots.Select(r => (int)r.Kind).ToArray(),

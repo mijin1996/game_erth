@@ -53,7 +53,7 @@ namespace Erth.Magic {
                 tick = 0.4f;
                 foreach (var e in Enemy.All.ToArray()) {
                     if (e != null && Vector2.Distance(e.Position, p) < r + (e.IsBoss ? 12f * Map.Px : 0f)) {
-                        e.TakeDamage(damage, p, 0f);
+                        e.TakeDamage(damage, p, 0f, TalentId.Magic);
                     }
                 }
             }

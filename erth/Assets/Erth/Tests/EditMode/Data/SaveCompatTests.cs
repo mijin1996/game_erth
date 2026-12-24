@@ -11,7 +11,7 @@ namespace Erth.Tests.Data {
         // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
         private static readonly string[] NewKeys = {
             "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
-            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes"
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "xp", "talentActions", "talentFocus"
         };
 
         private static SaveState Load(MemorySaveDataSource source) {
@@ -55,6 +55,7 @@ namespace Erth.Tests.Data {
             Assert.IsEmpty(back.Zones.Zones);
             Assert.IsNull(back.Neighbors.News);
             Assert.IsEmpty(back.Neighbors.Friends);
+            Assert.IsNull(back.Growth);
         }
 
         [Test]

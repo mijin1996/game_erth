@@ -67,6 +67,12 @@ namespace Erth {
                 p.Work();
                 Fx.Dirt(Map.TileCenter(f.X, f.Y));
                 Collect(plot.Crop, Map.TileCenter(f.X, f.Y));
+                if (GrowthService.HarvestCount(TalentLevelOf(TalentId.Farming), Random.value) > 1) {
+                    Life = LifeService.Gain(Life, plot.Crop);
+                    Collect(plot.Crop, Map.TileCenter(f.X, f.Y) + new Vector2(0f, 0.4f));
+                }
+                GainXp(XpSource.Harvest);
+                RecordTalent(TalentId.Farming);
                 CountRequest(RequestKind.Harvest);
                 Sfx.Play(Erth.Fx.SoundBank.Harvest);
             } else if (!plot.Watered) {
@@ -144,6 +150,8 @@ namespace Erth {
             Found = LivingService.Mark(Found, dish);
             cooked.Add(dish);
             Sfx.Play(Erth.Fx.SoundBank.Cook);
+            GainXp(XpSource.Cook);
+            RecordTalent(TalentId.Crafting);
             CountRequest(RequestKind.Cook);
             Save();
         }
@@ -180,7 +188,8 @@ namespace Erth {
             // 지나간 날의 사건(비 · 상인)으로 정산한다
             bool autoWater = Village.PowerOf("spring") >= 2 || DailyEventService.WatersFields(DailyEvent);
             var (state, baseGold) = LifeService.NextDay(Life, Village.PowerOf("shop"), autoWater);
-            int gold = DailyEventService.SaleGold(baseGold, DailyEvent, Data.Events);
+            int gold = GrowthService.CraftSaleGold(DailyEventService.SaleGold(baseGold, DailyEvent, Data.Events),
+                TalentLevelOf(TalentId.Crafting));
             foreach (var id in Life.Stall) {
                 daySold.Add((int)id);
             }

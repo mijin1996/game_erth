@@ -65,6 +65,7 @@ namespace Erth.Enemies {
         }
 
         public bool IsGolden { get; private set; }
+        private TalentId? lastCredit;
         /// <summary>황금 잿방울의 빛깔. 골드 글자 · 반짝임도 같은 색을 쓴다.</summary>
         public static readonly Color GoldenGlow = new Color(1f, 0.85f, 0.25f);
 
@@ -235,12 +236,16 @@ namespace Erth.Enemies {
             TakeDamage(amount, from, 7f);
         }
 
-        /// <summary>knockbackPx: 맞고 밀려나는 거리(픽셀). 수호자는 밀리지 않는다.</summary>
-        public void TakeDamage(int amount, Vector2 from, float knockbackPx) {
+        /// <summary>
+        /// knockbackPx: 맞고 밀려나는 거리(픽셀). 수호자는 밀리지 않는다.
+        /// credit: 처치하면 어느 재능이 오르나 (플레이어가 아닌 공격은 null).
+        /// </summary>
+        public void TakeDamage(int amount, Vector2 from, float knockbackPx, TalentId? credit = null) {
             var g = Game.I;
             if (Hp <= 0) {
                 return;
             }
+            lastCredit = credit ?? lastCredit;
             Hp -= amount;
             hitTimer = 0.12f;
             g.Cam.HitStop(0.035f);
@@ -260,6 +265,7 @@ namespace Erth.Enemies {
         }
 
         private void Die(Game g) {
+            g.OnEnemyDefeated(Def, IsBoss, IsGolden, lastCredit);
             if (IsBoss) {
                 g.Fx.Play("bossdie", Position);
                 g.Director.OnGuardianPurified();

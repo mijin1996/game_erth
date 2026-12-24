@@ -31,6 +31,8 @@ namespace Erth.UI {
         public Button bigGoalClose;
         public Button photoButton;
         public Button branchButton;
+        public Button talentButton;
+        private Text talentText;
         private PhotoMode photo;
 
         private Action tellTip;
@@ -52,6 +54,7 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureBranchButton();
+            EnsureTalentButton();
             EnsureSummaryCard();
             if (!bound) {
                 bound = true;
@@ -72,6 +75,7 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureBranchButton();
+            EnsureTalentButton();
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary }) {
                 screen.SetActive(false);
             }
@@ -133,6 +137,7 @@ namespace Erth.UI {
             bookText.text = BookText(g);
             RefreshHaru(g);
             RefreshBranch(g);
+            RefreshTalent(g);
             Open(pause);
         }
 
@@ -161,6 +166,28 @@ namespace Erth.UI {
             }
             branchButton = MenuButton(pause.transform, "Branch", new Vector2(0.5f, 0.5f), new Vector2(150f, -150f), new Vector2(170f, 26f), "목표 갈래", null);
             return true;
+        }
+
+        /// <summary>일시정지의 재능 버튼(집중 재능 고르기)과 레벨 · 재능 요약. 없을 때만 더한다.</summary>
+        public bool EnsureTalentButton() {
+            if (talentButton != null || pause == null) {
+                return false;
+            }
+            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(-110f, -112f), new Vector2(300f, 26f), "재능 집중: 없음", null);
+            talentText = UiKit.Label(pause.transform, "Growth", new Vector2(0.5f, 0.5f), new Vector2(-110f, -142f), new Vector2(300f, 30f), 11,
+                TextAnchor.UpperCenter, UiKit.Paper, "");
+            return true;
+        }
+
+        private void RefreshTalent(Game g) {
+            UiKit.SetButtonText(talentButton, GrowthService.FocusText(g.Growth));
+            talentText.text = GrowthService.LevelText(g.Growth) + "\n" + GrowthService.TalentText(g.Growth);
+        }
+
+        private void NextTalentFocus() {
+            var g = Game.I;
+            g.CycleTalentFocus();
+            RefreshTalent(g);
         }
 
         private void RefreshBranch(Game g) {
@@ -505,7 +532,7 @@ namespace Erth.UI {
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
-                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, bigGoalClose, photoButton, branchButton, difficultyButton }) {
+                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton }) {
                 button.onClick.AddListener(() => playClick());
             }
             resumeButton.onClick.AddListener(ClosePause);
@@ -515,6 +542,7 @@ namespace Erth.UI {
             UiKit.ConfirmTwice(titleButton, titleButton.GetComponentInChildren<Text>().text, () => Game.I.ReturnToTitle());
             haruButton.onClick.AddListener(ToggleHaru);
             branchButton.onClick.AddListener(NextBranch);
+            talentButton.onClick.AddListener(NextTalentFocus);
             musicDown.onClick.AddListener(() => Change(s => s.With(music: Mathf.Clamp01(s.Music - 0.1f))));
             musicUp.onClick.AddListener(() => Change(s => s.With(music: Mathf.Clamp01(s.Music + 0.1f))));
             sfxDown.onClick.AddListener(() => Change(s => s.With(sfx: Mathf.Clamp01(s.Sfx - 0.1f))));

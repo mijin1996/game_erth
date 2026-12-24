@@ -231,6 +231,7 @@ namespace Erth {
             RestoreFestival(s.Keepsakes);
             RestoreNeighbors(s.Neighbors);
             RestoreZones(s.Zones);
+            RestoreGrowth(s.Growth);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
@@ -239,7 +240,7 @@ namespace Erth {
             Players[0].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp0));
             Players[1].SetMaxHp(Mathf.Max(Data.Player.MaxHp, s.MaxHp1));
             foreach (var p in Players) {
-                p.SetMaxHp(p.MaxHp + HpBonus);
+                p.SetMaxHp(p.MaxHp + HpBonus + LevelHp);
             }
             SetCompanion(new CompanionState(s.HaruJoined, s.HaruResting));
             RefreshMagic(false);
@@ -275,10 +276,10 @@ namespace Erth {
                 clock = new ClockState(clock.Day, c.MorningSeconds + c.NoonSeconds + c.DuskSeconds);
             }
             var state = new SaveState(PlayerName, PlayerLook, Wallet.Get("wood"), Wallet.Get("stone"), Wallet.Get("gold"),
-                Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus, Players[1].MaxHp - HpBonus,
+                Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus - LevelHp, Players[1].MaxHp - HpBonus - LevelHp,
                 Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
                 (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
-                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones);
+                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요");
             }
@@ -302,6 +303,8 @@ namespace Erth {
             RestoreFestival(0);
             RestoreNeighbors(null);
             RestoreZones(null);
+            RestoreGrowth(null);
+            campfireSeconds = 0f;
             ResetPractice();
             HideLivingPieces();
             dayWood = 0;
@@ -410,6 +413,8 @@ namespace Erth {
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
             today = today.AddBuilt();
+            GainXp(XpSource.Build);
+            RecordTalent(TalentId.Crafting);
             if (upgraded) {
                 Sfx.Play(Erth.Fx.SoundBank.Upgrade);
             }
@@ -523,6 +528,7 @@ namespace Erth {
             UpdateNeighbors();
             UpdateFestival();
             UpdateZones(Time.deltaTime);
+            UpdateCampfire(Time.deltaTime);
             if ((saveTimer += Time.deltaTime) > 30f) {
                 saveTimer = 0f;
                 Save();

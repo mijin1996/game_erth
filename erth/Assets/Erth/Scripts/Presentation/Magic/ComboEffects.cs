@@ -20,7 +20,7 @@ namespace Erth.Magic {
         public void Apply(ComboSpec combo, Vector2 at, int damage) {
             foreach (var e in Enemy.All.ToArray()) {
                 if (e != null && Vector2.Distance(e.Position, at) < (combo.Radius + (e.IsBoss ? 12f : 0f)) * Map.Px) {
-                    e.TakeDamage(damage, at, knockbackPx);
+                    e.TakeDamage(damage, at, knockbackPx, TalentId.Magic);
                 }
             }
         }
@@ -53,7 +53,7 @@ namespace Erth.Magic {
                 done.Add(next);
                 cur = next.Position;
                 next.Slow(1.2f, 0.8f);
-                next.TakeDamage(damage, cur, 4f);
+                next.TakeDamage(damage, cur, 4f, TalentId.Magic);
             }
         }
     }

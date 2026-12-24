@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Erth.Art;
+using Erth.Domain.Model;
 using Erth.Enemies;
 using UnityEngine;
 
@@ -51,7 +52,7 @@ namespace Erth.Combat {
             }
             foreach (var e in Enemy.All.ToArray()) {
                 if (Vector2.Distance(e.Position, pos) < (e.IsBoss ? 16f : 8f) * Map.Px) {
-                    e.TakeDamage(damage, pos - velocity.normalized);
+                    e.TakeDamage(damage, pos - velocity.normalized, 7f, fromPlayer ? TalentId.Bow : null);
                     if (fromPlayer) {
                         g.Cam.Shake(ArrowShake);
                     }

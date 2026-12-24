@@ -17,5 +17,5 @@ namespace Erth.Domain.Model {
         int Guide = 0, int GuideDay = 1, int DayWood = 0, int DayStone = 0,
         int Found = 0, int DeliveredDay = 0, IReadOnlyList<int> DaySold = null, int DaySoldGold = 0,
         DailyEventState Event = null, BranchState Branch = null, int Keepsakes = 0,
-        DifficultyId Difficulty = DifficultyId.Normal, NeighborState Neighbors = null, ZoneState Zones = null);
+        DifficultyId Difficulty = DifficultyId.Normal, NeighborState Neighbors = null, ZoneState Zones = null, GrowthState Growth = null);
 }

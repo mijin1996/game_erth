@@ -103,6 +103,7 @@ namespace Erth {
                 p.Work();
                 Fx.Splash(Living.bobber.transform.position);
                 Collect(fish, p.Position);
+                GainXp(XpSource.Fishing);
                 Sfx.Play(Erth.Fx.SoundBank.FishCatch);
                 Save();
             } else {

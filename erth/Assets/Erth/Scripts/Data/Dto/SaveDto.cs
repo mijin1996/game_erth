@@ -91,6 +91,10 @@ namespace Erth.Data.Dto {
         public FriendDto[] friends;
         public ZoneProgressDto[] zones;
         public int keepsakes;   // 행사 기념품 (계절마다 1비트)
+        // 성장: 누적 XP · 재능 행동 횟수(검술 · 궁술 · 마법 · 농사 · 제작) · 집중 재능 + 1 (0 = 없음, 칸이 없는 옛 저장도 없음)
+        public int xp;
+        public int[] talentActions;
+        public int talentFocus;
     }
 
     [Serializable]
