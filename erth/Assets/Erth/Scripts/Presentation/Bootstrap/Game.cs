@@ -70,6 +70,7 @@ namespace Erth {
         public CameraRig Cam { get; private set; }
         public DayNight DayNight { get; private set; }
         public WorldView WorldView { get; private set; }
+        public RegionView RegionView { get; private set; }
         public VillageView VillageView { get; private set; }
         public BuildMode Build { get; private set; }
         public EnemySpawner Spawner { get; private set; }
@@ -117,6 +118,7 @@ namespace Erth {
             }
             DayNight = Add<DayNight>(SceneNames.DayNight);
             WorldView = Add<WorldView>(SceneNames.World);
+            RegionView = Add<RegionView>(SceneNames.Regions);
             VillageView = Add<VillageView>(SceneNames.Village);
             Build = Add<BuildMode>(SceneNames.Build);
             Spawner = Add<EnemySpawner>(SceneNames.Enemies);
@@ -332,6 +334,7 @@ namespace Erth {
             SpellProjectile.ClearAll();
             ComboField.ClearAll();
             WorldView.Build();
+            RegionView.Build();
             VillageView.Bind(Village);
             Director.Bind(Story);
             for (int i = 0; i < 2; i++) {
@@ -530,6 +533,7 @@ namespace Erth {
             UpdateNeighbors();
             UpdateFestival();
             UpdateZones(Time.deltaTime);
+            UpdateRegions();
             UpdateCampfire(Time.deltaTime);
             if ((saveTimer += Time.deltaTime) > 30f) {
                 saveTimer = 0f;

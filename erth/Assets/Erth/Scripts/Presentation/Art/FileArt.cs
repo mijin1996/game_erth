@@ -15,6 +15,11 @@ namespace Erth.Art {
         private const string MoonKey = "b_spring_moon";
         private const string BubbleKey = "ui_bubble_talk";
         private const string CakeKey = "item_cake";
+        private const string WaterKey = "tile_water";
+        private const string SandKey = "tile_sand";
+        private const string MudKey = "tile_mud";
+        private const string BoatKey = "boat_row";
+        private const string PierKey = "pier_ferry";
 
         // 봄 · 여름 · 가을 · 겨울 순서 (SeasonEventService 의 기념품 순서와 같다)
         private static readonly string[] SouvenirKeys = { "souv_wreath", "souv_lantern", "souv_strawdoll", "souv_candle" };
@@ -28,7 +33,8 @@ namespace Erth.Art {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
             BubbleKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
-            TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4]
+            TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
+            WaterKey, SandKey, MudKey, BoatKey, PierKey
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
@@ -49,6 +55,16 @@ namespace Erth.Art {
         public static Sprite TalkBubble() => SpriteStore.Find(BubbleKey);
 
         public static Sprite Cake() => SpriteStore.Find(CakeKey);
+
+        public static Sprite TileWater() => SpriteStore.Find(WaterKey);
+
+        public static Sprite TileSand() => SpriteStore.Find(SandKey);
+
+        public static Sprite TileMud() => SpriteStore.Find(MudKey);
+
+        public static Sprite Boat() => SpriteStore.Find(BoatKey);
+
+        public static Sprite Pier() => SpriteStore.Find(PierKey);
 
         /// <summary>기념품 팝업에 곁들이는 계절 모자 그림 (옷으로는 쓰지 않는다).</summary>
         public static Sprite SeasonHat(int season) {

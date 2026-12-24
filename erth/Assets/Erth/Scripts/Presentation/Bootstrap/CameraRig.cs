@@ -102,7 +102,8 @@ namespace Erth {
             }
             float halfH = cam.orthographicSize;
             float halfW = halfH * cam.aspect;
-            focus.x = Mathf.Clamp(focus.x, halfW, Mathf.Max(halfW, g.Map.Width - halfW));
+            float originX = g.RegionOrigin(g.CurrentRegion).x;
+            focus.x = Mathf.Clamp(focus.x, originX + halfW, Mathf.Max(originX + halfW, originX + g.Map.Width - halfW));
             focus.y = Mathf.Clamp(focus.y, halfH, Mathf.Max(halfH, g.Map.Height - halfH));
             return focus;
         }

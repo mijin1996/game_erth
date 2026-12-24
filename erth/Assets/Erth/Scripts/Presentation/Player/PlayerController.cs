@@ -217,7 +217,7 @@ namespace Erth.Player {
                 return;
             }
             var click = c.Attack ? PointerTarget.Clicked() : null;
-            if (c.Attack && !IsAi && G.Director.TryTalk(this, click)) {
+            if (c.Attack && !IsAi && (G.Director.TryTalk(this, click) || G.TryFerry(this, click))) {
                 attackUsed = true;
                 return;
             }
@@ -297,7 +297,7 @@ namespace Erth.Player {
                     G.Fx.Play("land", pos);
                 }
             }
-            transform.position = G.Living.PushOut(G.Map.ClampToWorld(pos, G.Village.GateOpen));
+            transform.position = G.Living.PushOut(G.ClampMove(transform.position, pos));
             var prev = pose;
             pose = rollLeft > 0f ? HeroPose.Roll
                 : Z > 0f ? HeroPose.Jump
@@ -445,7 +445,7 @@ namespace Erth.Player {
             G.Fx.Play("hurt", Position + Vector2.up * 0.25f);
             G.Cam.HitStop(0.06f);
             Vector2 away = (Position - from).normalized;
-            transform.position = G.Map.ClampToWorld(Position + away * (6f * Map.Px), G.Village.GateOpen);
+            transform.position = G.ClampMove(Position, Position + away * (6f * Map.Px));
             if (Hp <= 0) {
                 Hp = 0;
                 Downed.GoDown();

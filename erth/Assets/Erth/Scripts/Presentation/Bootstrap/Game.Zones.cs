@@ -57,7 +57,7 @@ namespace Erth {
 
         private void UpdateZones(float dt) {
             ShowZoneMarks(ZonesOpen);
-            if (!ZonesOpen || Invasion.IsActive || IsPracticing) {
+            if (!ZonesOpen || Invasion.IsActive || IsPracticing || IsAway) {
                 return;
             }
             zoneFoes.RemoveAll(e => e == null || e.Hp <= 0);

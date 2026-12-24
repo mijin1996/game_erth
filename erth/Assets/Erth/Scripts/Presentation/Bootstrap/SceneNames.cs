@@ -32,6 +32,7 @@ namespace Erth {
         public const string Life = "Life (LifeScreen)";
         public const string Living = "Living (LivingWorld)";
         public const string Guide = "ControlsGuide";
+        public const string Regions = "Regions (RegionView)";
 
         /// <summary>예전 이름(짧은 영어 · 한글) → 지금 이름 (이미 만든 씬을 열 때 바꿔 준다).</summary>
         public static readonly (string old, string now)[] Renamed = {

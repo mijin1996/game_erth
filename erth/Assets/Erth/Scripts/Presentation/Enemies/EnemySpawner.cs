@@ -81,7 +81,7 @@ namespace Erth.Enemies {
 
         private void Update() {
             var g = Game.I;
-            if (g == null || !g.Running || g.Paused || g.Invasion.IsActive) {
+            if (g == null || !g.Running || g.Paused || g.Invasion.IsActive || g.IsAway) {
                 return;
             }
             if ((timer -= Time.deltaTime) > 0f) {

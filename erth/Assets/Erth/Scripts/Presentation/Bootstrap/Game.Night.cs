@@ -116,6 +116,7 @@ namespace Erth {
         }
 
         private void RespawnAll(bool losesGold) {
+            ReturnHomeState();
             int lost = losesGold ? Wallet.LoseFraction("gold", GoldLossFraction) : 0;
             foreach (var p in Players) {
                 p.RespawnAtVillage(false);

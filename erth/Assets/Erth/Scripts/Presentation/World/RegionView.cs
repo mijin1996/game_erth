@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using Erth.Art;
+using Erth.Domain.Model;
+using Erth.Story;
+using UnityEngine;
+
+namespace Erth.World {
+    /// <summary>다른 지역(바다)의 바닥 · 물 · 갯벌과 나루터 · 배를 그린다. 집(숲 섬)은 WorldView 가 그린다.</summary>
+    public sealed class RegionView : MonoBehaviour {
+        private const int GroundOrder = -30000;
+        private const string BoatHint = "BOAT";
+        private static readonly Color Sand = new Color32(0xe6, 0xcf, 0x9a, 0xff);
+        private static readonly Color Water = new Color32(0x3b, 0x82, 0xc4, 0xff);
+        private static readonly Color Mud = new Color32(0x9a, 0x82, 0x68, 0xff);
+
+        private sealed class Built {
+            public readonly List<SpriteRenderer> Flats = new List<SpriteRenderer>();
+            public GameObject Root;
+        }
+
+        private readonly Dictionary<string, Built> built = new Dictionary<string, Built>();
+        private readonly List<(RegionSpec region, GameObject pier, TextMesh prompt)> piers = new List<(RegionSpec, GameObject, TextMesh)>();
+        private Sprite flatWater, flatSand, flatMud;
+        private bool isShownHigh;
+
+        public void Build() {
+            var g = Game.I;
+            foreach (Transform child in transform) {
+                Destroy(child.gameObject);
+            }
+            built.Clear();
+            piers.Clear();
+            flatWater = FileArt.TileWater() ?? Flat(Water);
+            flatSand = FileArt.TileSand() ?? Flat(Sand);
+            flatMud = FileArt.TileMud() ?? Flat(Mud);
+            foreach (var region in g.Data.Regions.List) {
+                if (region.Land != null && region.Land.Count > 0) {
+                    BuildGround(g, region);
+                }
+                if (region.Dock != null) {
+                    BuildPier(g, region);
+                }
+            }
+            g.TideChanged -= ShowTide;
+            g.TideChanged += ShowTide;
+        }
+
+        private void OnDestroy() {
+            if (Game.I != null) {
+                Game.I.TideChanged -= ShowTide;
+            }
+        }
+
+        private void BuildGround(Game g, RegionSpec region) {
+            var b = new Built { Root = new GameObject("Ground_" + region.Id) };
+            b.Root.transform.SetParent(transform, false);
+            for (int ty = 0; ty < region.Height; ty++) {
+                for (int tx = 0; tx < region.Width; tx++) {
+                    bool isFlat = Contains(region.Flats, tx, ty);
+                    bool isLand = !isFlat && Contains(region.Land, tx, ty);
+                    var tile = new GameObject("T");
+                    tile.transform.SetParent(b.Root.transform, false);
+                    tile.transform.position = g.RegionTile(region, tx + 0.5f, ty + 0.5f);
+                    var sr = tile.AddComponent<SpriteRenderer>();
+                    sr.sprite = isLand ? flatSand : flatWater;
+                    sr.sortingOrder = GroundOrder;
+                    if (isFlat) {
+                        b.Flats.Add(sr);
+                    }
+                }
+            }
+            built[region.Id] = b;
+            ShowFlats(b, false);
+        }
+
+        private void BuildPier(Game g, RegionSpec region) {
+            var root = new GameObject("Pier_" + region.Id);
+            root.transform.SetParent(transform, false);
+            root.transform.position = g.RegionTile(region, region.Dock.X, region.Dock.Y);
+            var body = new GameObject("Body");
+            body.transform.SetParent(root.transform, false);
+            var pier = body.AddComponent<SpriteRenderer>();
+            pier.sprite = FileArt.Pier() ?? flatSand;
+            var boat = new GameObject("Boat");
+            boat.transform.SetParent(root.transform, false);
+            boat.transform.localPosition = new Vector3(0.9f, -0.3f, 0f);
+            var boatSr = boat.AddComponent<SpriteRenderer>();
+            boatSr.sprite = FileArt.Boat();
+            boatSr.enabled = boatSr.sprite != null;
+            root.AddComponent<YSort>().isStatic = true;
+            var prompt = new GameObject("Prompt");
+            prompt.transform.SetParent(root.transform, false);
+            prompt.transform.localPosition = new Vector3(0f, 1.1f, 0f);
+            var text = prompt.AddComponent<TextMesh>();
+            text.font = g.Font;
+            prompt.GetComponent<MeshRenderer>().sharedMaterial = g.Font.material;
+            prompt.GetComponent<MeshRenderer>().sortingOrder = 31000;
+            text.text = BoatHint;
+            text.fontSize = 48;
+            text.characterSize = 0.035f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.color = Pal.Hex("#ffd23f");
+            piers.Add((region, root, text));
+        }
+
+        private static bool Contains(IReadOnlyList<GridArea> areas, int tx, int ty) {
+            if (areas == null) {
+                return false;
+            }
+            foreach (var a in areas) {
+                if (tx >= a.X0 && tx < a.X1 && ty >= a.Y0 && ty < a.Y1) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void ShowFlats(Built b, bool isHigh) {
+            foreach (var sr in b.Flats) {
+                sr.sprite = isHigh ? flatWater : flatMud;
+            }
+        }
+
+        private void ShowTide() {
+            var g = Game.I;
+            if (g != null && built.TryGetValue(g.CurrentRegion.Id, out var b)) {
+                ShowFlats(b, g.IsHighTide);
+                isShownHigh = g.IsHighTide;
+            }
+        }
+
+        private void Update() {
+            var g = Game.I;
+            if (g == null || g.Players[0] == null) {
+                return;
+            }
+            string current = g.Regions.CurrentId;
+            foreach (var kv in built) {
+                kv.Value.Root.SetActive(kv.Key == current);
+            }
+            // 도착한 첫 프레임에는 알림 없이 지금 물때 그대로 그린다
+            if (g.IsAway && built.TryGetValue(current, out var b) && isShownHigh != g.IsHighTide) {
+                ShowFlats(b, g.IsHighTide);
+                isShownHigh = g.IsHighTide;
+            }
+            foreach (var (region, pier, prompt) in piers) {
+                bool shown = g.IsPierVisible(region);
+                pier.SetActive(shown);
+                if (shown) {
+                    prompt.gameObject.SetActive(Vector2.Distance(g.Players[0].Position, pier.transform.position) < Npc.TalkRadius);
+                }
+            }
+        }
+
+        private static Sprite Flat(Color color) {
+            var canvas = new PixelCanvas(16, 16);
+            canvas.Rect(0, 0, 16, 16, color);
+            return canvas.ToSprite(new Vector2(0.5f, 0.5f));
+        }
+    }
+}
