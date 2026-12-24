@@ -134,7 +134,7 @@ namespace Erth.Tests.Domain {
         public void 주민_표는_데이터에_있고_지금_마을_주민이다() {
             var list = TestConfig.Load().Neighbors;
 
-            CollectionAssert.AreEquivalent(new[] { "grandma", "bori", "momo", "sue" }, list.Select(n => n.Id).ToArray());
+            CollectionAssert.AreEquivalent(new[] { "grandma", "bori", "momo", "sue", "dori", "mori", "ruru" }, list.Select(n => n.Id).ToArray());
             Assert.AreEqual(ItemId.Potato, list.First(n => n.Id == "grandma").Likes);
         }
 
