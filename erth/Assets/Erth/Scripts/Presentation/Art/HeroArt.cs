@@ -273,6 +273,14 @@ namespace Erth.Art {
                 p.Rect(3, 1, 1, 1, Pal.Hex("#c98a4b"));
                 p.Rect(3, 11, 1, 1, Pal.Hex("#c98a4b"));
                 p.Rect(2, 2, 1, 9, Pal.Hex("#f0f0f0"));
+            } else if (id == "spear") {
+                p.Rect(4, 1, 1, 9, Pal.Hex("#8a5a2b"));
+                p.Rect(3, 10, 3, 1, Pal.Hex("#e6eef8"));
+                p.Rect(4, 11, 1, 1, Pal.Hex("#e6eef8"));
+            } else if (id == "staff") {
+                p.Rect(4, 1, 1, 8, Pal.Hex("#8a5a2b"));
+                p.Rect(3, 9, 3, 3, Pal.Hex("#b99cff"));
+                p.Rect(4, 10, 1, 1, Pal.Hex("#f0e8ff"));
             } else {
                 p.Rect(3, 2, 1, 7, Pal.Hex("#e6eef8"));
                 p.Rect(2, 8, 3, 1, Pal.Hex("#8a5a2b"));

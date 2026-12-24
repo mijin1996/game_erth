@@ -172,7 +172,8 @@ namespace Erth.Data.Mapper {
 
         private static WeaponSpec ToModel(WeaponDto w) {
             return new WeaponSpec(w.id, w.name ?? w.id, w.label ?? w.id, w.cooldown, w.damageBonus, w.range,
-                w.projectileSpeed, w.unlockBuilding ?? "");
+                w.projectileSpeed, w.unlockBuilding ?? "", Math.Max(0f, w.lineWidth), w.unlockAfterStory,
+                Math.Max(0f, w.manaOnHit), w.magicDamageBonus);
         }
 
         private static EnemySpec ToModel(EnemyDto e) {

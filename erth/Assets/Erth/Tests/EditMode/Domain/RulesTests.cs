@@ -38,6 +38,113 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
+        public void 창은_이야기를_끝내야_교체_목록에_나온다() {
+            var c = TestConfig.Load();
+            CollectionAssert.DoesNotContain(CombatService.UnlockedWeapons(c, _ => 0, false), "spear");
+            CollectionAssert.Contains(CombatService.UnlockedWeapons(c, _ => 0, true), "spear");
+        }
+
+        [Test]
+        public void 지팡이는_마법_서재가_있어야_교체_목록에_나온다() {
+            var c = TestConfig.Load();
+            CollectionAssert.DoesNotContain(CombatService.UnlockedWeapons(c, _ => 0, true), "staff");
+            CollectionAssert.Contains(CombatService.UnlockedWeapons(c, id => id == "library" ? 1 : 0, false), "staff");
+        }
+
+        [Test]
+        public void 창과_지팡이의_수치는_명세와_같다() {
+            var c = TestConfig.Load();
+            var spear = c.FindWeapon("spear");
+            Assert.AreEqual(0.40f, spear.Cooldown, 1e-4);
+            Assert.AreEqual(1, spear.DamageBonus);
+            Assert.AreEqual(32f, spear.Range, 1e-4);
+            Assert.IsFalse(spear.IsRanged);
+            Assert.IsTrue(spear.IsLine);
+            var staff = c.FindWeapon("staff");
+            Assert.AreEqual(0.50f, staff.Cooldown, 1e-4);
+            Assert.AreEqual(180f, staff.ProjectileSpeed, 1e-4);
+            Assert.IsTrue(staff.IsRanged);
+            Assert.AreEqual(0.5f, staff.ManaOnHit, 1e-4);
+            Assert.AreEqual(1, staff.MagicDamageBonus);
+            Assert.IsFalse(c.FindWeapon("sword").IsLine);
+        }
+
+        [Test]
+        public void 창_피해는_기본에_보정_1과_대장간을_더한다() {
+            var c = TestConfig.Load();
+            Assert.AreEqual(2, CombatService.Damage(c, c.FindWeapon("spear"), 0));
+            Assert.AreEqual(4, CombatService.Damage(c, c.FindWeapon("spear"), 2));
+        }
+
+        [Test]
+        public void 기존_무기는_새_항목이_모두_기본값이다() {
+            var c = TestConfig.Load();
+            foreach (var id in new[] { "sword", "hammer", "bow" }) {
+                var w = c.FindWeapon(id);
+                Assert.IsFalse(w.IsLine, id);
+                Assert.IsFalse(w.UnlockAfterStory, id);
+                Assert.AreEqual(0f, w.ManaOnHit, id);
+                Assert.AreEqual(0, w.MagicDamageBonus, id);
+            }
+        }
+
+        [Test]
+        public void 창_판정은_앞쪽_선_위만_맞힌다() {
+            var spear = TestConfig.Load().FindWeapon("spear");
+            Assert.IsTrue(CombatService.InLineReach(spear, 30f, 0f, 0f));
+            Assert.IsTrue(CombatService.InLineReach(spear, 0f, 0f, 0f));
+            Assert.IsTrue(CombatService.InLineReach(spear, spear.Range, 5f, 0f));    // 경계 포함
+            Assert.IsFalse(CombatService.InLineReach(spear, spear.Range + 0.1f, 0f, 0f));
+            Assert.IsFalse(CombatService.InLineReach(spear, -0.1f, 0f, 0f));          // 뒤
+            Assert.IsFalse(CombatService.InLineReach(spear, 10f, 5.1f, 0f));          // 옆
+            Assert.IsTrue(CombatService.InLineReach(spear, 10f, -5f, 0f));
+        }
+
+        [Test]
+        public void 보스는_창_판정에_여유가_있다() {
+            var spear = TestConfig.Load().FindWeapon("spear");
+            Assert.IsFalse(CombatService.InLineReach(spear, 10f, 12f, 0f));
+            Assert.IsTrue(CombatService.InLineReach(spear, 10f, 12f, 10f));
+            Assert.IsTrue(CombatService.InLineReach(spear, spear.Range + 10f, 0f, 10f));
+        }
+
+        [Test]
+        public void 선이_아닌_무기는_선_판정이_없다() {
+            var sword = TestConfig.Load().FindWeapon("sword");
+            Assert.IsFalse(CombatService.InLineReach(sword, 5f, 0f, 0f));
+        }
+
+        [Test]
+        public void 지팡이는_맞힌_횟수만큼_마나가_돌아온다() {
+            var c = TestConfig.Load();
+            var staff = c.FindWeapon("staff");
+            Assert.AreEqual(0f, CombatService.ManaOnHit(staff, 0), 1e-4);
+            Assert.AreEqual(0.5f, CombatService.ManaOnHit(staff, 1), 1e-4);
+            Assert.AreEqual(1.5f, CombatService.ManaOnHit(staff, 3), 1e-4);
+            Assert.AreEqual(0f, CombatService.ManaOnHit(c.FindWeapon("bow"), 5), 1e-4);
+            Assert.AreEqual(0f, CombatService.ManaOnHit(staff, -2), 1e-4);
+        }
+
+        [Test]
+        public void 마나_회복은_최대치를_넘지_않는다() {
+            var pool = new ManaPool();
+            pool.SetMax(3, false);
+            pool.Restore(2.8f);
+            pool.Gain(0.5f);
+            Assert.AreEqual(3f, pool.Current, 1e-4);
+            pool.Gain(-1f);
+            Assert.AreEqual(3f, pool.Current, 1e-4);
+        }
+
+        [Test]
+        public void 지팡이를_들면_마법_피해가_1_늘어난다() {
+            var c = TestConfig.Load();
+            Assert.AreEqual(4, CombatService.SpellDamage(c.FindWeapon("staff"), 2, 1));
+            Assert.AreEqual(3, CombatService.SpellDamage(c.FindWeapon("sword"), 2, 1));
+            Assert.AreEqual(2, CombatService.SpellDamage(c.FindWeapon("staff"), 2, -1));
+        }
+
+        [Test]
         public void SpawnCapAndRedChance() {
             var r = TestConfig.Load().Rules;
             Assert.AreEqual(8, CombatService.SpawnCap(r, true, false));
