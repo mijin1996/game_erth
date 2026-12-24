@@ -201,7 +201,9 @@ namespace Erth.Player {
                 attackUsed = false;
             }
             if (Index == 0 && c.Build) {
-                G.Build.Toggle(this);
+                if (!G.TryLight(this)) {   // 어두운 지역에서는 건설 키가 등불 켜기
+                    G.Build.Toggle(this);
+                }
             }
             if (G.Build.IsActiveFor(this)) {
                 if (c.Swap) {

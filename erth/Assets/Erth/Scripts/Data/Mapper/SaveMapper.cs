@@ -43,7 +43,7 @@ namespace Erth.Data.Mapper {
                 d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold,
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
-                NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d));
+                NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d), LightFrom(d));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -58,6 +58,13 @@ namespace Erth.Data.Mapper {
             return new VolumeState((d.volumes ?? Array.Empty<VolumeProgressDto>())
                 .Where(v => !string.IsNullOrEmpty(v.id))
                 .Select(v => new VolumeProgress(v.id, v.pages ?? Array.Empty<bool>(), Math.Max(0, v.catches), v.opened, Math.Max(0, v.sold), Math.Max(0, v.dishes))).ToArray());
+        }
+
+        // 등불 칸이 없는 옛 저장은 등불 없음
+        private static LanternState LightFrom(SaveDto d) {
+            return new LanternState((d.lanterns ?? Array.Empty<LanternDto>())
+                .Where(l => !string.IsNullOrEmpty(l.region))
+                .Select(l => new Lantern(l.region, new GridPoint(l.x, l.y))).ToArray());
         }
 
         // 지역 칸이 없는 옛 저장은 집만 열린 상태. 이어하기는 늘 집에서
@@ -175,6 +182,8 @@ namespace Erth.Data.Mapper {
                 regionsCleared = (s.Regions ?? RegionState.Start).Cleared?.ToArray() ?? new string[0],
                 volumes = (s.Volumes ?? VolumeState.None).List
                     .Select(v => new VolumeProgressDto { id = v.Id, pages = v.Pages.ToArray(), catches = v.Catch, opened = v.IsOpened, sold = v.Sold, dishes = v.Dishes }).ToArray(),
+                lanterns = (s.Light ?? LanternState.None).Lanterns
+                    .Select(l => new LanternDto { region = l.RegionId, x = l.At.X, y = l.At.Y }).ToArray(),
                 zones = (s.Zones ?? ZoneState.None).Zones
                     .Select(z => new ZoneProgressDto { id = z.Id, value = z.Value, done = z.IsDone }).ToArray(),
                 newsDay = s.Neighbors?.Day ?? 0,

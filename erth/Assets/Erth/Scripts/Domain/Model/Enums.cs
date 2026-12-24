@@ -33,7 +33,9 @@ namespace Erth.Domain.Model {
         NightCatch,
         // 3권 (뒤에만 더한다)
         SellCount,
-        CookKinds
+        CookKinds,
+        // 4권 (뒤에만 더한다)
+        FriendCount
     }
 
     public enum SpellShape {

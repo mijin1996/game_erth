@@ -164,6 +164,7 @@ namespace Erth {
                 return;
             }
             UpdateSeaMonsters(CurrentRegion);
+            UpdateLight(Time.deltaTime);
             bool wasHigh = IsHighTide;
             RefreshTide();
             if (IsHighTide != wasHigh) {
@@ -315,8 +316,8 @@ namespace Erth {
             }
             var spot = RegionService.SpawnPoint(region, Random.value, Random.value);
             var pos = RegionTile(region, spot.X, spot.Y);
-            if (IsInBossArena(pos)) {
-                return;
+            if (IsInBossArena(pos) || (region.IsDark && IsInLight(pos))) {
+                return;   // 등불 안은 안전해서 괴물이 나오지 않는다
             }
             foreach (var p in ActivePlayers()) {
                 if (Vector2.Distance(p.Position, pos) < SpawnAwayFromPlayers) {

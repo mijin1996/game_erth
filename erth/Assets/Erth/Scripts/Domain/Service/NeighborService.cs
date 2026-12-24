@@ -18,6 +18,16 @@ namespace Erth.Domain.Service {
         public const int ChatAffinity = 1;
         public const int FavoriteAffinity = 8;
         public const int GiftAffinity = 3;
+        public const int FriendAffinity = 10;
+
+        /// <summary>호감이 친구 기준 이상인 주민 수 (4권 3장).</summary>
+        public static int FriendCount(NeighborState state) {
+            int n = 0;
+            foreach (var f in state.Friends) {
+                n += f.Affinity >= FriendAffinity ? 1 : 0;
+            }
+            return n;
+        }
 
         /// <summary>그날이 생일인 주민 (없으면 null). 마을에 있는 주민만 쇤다.</summary>
         public static NeighborSpec BirthdayOf(int day, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {

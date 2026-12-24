@@ -220,7 +220,7 @@ namespace Erth.Story {
                 var page = g.Data.Story.Pages[Mathf.Max(0, story.NextPageIndex)];
                 SayLines(new[] { L("할머니", page.Grandma), L("할머니", $"(이야기책: {page.Objective})") });
             } else if (g.TryVolumePage(out _, out var volumePage, out var volumeProgress)) {
-                SayLines(new[] { L("할머니", volumePage.Grandma), L("할머니", $"(이야기책: {VolumeService.Objective(volumePage, volumeProgress)})") });
+                SayLines(new[] { L("할머니", volumePage.Grandma), L("할머니", $"(이야기책: {VolumeService.Objective(volumePage, volumeProgress, g.VolumeNow)})") });
             } else {
                 SayLines(new[] { L("할머니", "이제 너희가 이야기를 들려주렴. 섬을 마음껏 꾸며 보거라.") });
             }

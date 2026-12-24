@@ -73,7 +73,7 @@ namespace Erth.Data.Mapper {
                 Zones(d.zones),
                 Regions(d.regions, d.world),
                 Volumes(d.volumes),
-                Scale(d.scale));
+                Scale(d.scale), Light(d.light));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -139,7 +139,8 @@ namespace Erth.Data.Mapper {
                 r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null,
                 r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null,
                 BossEnemyOf(r), r.bossPage > 0 ? r.bossPage : 2,
-                Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null))));
+                Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null)),
+                r.dark, r.ground ?? ""));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
@@ -158,6 +159,14 @@ namespace Erth.Data.Mapper {
                 return ScaleSpec.Default;
             }
             return new ScaleSpec(d.highPercent, d.midPercent, d.lowPercent);
+        }
+
+        // light 가 없거나 값이 이상한 옛 데이터는 기본 불빛 (등불이 주인공 빛보다 넓어야 한다)
+        private static LightSpec Light(LightDto d) {
+            if (d == null || d.heroRadius <= 0f || d.lanternRadius <= d.heroRadius || d.minGap <= 0f || d.maxPerRegion <= 0) {
+                return LightSpec.Default;
+            }
+            return new LightSpec(d.lanternRadius, d.heroRadius, d.minGap, d.maxPerRegion);
         }
 
         // volumes 가 없던 옛 데이터는 숲 한 권만

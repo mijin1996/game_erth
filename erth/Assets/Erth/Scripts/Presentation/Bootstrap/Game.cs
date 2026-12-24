@@ -236,6 +236,7 @@ namespace Erth {
             RestoreGrowth(s.Growth);
             RestoreRegions(s.Regions);
             RestoreVolumes(s.Volumes);
+            RestoreLight(s.Light);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
@@ -283,7 +284,7 @@ namespace Erth {
                 Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus - LevelHp, Players[1].MaxHp - HpBonus - LevelHp,
                 Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
                 (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
-                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes);
+                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes, Light: light);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요");
             }
@@ -311,6 +312,7 @@ namespace Erth {
             campfireSeconds = 0f;
             RestoreRegions(null);
             RestoreVolumes(null);
+            RestoreLight(null);
             ResetPractice();
             HideLivingPieces();
             dayWood = 0;
