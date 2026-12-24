@@ -11,7 +11,7 @@ namespace Erth.Tests.Data {
         // 뒤에 더해진 칸의 JSON 키 (옛 파일에는 없던 것)
         private static readonly string[] NewKeys = {
             "difficulty", "eventDay", "eventKind", "eventClaimed", "branch", "branchSteps", "branchCounts",
-            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "xp", "talentActions", "talentFocus"
+            "newsDay", "news", "newsHeard", "friends", "zones", "keepsakes", "regionsUnlocked", "xp", "talentActions", "talentFocus"
         };
 
         private static SaveState Load(MemorySaveDataSource source) {
@@ -35,6 +35,18 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
+        public void 열린_지역을_저장하고_불러오면_현재_지역은_집이다() {
+            var source = new MemorySaveDataSource();
+            var regions = RegionState.Start.Unlock("sea").Unlock("market").MoveTo("sea");
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Regions = regions });
+
+            var back = Load(source);
+
+            CollectionAssert.AreEqual(new[] { "sea", "market" }, back.Regions.Unlocked);
+            Assert.AreEqual(RegionState.HomeId, back.Regions.CurrentId);
+        }
+
+        [Test]
         public void 새_칸이_없는_옛_저장은_기본값으로_읽는다() {
             var source = new MemorySaveDataSource();
             new SaveRepository(source).Save(SaveRepositoryTests.Sample());
@@ -53,6 +65,8 @@ namespace Erth.Tests.Data {
             Assert.IsNull(back.Branch);
             Assert.AreEqual(0, back.Keepsakes);
             Assert.IsEmpty(back.Zones.Zones);
+            Assert.IsEmpty(back.Regions.Unlocked);
+            Assert.AreEqual(RegionState.HomeId, back.Regions.CurrentId);
             Assert.IsNull(back.Neighbors.News);
             Assert.IsEmpty(back.Neighbors.Friends);
             Assert.IsNull(back.Growth);

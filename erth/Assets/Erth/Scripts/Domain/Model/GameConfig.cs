@@ -28,8 +28,11 @@ namespace Erth.Domain.Model {
         float RedSlimeChanceBase, float RedSlimeChancePerVillageLevel, float RedSlimeChanceMax);
 
     public sealed record WeaponSpec(string Id, string Name, string Label, float Cooldown, int DamageBonus, float Range,
-        float ProjectileSpeed, string UnlockBuilding) {
+        float ProjectileSpeed, string UnlockBuilding, float LineWidth = 0f, bool UnlockAfterStory = false,
+        float ManaOnHit = 0f, int MagicDamageBonus = 0) {
         public bool IsRanged => ProjectileSpeed > 0f;
+        /// <summary>앞으로 길게 찌르는 무기(창): 폭이 있으면 사거리까지 선 위의 모두를 맞힌다.</summary>
+        public bool IsLine => LineWidth > 0f;
     }
 
     public sealed record EnemySpec(string Id, string Name, int Hp, float Speed, float AggroRange, float LoseRange,
@@ -118,7 +121,7 @@ namespace Erth.Domain.Model {
         StorySpec Story, LookSpec Look, DayNightSpec DayNight, MagicSpec Magic,
         InvasionSpec Invasion, DailyEventSpec Events,
         IReadOnlyList<BranchSpec> Branches, IReadOnlyList<DifficultySpec> Difficulties,
-        IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones) {
+        IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones, RegionsSpec Regions) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

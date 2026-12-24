@@ -31,14 +31,35 @@ namespace Erth.Domain.Service {
             return c.Player.BaseDamage + smithLevel * perLevel + weapon.DamageBonus;
         }
 
-        public static List<string> UnlockedWeapons(GameConfig c, Func<string, int> levelOf) {
+        /// <summary>해금 조건: 이야기 완성이 필요한 무기는 그것부터, 건물이 있으면 그 건물을 지어야 한다.</summary>
+        public static List<string> UnlockedWeapons(GameConfig c, Func<string, int> levelOf, bool storyDone = false) {
             var list = new List<string>();
             foreach (var w in c.Weapons) {
-                if (string.IsNullOrEmpty(w.UnlockBuilding) || levelOf(w.UnlockBuilding) > 0) {
+                bool storyOk = !w.UnlockAfterStory || storyDone;
+                bool buildingOk = string.IsNullOrEmpty(w.UnlockBuilding) || levelOf(w.UnlockBuilding) > 0;
+                if (storyOk && buildingOk) {
                     list.Add(w.Id);
                 }
             }
             return list;
+        }
+
+        /// <summary>창 판정: 바라보는 쪽 along(앞 거리) · across(옆 거리)가 사각형 안인지. pad는 큰 몸집의 여유.</summary>
+        public static bool InLineReach(WeaponSpec w, float along, float across, float pad) {
+            if (!w.IsLine) {
+                return false;
+            }
+            return along >= 0f && along <= w.Range + pad && Math.Abs(across) <= w.LineWidth / 2f + pad;
+        }
+
+        /// <summary>지팡이 탄이 맞힌 횟수만큼 돌아오는 마나.</summary>
+        public static float ManaOnHit(WeaponSpec w, int hits) {
+            return hits <= 0 ? 0f : w.ManaOnHit * hits;
+        }
+
+        /// <summary>마법 시전 피해: 기본 + 마법 서재 보너스 + 들고 있는 무기의 마법 보너스.</summary>
+        public static int SpellDamage(WeaponSpec held, int spellDamage, int libraryBonus) {
+            return spellDamage + libraryBonus + held.MagicDamageBonus;
         }
 
         public static int SpawnCap(RulesSpec r, bool riftsOpen, bool night) {

@@ -95,6 +95,7 @@ namespace Erth.Data.Dto {
         public int xp;
         public int[] talentActions;
         public int talentFocus;
+        public string[] regionsUnlocked;   // 열린 지역 (집 제외). 없으면 집만
     }
 
     [Serializable]

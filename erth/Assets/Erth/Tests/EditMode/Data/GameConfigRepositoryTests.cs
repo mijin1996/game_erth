@@ -38,7 +38,7 @@ namespace Erth.Tests.Data {
             // Act
             var cfg = Ok(repo.Load());
             // Assert
-            Assert.AreEqual(3, cfg.Weapons.Count);
+            Assert.AreEqual(5, cfg.Weapons.Count);
             Assert.AreEqual(3, cfg.Enemies.Count);
             Assert.AreEqual(14, cfg.Buildings.Count);
             Assert.AreEqual(4, cfg.Story.Pages.Count);

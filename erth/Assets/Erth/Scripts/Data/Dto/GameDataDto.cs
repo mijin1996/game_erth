@@ -23,6 +23,17 @@ namespace Erth.Data.Dto {
         public DifficultyDto[] difficulties;
         public NeighborDto[] neighbors;
         public ZonesDto zones;
+        public RegionDto[] regions;
+    }
+
+    [Serializable]
+    public class RegionDto {
+        public string id;
+        public string name;
+        public int width;
+        public int height;
+        public float landingX;
+        public float landingY;
     }
 
     [Serializable]
@@ -145,6 +156,10 @@ namespace Erth.Data.Dto {
         public float range;
         public float projectileSpeed;
         public string unlockBuilding;
+        public float lineWidth;
+        public bool unlockAfterStory;
+        public float manaOnHit;
+        public int magicDamageBonus;
     }
 
     [Serializable]

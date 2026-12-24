@@ -1,4 +1,14 @@
 {
+    "regions": [
+        {
+            "id": "island",
+            "name": "숲 섬",
+            "width": 48,
+            "height": 32,
+            "landingX": 10.0,
+            "landingY": 14.0
+        }
+    ],
     "zones": {
         "list": [
             {
@@ -195,6 +205,34 @@
             "range": 0.0,
             "projectileSpeed": 230.0,
             "unlockBuilding": "tower"
+        },
+        {
+            "id": "spear",
+            "name": "창",
+            "label": "SPEAR",
+            "cooldown": 0.4,
+            "damageBonus": 1,
+            "range": 32.0,
+            "projectileSpeed": 0.0,
+            "unlockBuilding": "",
+            "lineWidth": 10.0,
+            "unlockAfterStory": true,
+            "manaOnHit": 0.0,
+            "magicDamageBonus": 0
+        },
+        {
+            "id": "staff",
+            "name": "지팡이",
+            "label": "STAFF",
+            "cooldown": 0.5,
+            "damageBonus": 0,
+            "range": 0.0,
+            "projectileSpeed": 180.0,
+            "unlockBuilding": "library",
+            "lineWidth": 0.0,
+            "unlockAfterStory": false,
+            "manaOnHit": 0.5,
+            "magicDamageBonus": 1
         }
     ],
     "enemies": [

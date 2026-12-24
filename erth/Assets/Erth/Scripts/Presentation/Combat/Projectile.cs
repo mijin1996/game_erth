@@ -13,21 +13,28 @@ namespace Erth.Combat {
         private int damage;
         private float life;
         private bool fromPlayer;
+        private System.Action onHit;
 
         private const float ArrowShake = 0.1f;
 
-        public static void Spawn(Vector2 pos, Vector2 velocity, int damage, bool fromPlayer) {
+        /// <summary>tint · onHit 은 지팡이 탄용 (없으면 기존 화살과 같다).</summary>
+        public static void Spawn(Vector2 pos, Vector2 velocity, int damage, bool fromPlayer, Color? tint = null,
+            System.Action onHit = null) {
             var go = new GameObject(fromPlayer ? "Arrow" : "TowerArrow");
             go.transform.position = pos;
             go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = WorldArt.Arrow();
             sr.sortingOrder = 20000;
+            if (tint.HasValue) {
+                sr.color = tint.Value;
+            }
             var p = go.AddComponent<Projectile>();
             p.velocity = velocity;
             p.damage = damage;
             p.life = fromPlayer ? 0.7f : 0.8f;
             p.fromPlayer = fromPlayer;
+            p.onHit = onHit;
         }
 
         private void OnEnable() {
@@ -56,6 +63,7 @@ namespace Erth.Combat {
                     if (fromPlayer) {
                         g.Cam.Shake(ArrowShake);
                     }
+                    onHit?.Invoke();
                     life = 0f;
                     break;
                 }

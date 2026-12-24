@@ -43,7 +43,7 @@ namespace Erth.Data.Mapper {
                 d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold,
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
-                NeighborsFrom(d), ZonesFrom(d), GrowthFrom(d));
+                NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -51,6 +51,17 @@ namespace Erth.Data.Mapper {
             var friends = (d.friends ?? Array.Empty<FriendDto>())
                 .Select(f => new Friend(f.id, f.affinity, f.talkedDay, f.giftDay, f.birthdayGifted)).ToArray();
             return new NeighborState(d.newsDay, string.IsNullOrEmpty(d.news) ? null : d.news, d.newsHeard, friends);
+        }
+
+        // 지역 칸이 없는 옛 저장은 집만 열린 상태. 이어하기는 늘 집에서
+        private static RegionState RegionsFrom(SaveDto d) {
+            var state = RegionState.Start;
+            foreach (var id in d.regionsUnlocked ?? Array.Empty<string>()) {
+                if (!string.IsNullOrEmpty(id)) {
+                    state = state.Unlock(id);
+                }
+            }
+            return state;
         }
 
         // 성장 칸이 없는 옛 저장은 null (레벨 1 · 재능 0)
@@ -148,6 +159,7 @@ namespace Erth.Data.Mapper {
                 daySold = s.DaySold == null ? null : new List<int>(s.DaySold).ToArray(),
                 daySoldGold = s.DaySoldGold,
                 keepsakes = s.Keepsakes,
+                regionsUnlocked = (s.Regions ?? RegionState.Start).Unlocked.ToArray(),
                 zones = (s.Zones ?? ZoneState.None).Zones
                     .Select(z => new ZoneProgressDto { id = z.Id, value = z.Value, done = z.IsDone }).ToArray(),
                 newsDay = s.Neighbors?.Day ?? 0,
