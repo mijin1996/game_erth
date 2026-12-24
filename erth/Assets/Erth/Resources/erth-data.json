@@ -5,8 +5,48 @@
             "name": "숲 섬",
             "width": 48,
             "height": 32,
-            "landingX": 10.0,
-            "landingY": 14.0
+            "landingX": 8.0,
+            "landingY": 26.0,
+            "dockX": 8.0,
+            "dockY": 27.5,
+            "repairWood": 0,
+            "tideHours": 0.0,
+            "land": [],
+            "flats": []
+        },
+        {
+            "id": "sea",
+            "name": "바다",
+            "width": 48,
+            "height": 32,
+            "landingX": 5.0,
+            "landingY": 16.0,
+            "dockX": 3.0,
+            "dockY": 16.0,
+            "repairWood": 20,
+            "tideHours": 6.0,
+            "land": [
+                {
+                    "x0": 1,
+                    "y0": 8,
+                    "x1": 12,
+                    "y1": 24
+                },
+                {
+                    "x0": 30,
+                    "y0": 8,
+                    "x1": 46,
+                    "y1": 24
+                }
+            ],
+            "flats": [
+                {
+                    "x0": 12,
+                    "y0": 14,
+                    "x1": 30,
+                    "y1": 18
+                }
+            ]
         }
     ],
     "zones": {

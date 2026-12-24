@@ -108,5 +108,23 @@ namespace Erth.Tests {
             Assert.IsNotNull(config.Regions.Find(RegionState.HomeId));
             Assert.IsNull(config.Regions.Find("ghost"));
         }
+
+        [Test]
+        public void 데이터의_바다는_물때와_뭍과_갯벌을_갖는다() {
+            var sea = TestConfig.Load().Regions.Find("sea");
+
+            Assert.IsNotNull(sea);
+            Assert.AreEqual(6f, sea.TideHours);
+            Assert.Greater(sea.Land.Count, 0);
+            Assert.Greater(sea.Flats.Count, 0);
+            Assert.AreEqual(20, sea.RepairWood);
+            Assert.IsTrue(TideService.IsWalkable(sea, false, sea.Landing.X, sea.Landing.Y));
+            Assert.IsTrue(TideService.IsWalkable(sea, true, sea.Landing.X, sea.Landing.Y));
+        }
+
+        [Test]
+        public void 집에도_나루터가_있다() {
+            Assert.IsNotNull(TestConfig.Load().Regions.Home.Dock);
+        }
     }
 }

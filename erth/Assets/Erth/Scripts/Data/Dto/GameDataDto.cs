@@ -34,6 +34,12 @@ namespace Erth.Data.Dto {
         public int height;
         public float landingX;
         public float landingY;
+        public float dockX;
+        public float dockY;
+        public int repairWood;
+        public float tideHours;
+        public RectDto[] land;
+        public RectDto[] flats;
     }
 
     [Serializable]

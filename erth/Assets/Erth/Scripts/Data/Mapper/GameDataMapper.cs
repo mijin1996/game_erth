@@ -129,13 +129,17 @@ namespace Erth.Data.Mapper {
 
         // regions 가 없거나 집이 빠진 옛 데이터는 world 크기의 숲 섬 하나
         private static RegionsSpec Regions(RegionDto[] dtos, WorldDto world) {
-            var list = Map(dtos, r => new RegionSpec(r.id, r.name, Math.Max(1, r.width), Math.Max(1, r.height), new GridPoint(r.landingX, r.landingY)));
+            var list = Map(dtos, r => new RegionSpec(r.id, r.name, Math.Max(1, r.width), Math.Max(1, r.height),
+                new GridPoint(r.landingX, r.landingY), Math.Max(0f, r.tideHours), Map(r.land, Rect), Map(r.flats, Rect),
+                new GridPoint(r.dockX, r.dockY), Math.Max(0, r.repairWood)));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
             }
             return new RegionsSpec(list);
         }
+
+        private static GridArea Rect(RectDto r) => new GridArea(r.x0, r.y0, r.x1, r.y1);
 
         private static IReadOnlyList<DifficultySpec> Difficulties(DifficultyDto[] dtos) {
             var list = new List<DifficultySpec>();
