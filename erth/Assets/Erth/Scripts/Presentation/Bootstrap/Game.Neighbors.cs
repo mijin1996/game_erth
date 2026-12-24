@@ -46,6 +46,9 @@ namespace Erth {
             var tomorrow = NeighborService.BirthdayOf(day + 1, Data.Neighbors, present);
             if (today != null) {
                 Hud.Toast($"오늘은 {today.Name}의 생일이에요 — 곁에서 선물해 보세요");
+                if (Players[0] != null && FileArt.Cake() is Sprite cake) {
+                    Fx.PopItem(cake, Players[0].Position, "생일");
+                }
             }
             if (tomorrow != null) {
                 Hud.Toast($"내일은 {tomorrow.Name}의 생일이에요");

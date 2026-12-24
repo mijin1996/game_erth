@@ -13,6 +13,8 @@ namespace Erth.Art {
         private const string NametagKey = "zone_nametag";
         private const string FogKey = "zone_fog";
         private const string MoonKey = "b_spring_moon";
+        private const string BubbleKey = "ui_bubble_talk";
+        private const string CakeKey = "item_cake";
 
         // 봄 · 여름 · 가을 · 겨울 순서 (SeasonEventService 의 기념품 순서와 같다)
         private static readonly string[] SouvenirKeys = { "souv_wreath", "souv_lantern", "souv_strawdoll", "souv_candle" };
@@ -20,9 +22,12 @@ namespace Erth.Art {
         // TalentId 순서 (검술 · 궁술 · 마법 · 농사 · 제작)
         private static readonly string[] TalentKeys = { "talent_sword", "talent_bow", "talent_magic", "talent_farm", "talent_craft" };
 
+        private static readonly string[] SeasonHatKeys = { "hat_spring", "hat_summer", "hat_autumn", "hat_winter" };
+
         public static IReadOnlyList<string> Keys { get; } = new List<string> {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
+            BubbleKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4]
         };
 
@@ -39,6 +44,15 @@ namespace Erth.Art {
         public static Sprite Talent(TalentId id) {
             int i = (int)id;
             return i >= 0 && i < TalentKeys.Length ? SpriteStore.Find(TalentKeys[i]) : null;
+        }
+
+        public static Sprite TalkBubble() => SpriteStore.Find(BubbleKey);
+
+        public static Sprite Cake() => SpriteStore.Find(CakeKey);
+
+        /// <summary>기념품 팝업에 곁들이는 계절 모자 그림 (옷으로는 쓰지 않는다).</summary>
+        public static Sprite SeasonHat(int season) {
+            return season >= 0 && season < SeasonHatKeys.Length ? SpriteStore.Find(SeasonHatKeys[season]) : null;
         }
 
         public static Sprite Souvenir(int season) {

@@ -35,7 +35,7 @@ namespace Erth.Story {
             m.transform.localPosition = new Vector3(0f, markerHeight, 0f);
             n.markerBaseY = markerHeight;
             n.marker = m.AddComponent<SpriteRenderer>();
-            n.marker.sprite = WorldArt.Marker();
+            n.marker.sprite = MarkerSprite();
             n.marker.sortingOrder = 30000;
             var t = new GameObject("Prompt");
             t.transform.SetParent(go.transform, false);
@@ -51,6 +51,11 @@ namespace Erth.Story {
             n.prompt.color = Pal.Hex("#ffd23f");
             go.AddComponent<YSort>();
             return n;
+        }
+
+        /// <summary>머리 위 표시: 말풍선 그림이 있으면 그것, 없으면 원래 느낌표.</summary>
+        public static Sprite MarkerSprite() {
+            return FileArt.TalkBubble() ?? WorldArt.Marker();
         }
 
         public void SetFrames(Sprite[] newFrames) {

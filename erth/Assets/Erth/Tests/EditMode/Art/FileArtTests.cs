@@ -88,5 +88,32 @@ namespace Erth.Tests.Art {
             // Assert
             Assert.IsNotNull(drawn);
         }
+    
+        [Test]
+        public void 사계절_모자는_계절마다_다른_그림이다() {
+            // Arrange · Act
+            var names = new System.Collections.Generic.HashSet<string>();
+            for (int season = 0; season < 4; season++) {
+                names.Add(FileArt.SeasonHat(season).name);
+            }
+            // Assert
+            Assert.AreEqual(4, names.Count);
+            Assert.IsNull(FileArt.SeasonHat(4));
+        }
+
+        [Test]
+        public void 말풍선과_케이크_그림이_있다() {
+            Assert.IsNotNull(FileArt.TalkBubble());
+            Assert.IsNotNull(FileArt.Cake());
+        }
+
+        [Test]
+        public void 말풍선_그림이_없으면_원래_표시를_쓴다() {
+            // Arrange
+            SpriteStore.PreferFiles = false;
+            // Act · Assert
+            Assert.IsNull(FileArt.TalkBubble());
+            Assert.IsNotNull(Erth.Story.Npc.MarkerSprite());
+        }
     }
 }

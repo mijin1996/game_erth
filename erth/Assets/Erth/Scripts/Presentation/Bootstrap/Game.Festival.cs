@@ -11,6 +11,7 @@ using UnityEngine.Rendering;
 namespace Erth {
     /// <summary>Game 의 계절 행사와 옷 보상 (명세 add-season-festival).</summary>
     public sealed partial class Game {
+        private const float HatPopOffset = 0.9f;   // 기념품 옆에 모자 그림 (칸)
         private const float FestivalReach = 1.8f;
         private static readonly Vector2 FestivalOffset = new Vector2(3.5f, 0f);   // 모닥불 오른쪽 (칸)
         private static readonly string[] SEASON_COLORS = { "#ff8fb1", "#ffd23f", "#e8803a", "#7fb8ff" };
@@ -105,6 +106,9 @@ namespace Erth {
                     Fx.Play("spawn", FestivalSpot);
                     if (FileArt.Souvenir(ok.Data.Season) is Sprite souvenir) {
                         Fx.PopItem(souvenir, p.Position, ok.Data.Name);
+                    }
+                    if (FileArt.SeasonHat(ok.Data.Season) is Sprite hat) {
+                        Fx.PopItem(hat, p.Position + Vector2.right * HatPopOffset, "");
                     }
                     Sfx.Play(Erth.Fx.SoundBank.Reward);
                     Save();
