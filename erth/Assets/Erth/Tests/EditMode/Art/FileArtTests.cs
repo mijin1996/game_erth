@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Erth.Art;
+using Erth.Domain.Model;
 using UnityEngine;
 
 namespace Erth.Tests.Art {
@@ -47,6 +48,45 @@ namespace Erth.Tests.Art {
         public void 계절_번호가_범위_밖이면_그림이_없다() {
             Assert.IsNull(FileArt.Souvenir(-1));
             Assert.IsNull(FileArt.Souvenir(4));
+        }
+    
+        [Test]
+        public void 재능_아이콘은_재능마다_다른_그림이다() {
+            // Arrange · Act
+            var names = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < GrowthState.TalentCount; i++) {
+                names.Add(FileArt.Talent((TalentId)i).name);
+            }
+            // Assert
+            Assert.AreEqual(GrowthState.TalentCount, names.Count);
+        }
+
+        [Test]
+        public void 재능_번호가_범위_밖이면_그림이_없다() {
+            Assert.IsNull(FileArt.Talent((TalentId)(-1)));
+            Assert.IsNull(FileArt.Talent((TalentId)GrowthState.TalentCount));
+        }
+
+        [TestCase("spear")]
+        [TestCase("staff")]
+        public void 창과_지팡이는_손그림_파일을_쓴다(string id) {
+            // Arrange
+            var file = Resources.Load<Sprite>(SpriteStore.Folder + "/weapon_" + id);
+            // Act
+            var used = HeroArt.WeaponIdle(id);
+            // Assert
+            Assert.IsNotNull(file, "weapon_" + id + " 그림이 없다");
+            Assert.AreSame(file, used);
+        }
+
+        [Test]
+        public void 창과_지팡이_파일이_없으면_코드로_그린다() {
+            // Arrange
+            SpriteStore.PreferFiles = false;
+            // Act
+            var drawn = HeroArt.WeaponIdle("spear");
+            // Assert
+            Assert.IsNotNull(drawn);
         }
     }
 }

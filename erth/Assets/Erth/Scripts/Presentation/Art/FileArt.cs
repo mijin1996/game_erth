@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Erth.Domain.Model;
 using UnityEngine;
 
 namespace Erth.Art {
@@ -16,9 +17,13 @@ namespace Erth.Art {
         // 봄 · 여름 · 가을 · 겨울 순서 (SeasonEventService 의 기념품 순서와 같다)
         private static readonly string[] SouvenirKeys = { "souv_wreath", "souv_lantern", "souv_strawdoll", "souv_candle" };
 
+        // TalentId 순서 (검술 · 궁술 · 마법 · 농사 · 제작)
+        private static readonly string[] TalentKeys = { "talent_sword", "talent_bow", "talent_magic", "talent_farm", "talent_craft" };
+
         public static IReadOnlyList<string> Keys { get; } = new List<string> {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
-            SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3]
+            SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
+            TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4]
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
@@ -30,6 +35,11 @@ namespace Erth.Art {
         public static Sprite ZoneFog() => SpriteStore.Find(FogKey);
 
         public static Sprite SpringMoon() => SpriteStore.Find(MoonKey);
+
+        public static Sprite Talent(TalentId id) {
+            int i = (int)id;
+            return i >= 0 && i < TalentKeys.Length ? SpriteStore.Find(TalentKeys[i]) : null;
+        }
 
         public static Sprite Souvenir(int season) {
             return season >= 0 && season < SouvenirKeys.Length ? SpriteStore.Find(SouvenirKeys[season]) : null;

@@ -33,6 +33,9 @@ namespace Erth.UI {
         public Button branchButton;
         public Button talentButton;
         private Text talentText;
+        private Image talentIcon;
+        private const float TalentIconSize = 20f;
+        private const float TalentIconInset = 8f;
         private PhotoMode photo;
 
         private Action tellTip;
@@ -174,6 +177,9 @@ namespace Erth.UI {
                 return false;
             }
             talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(-110f, -112f), new Vector2(300f, 26f), "재능 집중: 없음", null);
+            talentIcon = UiKit.Picture(talentButton.transform, "Focus Icon", new Vector2(0f, 0.5f), new Vector2(TalentIconInset, 0f), new Vector2(TalentIconSize, TalentIconSize), null);
+            talentIcon.raycastTarget = false;
+            talentIcon.gameObject.SetActive(false);
             talentText = UiKit.Label(pause.transform, "Growth", new Vector2(0.5f, 0.5f), new Vector2(-110f, -142f), new Vector2(300f, 30f), 11,
                 TextAnchor.UpperCenter, UiKit.Paper, "");
             return true;
@@ -181,6 +187,10 @@ namespace Erth.UI {
 
         private void RefreshTalent(Game g) {
             UiKit.SetButtonText(talentButton, GrowthService.FocusText(g.Growth));
+            // 집중한 재능의 아이콘 (집중이 없거나 그림 파일이 없으면 숨긴다)
+            var icon = g.Growth.Focus == GrowthState.NoFocus ? null : FileArt.Talent((TalentId)g.Growth.Focus);
+            talentIcon.sprite = icon;
+            talentIcon.gameObject.SetActive(icon != null);
             talentText.text = GrowthService.LevelText(g.Growth) + "\n" + GrowthService.TalentText(g.Growth);
         }
 
