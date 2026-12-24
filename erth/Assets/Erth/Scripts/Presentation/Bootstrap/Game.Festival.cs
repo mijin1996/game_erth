@@ -61,7 +61,12 @@ namespace Erth {
                 return;
             }
             stallSeason = season;
-            festivalStall.GetComponent<SpriteRenderer>().sprite = StallSprite(Pal.Hex(SEASON_COLORS[season]));
+            // 파일 그림이 있으면 그것을, 없으면 계절 깃발 색으로 그린 좌판을 쓴다
+            var picture = FileArt.Stall();
+            festivalStall.GetComponent<SpriteRenderer>().sprite = picture != null ? picture : StallSprite(Pal.Hex(SEASON_COLORS[season]));
+            // 그림마다 기준점이 달라서, 발이 바닥에 닿게 맞춘다
+            float lift = picture != null ? -picture.bounds.min.y : 0f;
+            festivalStall.transform.position = FestivalSpot + Vector2.up * lift;
         }
 
         private static Sprite StallSprite(Color32 flag) {
@@ -98,6 +103,9 @@ namespace Erth {
                     }
                     Hud.Toast($"행사 기념 — {ok.Data.Name}!{extra}");
                     Fx.Play("spawn", FestivalSpot);
+                    if (FileArt.Souvenir(ok.Data.Season) is Sprite souvenir) {
+                        Fx.PopItem(souvenir, p.Position, ok.Data.Name);
+                    }
                     Sfx.Play(Erth.Fx.SoundBank.Reward);
                     Save();
                     break;

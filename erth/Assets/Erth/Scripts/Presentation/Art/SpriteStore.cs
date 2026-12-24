@@ -32,6 +32,21 @@ namespace Erth.Art {
             return sprite;
         }
 
+        /// <summary>파일 그림만 찾는다. 파일이 없거나 파일을 쓰지 않는 상태면 null (그리는 쪽이 없는 그림용).</summary>
+        public static Sprite Find(string key) {
+            if (!PreferFiles) {
+                return null;
+            }
+            if (Cache.TryGetValue(key, out var cached) && cached != null) {
+                return cached;
+            }
+            var sprite = Resources.Load<Sprite>(Folder + "/" + key);
+            if (sprite != null) {
+                Cache[key] = sprite;
+            }
+            return sprite;
+        }
+
         public static void Clear() {
             Cache.Clear();
         }

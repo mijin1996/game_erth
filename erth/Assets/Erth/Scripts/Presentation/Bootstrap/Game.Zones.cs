@@ -13,10 +13,14 @@ namespace Erth {
         private const float ZoneSpawnEvery = 3f;
         private const float ZoneEliteHp = 3f;
         private const float SpringReach = 3f;   // 샘 가운데에서 (칸)
+        private const int FogStep = 2;          // 안개 한 덩이가 덮는 칸 수
+        private const float TagGap = 0.5f;      // 이름표와 글자 사이 (칸)
         private const float SpawnClear = 4f;    // 사람 바로 옆에는 내지 않는다 (칸)
 
         private readonly List<Enemy> zoneFoes = new List<Enemy>();
         private readonly List<TextMesh> zoneLabels = new List<TextMesh>();
+        private readonly List<SpriteRenderer> zoneTags = new List<SpriteRenderer>();
+        private readonly List<GameObject> zoneFogs = new List<GameObject>();
         private ZoneState zones = ZoneState.None;
         private GameObject zoneMarks;
         private Enemy zoneElite;
@@ -144,16 +148,19 @@ namespace Erth {
         private void BuildZoneMarks() {
             zoneMarks = new GameObject("Zone Marks");
             zoneLabels.Clear();
+            zoneTags.Clear();
+            zoneFogs.Clear();
             var canvas = new PixelCanvas(8, 8);
             canvas.Rect(0, 0, 8, 2, Pal.Gold);
             canvas.Rect(0, 0, 2, 8, Pal.Gold);
-            var corner = canvas.ToSprite(new Vector2(0.5f, 0.5f));
+            var corner = FileArt.ZoneStake() ?? canvas.ToSprite(new Vector2(0.5f, 0.5f));
             foreach (var z in Data.Zones.List) {
                 Corner(corner, z.X0, z.Y0, false, false);
                 Corner(corner, z.X1, z.Y0, true, false);
                 Corner(corner, z.X0, z.Y1, false, true);
                 Corner(corner, z.X1, z.Y1, true, true);
                 if (z.Goal == ZoneGoal.Spring) {
+                    AddMoon(z);
                     foreach (var side in new[] { -1f, 1f }) {
                         Corner(corner, z.CenterX + side, z.CenterY - 1f, side > 0f, false);
                         Corner(corner, z.CenterX + side, z.CenterY + 1f, side > 0f, true);
@@ -171,6 +178,8 @@ namespace Erth {
                 go.GetComponent<MeshRenderer>().sharedMaterial = Font.material;
                 go.GetComponent<MeshRenderer>().sortingOrder = 29000;
                 zoneLabels.Add(label);
+                zoneTags.Add(AddTag(go.transform));
+                zoneFogs.Add(AddFog(z));
             }
             RefreshZoneLabels();
         }
@@ -185,11 +194,64 @@ namespace Erth {
             sr.sortingOrder = -25000;   // 바닥 바로 위
         }
 
+        // 달빛 샘 가운데에 샘 그림 (파일이 없으면 그리지 않는다)
+        private void AddMoon(ZoneSpec z) {
+            var picture = FileArt.SpringMoon();
+            if (picture == null) {
+                return;
+            }
+            var sr = new GameObject("Moon Spring").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(zoneMarks.transform, false);
+            sr.transform.position = Map.Tile(z.CenterX, z.CenterY);
+            sr.sprite = picture;
+            sr.sortingOrder = -24990;
+        }
+
+        // 이름표 그림은 글자 왼쪽에 붙는다 (글자 길이에 맞춰 RefreshZoneLabels 가 옮긴다)
+        private SpriteRenderer AddTag(Transform label) {
+            var picture = FileArt.ZoneNametag();
+            if (picture == null) {
+                return null;
+            }
+            var sr = new GameObject("Tag").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(label, false);
+            sr.sprite = picture;
+            sr.sortingOrder = 29000;
+            return sr;
+        }
+
+        // 아직 열리지 않은 구역은 안개로 덮는다 (파일이 없으면 "???" 글자만)
+        private GameObject AddFog(ZoneSpec z) {
+            var picture = FileArt.ZoneFog();
+            if (picture == null) {
+                return null;
+            }
+            var fog = new GameObject("Fog " + z.Id);
+            fog.transform.SetParent(zoneMarks.transform, false);
+            for (int x = z.X0; x < z.X1; x += FogStep) {
+                for (int y = z.Y0; y < z.Y1; y += FogStep) {
+                    var sr = new GameObject("Puff").AddComponent<SpriteRenderer>();
+                    sr.transform.SetParent(fog.transform, false);
+                    sr.transform.position = Map.Tile(x + 0.5f, y + 0.5f);
+                    sr.sprite = picture;
+                    sr.sortingOrder = -24980;
+                }
+            }
+            return fog;
+        }
+
         private void RefreshZoneLabels() {
             for (int i = 0; i < zoneLabels.Count && i < Data.Zones.List.Count; i++) {
                 var z = Data.Zones.List[i];
                 bool open = ZoneService.IsOpen(Data.Zones.List, zones, z.Id);
                 zoneLabels[i].text = !open ? "???" : zones.Of(z.Id).IsDone ? z.Name + " ✔" : z.Name;
+                if (zoneFogs[i] != null) {
+                    zoneFogs[i].SetActive(!open);
+                }
+                if (zoneTags[i] != null) {
+                    var bounds = zoneLabels[i].GetComponent<MeshRenderer>().bounds;
+                    zoneTags[i].transform.position = new Vector3(bounds.min.x - TagGap, zoneLabels[i].transform.position.y, 0f);
+                }
             }
         }
     }
