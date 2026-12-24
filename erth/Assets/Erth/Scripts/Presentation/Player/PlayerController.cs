@@ -182,6 +182,8 @@ namespace Erth.Player {
 
         private readonly InputGate gate = new InputGate();
         private const float SwordShake = 0.1f;
+        private const float BossHitPad = 10f;   // 큰 몸집은 창 판정에 여유 (망치 판정과 같은 값)
+        private static readonly Color StaffBoltTint = new Color(0.78f, 0.62f, 1f);
         private const float WorkSeconds = 0.35f;
         private float workTimer;
 
@@ -314,9 +316,9 @@ namespace Erth.Player {
 
         // ---------- 전투 ----------
         private void SwapWeapon() {
-            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf);
+            var list = CombatService.UnlockedWeapons(D, G.Village.LevelOf, G.Story.Stage == StoryStage.Done);
             if (list.Count < 2) {
-                G.Hud.Toast("대장간(망치)·궁수탑(활)을 지으면 무기가 늘어나요");
+                G.Hud.Toast("대장간(망치) · 궁수탑(활) · 마법 서재(지팡이)를 지으면, 숲의 이야기를 끝내면(창) 무기가 늘어나요");
                 return;
             }
             int i = list.IndexOf(WeaponId);
@@ -352,7 +354,8 @@ namespace Erth.Player {
                     FaceTowards(AimDir);
                     castTimer = 0.25f;
                     animTime = 0f;
-                    SpellCaster.Cast(ok.Data, Index, Position, AimDir, ok.Data.Damage + G.MagicBonus);
+                    SpellCaster.Cast(ok.Data, Index, Position, AimDir,
+                        CombatService.SpellDamage(D.FindWeapon(WeaponId), ok.Data.Damage, G.MagicBonus));
                     break;
                 case Result<ElementSpec, MagicError>.Failure { Error: MagicError.NotEnoughMana }:
                     G.Fx.NoMana(Position);
@@ -376,8 +379,12 @@ namespace Erth.Player {
             Vector2 dir = AimDir;
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             if (w.IsRanged) {
-                Projectile.Spawn(chest + dir * (6f * Map.Px), dir * w.ProjectileSpeed * Map.Px, dmg, true);
+                ShootProjectile(w, chest + dir * (6f * Map.Px), dir, dmg);
                 G.Fx.Play("arrow", chest, ang);
+                return;
+            }
+            if (w.IsLine) {
+                ThrustLine(w, chest, dir, ang, dmg);
                 return;
             }
             bool heavy = w.Range > 20f;
@@ -395,6 +402,33 @@ namespace Erth.Player {
             foreach (var n in ResourceNode.All.ToArray()) {
                 if (n.Active && Vector2.Distance(n.HitPoint, hit) < r) {
                     n.Hit(heavy ? 3 : 1);
+                }
+            }
+        }
+
+        /// <summary>활은 화살, 지팡이는 맞힐 때마다 마나가 돌아오는 마법 탄.</summary>
+        private void ShootProjectile(WeaponSpec w, Vector2 from, Vector2 dir, int dmg) {
+            bool restoresMana = w.ManaOnHit > 0f;
+            Projectile.Spawn(from, dir * w.ProjectileSpeed * Map.Px, dmg, true, restoresMana ? StaffBoltTint : (Color?)null,
+                restoresMana ? () => Caster.Mana.Gain(CombatService.ManaOnHit(w, 1)) : (System.Action)null);
+        }
+
+        /// <summary>창: 앞쪽 선 위의 괴물 · 자원을 한꺼번에 맞힌다 (판정 규칙은 CombatService).</summary>
+        private void ThrustLine(WeaponSpec w, Vector2 chest, Vector2 dir, float ang, int dmg) {
+            G.Fx.Play("slash", chest + dir * (w.Range * 0.5f * Map.Px), ang, null, Index);
+            Vector2 side = new Vector2(-dir.y, dir.x);
+            foreach (var e in Enemy.All.ToArray()) {
+                Vector2 d = e.Position - chest;
+                float pad = e.IsBoss ? BossHitPad : 0f;
+                if (CombatService.InLineReach(w, Vector2.Dot(d, dir) / Map.Px, Vector2.Dot(d, side) / Map.Px, pad)) {
+                    e.TakeDamage(dmg, Position);
+                    G.Cam.Shake(SwordShake);
+                }
+            }
+            foreach (var n in ResourceNode.All.ToArray()) {
+                Vector2 d = n.HitPoint - chest;
+                if (n.Active && CombatService.InLineReach(w, Vector2.Dot(d, dir) / Map.Px, Vector2.Dot(d, side) / Map.Px, 0f)) {
+                    n.Hit(1);
                 }
             }
         }
@@ -558,7 +592,7 @@ namespace Erth.Player {
             if (pose == HeroPose.Attack) {
                 float k = 1f - Mathf.Clamp01(attackTimer / AttackShow);
                 float baseAng = Mathf.Atan2(Facing.y, Facing.x) * Mathf.Rad2Deg - 90f;
-                float swing = WeaponId == "bow" ? 0f : (k - 0.5f) * 126f * side;
+                float swing = D.FindWeapon(WeaponId).IsRanged || D.FindWeapon(WeaponId).IsLine ? 0f : (k - 0.5f) * 126f * side;
                 weapon.transform.localPosition = new Vector3(Facing.x * 4f * Map.Px, Z + 5f * Map.Px + Facing.y * 3f * Map.Px, 0f);
                 weapon.transform.localRotation = Quaternion.Euler(0f, 0f, baseAng + swing);
             } else {

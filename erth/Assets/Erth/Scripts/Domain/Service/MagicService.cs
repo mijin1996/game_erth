@@ -26,6 +26,13 @@ namespace Erth.Domain.Service {
             return true;
         }
 
+        /// <summary>조금씩 채운다 (지팡이로 맞힐 때). 음수는 무시.</summary>
+        public void Gain(float amount) {
+            if (amount > 0f) {
+                Current = Math.Min(Max, Current + amount);
+            }
+        }
+
         public void Restore(float value) {
             Current = Math.Max(0f, Math.Min(Max, value));
         }

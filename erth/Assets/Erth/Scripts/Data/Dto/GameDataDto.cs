@@ -144,6 +144,10 @@ namespace Erth.Data.Dto {
         public float range;
         public float projectileSpeed;
         public string unlockBuilding;
+        public float lineWidth;
+        public bool unlockAfterStory;
+        public float manaOnHit;
+        public int magicDamageBonus;
     }
 
     [Serializable]
