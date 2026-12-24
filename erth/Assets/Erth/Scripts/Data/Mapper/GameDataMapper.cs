@@ -69,7 +69,8 @@ namespace Erth.Data.Mapper {
                 Branches(d.goalBranches),
                 Difficulties(d.difficulties),
                 Neighbors(d.neighbors),
-                Zones(d.zones));
+                Zones(d.zones),
+                Regions(d.regions, d.world));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -124,6 +125,16 @@ namespace Erth.Data.Mapper {
                 z.x0, z.y0, z.x1, z.y1, z.gold));
             var reward = d != null && Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null;
             return new ZonesSpec(list, reward);
+        }
+
+        // regions 가 없거나 집이 빠진 옛 데이터는 world 크기의 숲 섬 하나
+        private static RegionsSpec Regions(RegionDto[] dtos, WorldDto world) {
+            var list = Map(dtos, r => new RegionSpec(r.id, r.name, Math.Max(1, r.width), Math.Max(1, r.height), new GridPoint(r.landingX, r.landingY)));
+            if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
+                var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
+                return new RegionsSpec(new[] { home });
+            }
+            return new RegionsSpec(list);
         }
 
         private static IReadOnlyList<DifficultySpec> Difficulties(DifficultyDto[] dtos) {

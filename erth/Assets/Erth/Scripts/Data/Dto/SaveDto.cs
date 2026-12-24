@@ -91,6 +91,7 @@ namespace Erth.Data.Dto {
         public FriendDto[] friends;
         public ZoneProgressDto[] zones;
         public int keepsakes;   // 행사 기념품 (계절마다 1비트)
+        public string[] regionsUnlocked;   // 열린 지역 (집 제외). 없으면 집만
     }
 
     [Serializable]
