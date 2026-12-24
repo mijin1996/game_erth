@@ -64,6 +64,7 @@ namespace Erth.Data.Dto {
         public float damageTakenScale;
         public float bulletSpeedScale;
         public float monsterHpScale;
+        public float xpScale;
     }
 
     [Serializable]

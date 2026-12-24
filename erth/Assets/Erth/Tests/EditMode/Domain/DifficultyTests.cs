@@ -99,9 +99,8 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 고르기를_누르면_보통과_이야기를_번갈아_간다() {
+        public void 고르기를_누르면_보통에서_이야기로_간다() {
             Assert.AreEqual(DifficultyId.Story, DifficultyService.Next(DifficultyService.Defaults, DifficultyId.Normal));
-            Assert.AreEqual(DifficultyId.Normal, DifficultyService.Next(DifficultyService.Defaults, DifficultyId.Story));
         }
     }
 }

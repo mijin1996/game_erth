@@ -131,7 +131,7 @@ namespace Erth.Data.Mapper {
             foreach (var d in dtos ?? Array.Empty<DifficultyDto>()) {
                 if (Enum.TryParse(d.id, true, out DifficultyId id)) {
                     list.Add(new DifficultySpec(id, d.name, d.damagesBuildings, Math.Max(0f, d.goldLossScale),
-                        ScaleOrOne(d.damageTakenScale), ScaleOrOne(d.bulletSpeedScale), ScaleOrOne(d.monsterHpScale)));
+                        ScaleOrOne(d.damageTakenScale), ScaleOrOne(d.bulletSpeedScale), ScaleOrOne(d.monsterHpScale), ScaleOrOne(d.xpScale)));
                 }
             }
             return list.Count > 0 ? list : Erth.Domain.Service.DifficultyService.Defaults;

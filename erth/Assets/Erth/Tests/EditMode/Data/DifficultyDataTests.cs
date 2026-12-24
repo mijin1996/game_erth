@@ -15,7 +15,7 @@ namespace Erth.Tests {
         [Test]
         public void 데이터_파일에_이야기와_보통이_있다() {
             var dto = Shipped();
-            Assert.AreEqual(2, dto.difficulties.Length);
+            Assert.AreEqual(3, dto.difficulties.Length);
             var story = DifficultyService.Find(dto.ToModel().Difficulties, DifficultyId.Story);
             Assert.AreEqual("이야기", story.Name);
             Assert.IsFalse(story.DamagesBuildings);
@@ -29,7 +29,7 @@ namespace Erth.Tests {
         public void 난이도_표가_없는_옛_데이터는_기본_표를_쓴다() {
             var dto = Shipped();
             dto.difficulties = null;
-            Assert.AreEqual(2, dto.ToModel().Difficulties.Count);
+            Assert.AreEqual(3, dto.ToModel().Difficulties.Count);
         }
 
         [Test]
@@ -54,6 +54,25 @@ namespace Erth.Tests {
             Assert.AreEqual(DifficultyId.Normal, old.ToModel().Difficulty);
             old.difficulty = 99;
             Assert.AreEqual(DifficultyId.Normal, old.ToModel().Difficulty);
+        }
+
+        [Test]
+        public void 데이터_파일에_도전이_있다() {
+            var dto = JsonUtility.FromJson<GameDataDto>(File.ReadAllText(Application.dataPath + "/Erth/Resources/erth-data.json"));
+            var spec = DifficultyService.Find(dto.ToModel().Difficulties, DifficultyId.Challenge);
+            Assert.AreEqual("도전", spec.Name);
+            Assert.AreEqual(1.5f, spec.DamageTakenScale, 0.0001f);
+            Assert.AreEqual(1.2f, spec.BulletSpeedScale, 0.0001f);
+            Assert.AreEqual(1.5f, spec.MonsterHpScale, 0.0001f);
+            Assert.AreEqual(1.5f, spec.GoldLossScale, 0.0001f);
+            Assert.AreEqual(1.25f, spec.XpScale, 0.0001f);
+        }
+
+        [Test]
+        public void XP_배율_칸이_없는_데이터는_1배다() {
+            var dto = JsonUtility.FromJson<GameDataDto>(File.ReadAllText(Application.dataPath + "/Erth/Resources/erth-data.json"));
+            dto.difficulties[0].xpScale = 0f;
+            Assert.AreEqual(1f, DifficultyService.Find(dto.ToModel().Difficulties, DifficultyId.Normal).XpScale, 0.0001f);
         }
     }
 }

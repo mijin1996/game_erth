@@ -88,6 +88,9 @@ namespace Erth.UI {
 
         // ---------- 난이도 ----------
         public static string DifficultyLabel(DifficultySpec d) {
+            if (d.XpScale > 1f) {
+                return $"난이도: {d.Name} (어려움 · 경험치 +{Mathf.RoundToInt((d.XpScale - 1f) * 100f)}%)";
+            }
             return d.DamagesBuildings ? $"난이도: {d.Name}" : $"난이도: {d.Name} (쉬움 · 파손 없음)";
         }
 

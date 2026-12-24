@@ -11,7 +11,8 @@ namespace Erth.Domain.Service {
 
         public static readonly IReadOnlyList<DifficultySpec> Defaults = new[] {
             new DifficultySpec(DifficultyId.Normal, "보통", true, 1f),
-            new DifficultySpec(DifficultyId.Story, "이야기", false, 0.2f, 0.6f, 0.8f, 0.8f)
+            new DifficultySpec(DifficultyId.Story, "이야기", false, 0.2f, 0.6f, 0.8f, 0.8f),
+            new DifficultySpec(DifficultyId.Challenge, "도전", true, 1.5f, 1.5f, 1.2f, 1.5f, 1.25f)
         };
 
         public static DifficultySpec Find(IReadOnlyList<DifficultySpec> table, DifficultyId id) {
@@ -28,8 +29,25 @@ namespace Erth.Domain.Service {
             return normal;
         }
 
+        /// <summary>보통 → 이야기 → 도전 → 보통. 표에 없는 단계는 건너뛴다.</summary>
         public static DifficultyId Next(IReadOnlyList<DifficultySpec> table, DifficultyId id) {
-            return id == DifficultyId.Normal ? Find(table, DifficultyId.Story).Id : DifficultyId.Normal;
+            var order = new[] { DifficultyId.Normal, DifficultyId.Story, DifficultyId.Challenge };
+            int from = Array.IndexOf(order, id);
+            for (int step = 1; step <= order.Length; step++) {
+                var next = order[(from + step) % order.Length];
+                if (Find(table, next).Id == next) {
+                    return next;
+                }
+            }
+            return DifficultyId.Normal;
+        }
+
+        /// <summary>얻는 경험치. 배율을 곱해 반올림하고, 얻는 게 있었다면 최소 1.</summary>
+        public static int Xp(DifficultySpec spec, int baseXp) {
+            if (baseXp <= 0) {
+                return 0;
+            }
+            return Math.Max(1, (int)Math.Round(baseXp * spec.XpScale, MidpointRounding.AwayFromZero));
         }
 
         public static int DamagedCount(DifficultySpec spec, int baseCount) {

@@ -24,6 +24,12 @@ namespace Erth.Tests {
             Assert.AreEqual("난이도: 이야기 (쉬움 · 파손 없음)", CharacterCreator.DifficultyLabel(DifficultyService.Find(table, DifficultyId.Story)));
         }
 
+        [Test]
+        public void 도전_버튼_글자는_경험치_보너스를_알려_준다() {
+            var challenge = DifficultyService.Find(DifficultyService.Defaults, DifficultyId.Challenge);
+            Assert.AreEqual("난이도: 도전 (어려움 · 경험치 +25%)", CharacterCreator.DifficultyLabel(challenge));
+        }
+
         [TestCase("Assets/Erth/Fonts/Galmuri11.ttf")]
         [TestCase("Assets/Erth/Fonts/Galmuri11-Bold.ttf")]
         public void 설정의_난이도_글자가_버튼을_넘지_않는다(string fontPath) {

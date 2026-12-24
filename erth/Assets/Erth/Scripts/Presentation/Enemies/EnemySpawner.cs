@@ -96,7 +96,7 @@ namespace Erth.Enemies {
                 }
             }
             bool riftsOpen = g.Story.RiftsOpen;
-            if (alive >= CombatService.SpawnCap(rules, riftsOpen, g.DayNight.IsNight)) {
+            if (alive >= EarlyProtectionService.Cap(CombatService.SpawnCap(rules, riftsOpen, g.DayNight.IsNight), g.IsEarlyProtected)) {
                 return;
             }
             bool red = Rnd() < CombatService.RedChance(rules, g.Village.VillageLevel);
@@ -117,7 +117,7 @@ namespace Erth.Enemies {
                 return;
             }
             bool golden = g.IsGoldenWaiting && !Enemy.All.Exists(e => e.IsGolden);
-            var spawned = Enemy.Spawn(g.Data.FindEnemy(red && !golden ? "red" : "slime"), pos);
+            var spawned = Enemy.Spawn(g.Data.FindEnemy(EarlyProtectionService.EnemyId(red && !golden ? "red" : "slime", g.IsEarlyProtected)), pos);
             if (golden) {
                 spawned.MakeGolden(g.Data.Events.GoldenHpRate);
             }
