@@ -142,6 +142,24 @@ namespace Erth.UI {
             rt.sizeDelta = size;
         }
 
+        // 편집하려고 화면 밖으로 옮겨 둔 채 저장된 대화창은 열 때 제자리로 (화면 안에 둔 자리는 그대로)
+        private const float DesignWidth = 640f, DesignHeight = 360f;
+
+        /// <summary>아래 가운데 기준 대화창이 기준 화면(640×360) 안에 하나도 안 걸치면 true.</summary>
+        public static bool IsParked(Vector2 anchoredPosition, Vector2 size) {
+            float centerX = DesignWidth / 2f + anchoredPosition.x;
+            bool outsideX = centerX + size.x / 2f < 0f || centerX - size.x / 2f > DesignWidth;
+            bool outsideY = anchoredPosition.y + size.y < 0f || anchoredPosition.y > DesignHeight;
+            return outsideX || outsideY;
+        }
+
+        private void KeepOnScreen() {
+            if (panel.anchorMin == new Vector2(0.5f, 0f) && panel.anchorMax == panel.anchorMin
+                && IsParked(panel.anchoredPosition, panel.sizeDelta)) {
+                panel.anchoredPosition = new Vector2(PanelShift, PanelBottom);
+            }
+        }
+
         public void Show(IReadOnlyList<DialogueLine> lines, Action done = null) {
             queue.Clear();
             foreach (var l in lines) {
@@ -152,6 +170,7 @@ namespace Erth.UI {
                 Finish();
                 return;
             }
+            KeepOnScreen();
             root.SetActive(true);
             openedFrame = Time.frameCount;
             Host.Open(this);
