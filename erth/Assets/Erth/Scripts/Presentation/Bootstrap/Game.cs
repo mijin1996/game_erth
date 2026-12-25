@@ -397,25 +397,29 @@ namespace Erth {
             }
             Invasion.Abort();
             ClearInvaders();
-            LifeNewDay(endedDay);
-            foreach (var p in Players) {
-                p.RestoreFull();
+            // 아래 단계가 탈이 나도 정산 창과 저장에는 닿게 한다 (그러지 못하면 화면이 멈춘 채 남는다)
+            try {
+                LifeNewDay(endedDay);
+                foreach (var p in Players) {
+                    p.RestoreFull();
+                }
+                RollRequests();
+                RollDailyEvent();
+                AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
+                if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
+                    Sfx.Play(Erth.Fx.SoundBank.Morning);
+                }
+            } finally {
+                Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
+                nightResult = "";
+                today = DayTally.Empty;
+                dayWood = 0;
+                dayStone = 0;
+                soldToday = false;
+                daySold.Clear();
+                daySoldGold = 0;
+                Save();
             }
-            RollRequests();
-            RollDailyEvent();
-            AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
-            if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
-                Sfx.Play(Erth.Fx.SoundBank.Morning);
-            }
-            Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
-            nightResult = "";
-            today = DayTally.Empty;
-            dayWood = 0;
-            dayStone = 0;
-            soldToday = false;
-            daySold.Clear();
-            daySoldGold = 0;
-            Save();
         }
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
