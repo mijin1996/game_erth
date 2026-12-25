@@ -220,7 +220,7 @@ namespace Erth {
             return sr;
         }
 
-        // 아직 열리지 않은 구역은 안개로 덮는다 (파일이 없으면 "???" 글자만)
+        // 아직 열리지 않은 구역은 안개로 덮는다 (파일이 없으면 이름 대신 "잠긴 곳" 글자만)
         private GameObject AddFog(ZoneSpec z) {
             var picture = FileArt.ZoneFog();
             if (picture == null) {
@@ -244,7 +244,7 @@ namespace Erth {
             for (int i = 0; i < zoneLabels.Count && i < Data.Zones.List.Count; i++) {
                 var z = Data.Zones.List[i];
                 bool open = ZoneService.IsOpen(Data.Zones.List, zones, z.Id);
-                zoneLabels[i].text = !open ? "???" : zones.Of(z.Id).IsDone ? z.Name + " ✔" : z.Name;
+                zoneLabels[i].text = !open ? ZoneService.LockedName : zones.Of(z.Id).IsDone ? z.Name + " ✔" : z.Name;
                 if (zoneFogs[i] != null) {
                     zoneFogs[i].SetActive(!open);
                 }

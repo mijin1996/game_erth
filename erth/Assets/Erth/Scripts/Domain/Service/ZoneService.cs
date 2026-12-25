@@ -10,6 +10,8 @@ namespace Erth.Domain.Service {
     /// <summary>숲 구역 규칙 (순수 함수).</summary>
     public static class ZoneService {
         public const float SpringWaveEvery = 20f;
+        /// <summary>아직 열리지 않은 구역의 이름 — ??? 는 미완성처럼 보인다.</summary>
+        public const string LockedName = "잠긴 곳";
 
         public static ZoneSpec At(IReadOnlyList<ZoneSpec> specs, float tx, float ty) {
             return specs.FirstOrDefault(z => z.Contains(tx, ty));
@@ -55,11 +57,11 @@ namespace Erth.Domain.Service {
             }
         }
 
-        /// <summary>이야기책의 한 줄. 닫힌 구역은 ???.</summary>
+        /// <summary>이야기책의 한 줄. 닫힌 구역은 잠긴 곳.</summary>
         public static string Summary(IReadOnlyList<ZoneSpec> specs, ZoneState state) {
             var parts = specs.Select(z => {
                 if (!IsOpen(specs, state, z.Id)) {
-                    return "???";
+                    return LockedName;
                 }
                 var p = state.Of(z.Id);
                 return p.IsDone ? $"{z.Name} ✔" : $"{z.Name} {(int)p.Value}/{z.Target}";

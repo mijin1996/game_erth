@@ -69,7 +69,7 @@ namespace Erth.Tests {
             var last = ZoneService.Hold(Specs, two, Spring, 60f);
 
             Assert.IsTrue(last.IsAllDone);
-            Assert.AreEqual("구역  덤불 0/10 · ??? · ???", ZoneService.Summary(Specs, ZoneState.None));
+            Assert.AreEqual("구역  덤불 0/10 · 잠긴 곳 · 잠긴 곳", ZoneService.Summary(Specs, ZoneState.None));
             Assert.AreEqual("괴물 4/10", ZoneService.Label(Thicket, 4f));
         }
 
