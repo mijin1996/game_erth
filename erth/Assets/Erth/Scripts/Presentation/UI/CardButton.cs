@@ -30,8 +30,34 @@ namespace Erth.UI {
             return card;
         }
 
-        private void Build(Button button, string iconKey, Color chip) {
-            var back = button.GetComponent<Image>();   // 씬에 놓인 버튼은 targetGraphic 이 비어 있을 수 있다
+        /// <summary>아이콘 · 이름 줄 없이 카드 바탕 · 선택 테두리 · 글자색만 입힌다 (두 줄 글자가 든 선택지 칸용).</summary>
+        public static CardButton ApplyPlain(Button button) {
+            var card = button.GetComponent<CardButton>();
+            if (card != null) {
+                return card;
+            }
+            card = button.gameObject.AddComponent<CardButton>();
+            card.BuildFrame(button);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) {
+                label.color = UiKit.Paper;
+            }
+            return card;
+        }
+
+        /// <summary>쓸 수 있으면 밝은 글자, 못 쓰면 어두운 글자 (바탕은 버튼의 disabledColor).</summary>
+        public static void SetUsable(Button button, bool usable) {
+            button.interactable = usable;
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null && button.GetComponent<CardButton>() != null) {
+                label.color = usable ? UiKit.Paper : UnusableText;
+            }
+        }
+
+        private static readonly Color UnusableText = new Color(0.5f, 0.55f, 0.65f, 1f);
+
+        private void BuildFrame(Button button) {
+            var back = button.GetComponent<Image>();
             if (back != null) {
                 back.color = Back;
             }
@@ -41,14 +67,17 @@ namespace Erth.UI {
             }
             var rect = (RectTransform)button.transform;
             frame = UiKit.Stretch(rect, "Select Frame");
-            // 부모 그림 위에 그려지므로 가장자리만 네 줄로 (안쪽은 비워 둔다)
             AddEdge(frame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -EdgeWidth), Vector2.zero);
             AddEdge(frame, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, EdgeWidth));
             AddEdge(frame, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(EdgeWidth, 0f));
             AddEdge(frame, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-EdgeWidth, 0f), Vector2.zero);
             frame.SetAsFirstSibling();
             frame.gameObject.SetActive(false);
+        }
 
+        private void Build(Button button, string iconKey, Color chip) {
+            BuildFrame(button);
+            var rect = (RectTransform)button.transform;
             var sprite = SpriteStore.Find("ui_card_" + iconKey);
             var icon = UiKit.Picture(rect, "Card Icon", new Vector2(0f, 0.5f), new Vector2(IconInset + IconSize * 0.5f, 0f), new Vector2(IconSize, IconSize), sprite);
             if (sprite == null) {

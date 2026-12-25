@@ -120,5 +120,25 @@ namespace Erth.Tests.UI {
             // 번호: 0 은 요약, 1~ 은 각 권 (groupCount 는 권 수, 요약 포함 안 함)
             Assert.AreEqual(next, PauseLayout.NextBookGroup(groupIndex, groupCount));
         }
+
+        [Test]
+        public void 선택지_칸은_못_쓰면_어두운_글자이고_쓰면_밝은_글자다() {
+            var root = new GameObject("t", typeof(RectTransform));
+            try {
+                var button = UiKit.MakeButton(root.transform, "b", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 50f), "딸기잼\n딸기 0/2", null, false);
+                CardButton.ApplyPlain(button);
+                var label = button.GetComponentInChildren<UnityEngine.UI.Text>();
+
+                CardButton.SetUsable(button, false);
+                var dim = label.color;
+                CardButton.SetUsable(button, true);
+
+                Assert.IsFalse(dim == label.color);
+                Assert.IsTrue(button.interactable);
+                Assert.IsNotNull(button.transform.Find("Select Frame"));
+            } finally {
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }

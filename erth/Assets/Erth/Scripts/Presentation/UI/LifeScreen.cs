@@ -395,8 +395,9 @@ namespace Erth.UI {
                 bool used = labels[i] != null;
                 buttons[i].gameObject.SetActive(used);
                 if (used) {
+                    CardButton.ApplyPlain(buttons[i]);   // 씬에 놓인 칸도 처음 쓸 때 카드 모양으로
                     UiKit.SetButtonText(buttons[i], labels[i]);
-                    buttons[i].interactable = enabled[i];
+                    CardButton.SetUsable(buttons[i], enabled[i]);
                 }
             }
         }
