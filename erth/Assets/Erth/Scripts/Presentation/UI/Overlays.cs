@@ -23,7 +23,7 @@ namespace Erth.UI {
         public Button resumeButton, codexButton, settingsButton, titleButton, haruButton;
         public Button musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose;
         public Button difficultyButton;
-        public Button keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton;
+        public Button keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton;
 
         public SummaryCard summaryCard;
         public GameObject bigGoal;
@@ -32,6 +32,8 @@ namespace Erth.UI {
         public Button photoButton;
         public Button branchButton;
         public Button talentButton;
+        private const float MorningWidth = 160f;
+        private const float MorningGap = 24f;   // 카드 아래 (px)
         private Text talentText;
         private Image talentIcon;
         private const float TalentIconSize = 20f;
@@ -59,6 +61,7 @@ namespace Erth.UI {
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureSummaryCard();
+            EnsureMorningButton();
             if (!bound) {
                 bound = true;
                 Bind();
@@ -74,6 +77,7 @@ namespace Erth.UI {
             LayoutClear(t);
             LayoutSleep(t);
             LayoutSummary(t);
+            EnsureMorningButton();
             EnsureBigGoal();
             EnsurePhotoButton();
             EnsureDifficultyButton();
@@ -391,6 +395,8 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
+            } else if (Game.I != null) {
+                Game.I.ReleasePause(this);   // 도감 · 설정이 일시정지 창을 가린 채였어도 멈춤은 푼다
             }
         }
 
@@ -534,6 +540,16 @@ namespace Erth.UI {
             return true;
         }
 
+        /// <summary>정산 카드 아래의 큰 "아침 시작" 버튼. 작은 X 만으로는 닫는 곳을 못 찾아 멈춘 것처럼 보였다. 없을 때만 더한다.</summary>
+        public bool EnsureMorningButton() {
+            if (morningButton != null || summaryCard == null) {
+                return false;
+            }
+            morningButton = MenuButton(summaryCard.transform, "Morning", new Vector2(0.5f, 0f), new Vector2(0f, -MorningGap),
+                new Vector2(MorningWidth, 26f), "아침 시작", null);
+            return true;
+        }
+
         private static void Fit(RectTransform r, Vector2 min, Vector2 max, Vector2 offsetMin, Vector2 offsetMax) {
             r.anchorMin = min;
             r.anchorMax = max;
@@ -553,7 +569,7 @@ namespace Erth.UI {
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
-                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton }) {
+                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton }) {
                 button.onClick.AddListener(() => playClick());
             }
             resumeButton.onClick.AddListener(ClosePause);
@@ -589,6 +605,7 @@ namespace Erth.UI {
                 tellTip?.Invoke();
             });
             okButton.onClick.AddListener(CloseSummary);
+            morningButton.onClick.AddListener(CloseSummary);
             bigGoalClose.onClick.AddListener(CloseBigGoal);
             dexButton.onClick.AddListener(() => {
                 ClosePause();
@@ -619,7 +636,31 @@ namespace Erth.UI {
                 return;
             }
             summary.SetActive(false);
-            Game.I.ReleasePause(summary);
+            if (Game.I != null) {
+                Game.I.ReleasePause(summary);
+            }
+        }
+
+        /// <summary>정산 창이 열려 있고 확인 키(Enter · Space · 패드 A)를 눌렀으면 닫는다. 닫았으면 true.</summary>
+        public bool CloseSummaryOnConfirm(bool confirmPressed) {
+            if (!confirmPressed || summary == null || !summary.activeSelf) {
+                return false;
+            }
+            CloseSummary();
+            return true;
+        }
+
+        private static bool ConfirmPressed() {
+            var k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) {
+                return true;
+            }
+            foreach (var pad in Gamepad.all) {
+                if (pad.buttonSouth.wasPressedThisFrame) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static bool PausePressed() {
@@ -654,6 +695,9 @@ namespace Erth.UI {
         }
 
         private void Update() {
+            if (summary != null && summary.activeSelf && CloseSummaryOnConfirm(ConfirmPressed())) {
+                return;
+            }
             if (!PausePressed()) {
                 return;
             }

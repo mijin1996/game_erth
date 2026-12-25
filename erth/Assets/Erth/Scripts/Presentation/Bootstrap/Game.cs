@@ -83,7 +83,8 @@ namespace Erth {
 
         private readonly GameObject[] playerSlots = new GameObject[2];
         private readonly Vector2?[] spawnPoints = new Vector2?[2];
-        private readonly List<object> pauseRequests = new List<object>();
+        private readonly PauseRequests pauseRequests = new PauseRequests();
+        private float timeStuckSeconds;
         private readonly HashSet<string> foundCombos = new HashSet<string>();
         private readonly HashSet<string> knownElements = new HashSet<string>();
         private float saveTimer;
@@ -91,7 +92,7 @@ namespace Erth {
         private DayTally today = DayTally.Empty;
         private string LibraryId { get; set; } = "";
 
-        public bool Paused => pauseRequests.Count > 0;
+        public bool Paused => pauseRequests.Any;
 
         /// <summary>조립 지점에서 의존성을 넣어 준다 (DI: 구체 클래스가 아니라 인터페이스).</summary>
         public void Init(GameConfig config, ISaveRepository saveRepository, ISettingsRepository settingsRepository,
@@ -402,25 +403,29 @@ namespace Erth {
             }
             Invasion.Abort();
             ClearInvaders();
-            LifeNewDay(endedDay);
-            foreach (var p in Players) {
-                p.RestoreFull();
+            // 아래 단계가 탈이 나도 정산 창과 저장에는 닿게 한다 (그러지 못하면 화면이 멈춘 채 남는다)
+            try {
+                LifeNewDay(endedDay);
+                foreach (var p in Players) {
+                    p.RestoreFull();
+                }
+                RollRequests();
+                RollDailyEvent();
+                AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
+                if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
+                    Sfx.Play(Erth.Fx.SoundBank.Morning);
+                }
+            } finally {
+                Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
+                nightResult = "";
+                today = DayTally.Empty;
+                dayWood = 0;
+                dayStone = 0;
+                soldToday = false;
+                daySold.Clear();
+                daySoldGold = 0;
+                Save();
             }
-            RollRequests();
-            RollDailyEvent();
-            AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
-            if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
-                Sfx.Play(Erth.Fx.SoundBank.Morning);
-            }
-            Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
-            nightResult = "";
-            today = DayTally.Empty;
-            dayWood = 0;
-            dayStone = 0;
-            soldToday = false;
-            daySold.Clear();
-            daySoldGold = 0;
-            Save();
         }
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
@@ -495,15 +500,13 @@ namespace Erth {
 
         // ---------- 일시정지 (대화·메뉴·게임오버가 각자 요청) ----------
         public void RequestPause(object who) {
-            if (!pauseRequests.Contains(who)) {
-                pauseRequests.Add(who);
-            }
+            pauseRequests.Add(who);
             Time.timeScale = 0f;
         }
 
         public void ReleasePause(object who) {
             pauseRequests.Remove(who);
-            if (pauseRequests.Count == 0) {
+            if (!pauseRequests.Any) {
                 Time.timeScale = 1f;
             }
         }
@@ -513,8 +516,26 @@ namespace Erth {
             Time.timeScale = 1f;
         }
 
+        // 풀리지 못한 멈춤이 남아 게임이 안 움직이는 일을 막는 안전장치 (멈춘 채여도 Update 는 돈다)
+        private void GuardPause() {
+            var stale = pauseRequests.PruneStale();
+            if (stale.Count > 0) {
+                Debug.LogWarning("[erth] 꺼진 창이 쥔 일시정지를 풀었어요: " + string.Join(", ", stale));
+                if (!Paused) {
+                    Time.timeScale = 1f;
+                }
+            }
+            timeStuckSeconds = Time.timeScale <= 0f ? timeStuckSeconds + Time.unscaledDeltaTime : 0f;
+            if (PauseRequests.IsTimeStuck(Paused, Time.timeScale, timeStuckSeconds)) {
+                Debug.LogWarning("[erth] 멈춤 요청이 없는데 시간이 멈춰 있어 다시 흐르게 했어요");
+                Time.timeScale = 1f;
+                timeStuckSeconds = 0f;
+            }
+        }
+
         // ---------- 루프 ----------
         private void Update() {
+            GuardPause();
             if (!Running || Paused) {
                 return;
             }

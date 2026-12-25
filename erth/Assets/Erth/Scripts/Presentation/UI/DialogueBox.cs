@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>
-    /// 화면 아래 대화창. 글자가 한 자씩 나오고, Next · Skip 버튼을 눌러야 넘어간다 (패드는 A 가 Next). 열려 있는 동안 게임 정지.
+    /// 화면 아래 대화창. 글자가 한 자씩 나오고, Next · Skip 버튼이나 확인 키(Enter · Space · F · 패드 A)로 넘어간다. 열려 있는 동안 게임 정지.
     /// 화면 조각(상자 · 그림 · 이름표 · 글 · 버튼)은 씬 오브젝트이며 하이어라키에서 옮기고 크기를 고친다.
     /// 씬에 조각이 없을 때만 <see cref="CreateLayout"/> 이 코드로 만든다.
     /// </summary>
@@ -248,9 +248,16 @@ namespace Erth.UI {
                     Host.PlaySfx(voice, UnityEngine.Random.Range(0.96f, 1.04f));
                 }
             }
-            if (Time.frameCount != openedFrame && ConfirmInput.Pressed()) {
-                Advance();
+            AdvanceOnConfirm(ConfirmInput.Pressed(), Time.frameCount);
+        }
+
+        /// <summary>확인 키(Enter · Space · F · 패드 A)로 다음으로. 열린 프레임의 입력은 무시한다 (열게 한 키로 바로 넘어가지 않게). 넘겼으면 true.</summary>
+        public bool AdvanceOnConfirm(bool pressed, int frame) {
+            if (!pressed || !IsOpen || frame == openedFrame) {
+                return false;
             }
+            Advance();
+            return true;
         }
     }
 }
