@@ -361,10 +361,118 @@ namespace Erth.UI {
         private void RefreshSettings() {
             var s = Game.I.Settings;
             UiKit.SetButtonText(difficultyButton, CharacterCreator.DifficultyLabel(Game.I.DifficultyRule));
-            musicText.text = $"음악 {Mathf.RoundToInt(s.Music * 100f)}%";
-            sfxText.text = $"효과음 {Mathf.RoundToInt(s.Sfx * 100f)}%";
-            shakeText.text = "화면 흔들림·번쩍임: " + (s.ScreenShake ? "켜짐" : "꺼짐");
-            fullText.text = Application.isMobilePlatform ? "전체 화면 (모바일은 항상)" : "전체 화면: " + (s.Fullscreen ? "켜짐" : "꺼짐");
+            ArrangeSettings();
+            musicText.text = $"{Mathf.RoundToInt(s.Music * 100f)}%";
+            sfxText.text = $"{Mathf.RoundToInt(s.Sfx * 100f)}%";
+            FillPips(musicPips, s.Music);
+            FillPips(sfxPips, s.Sfx);
+            shakeText.text = "화면 흔들림·번쩍임";
+            fullText.text = Application.isMobilePlatform ? "전체 화면 (모바일은 항상)" : "전체 화면";
+            SetPill(shakePill, s.ScreenShake);
+            SetPill(fullPill, Application.isMobilePlatform || s.Fullscreen);
+        }
+
+        private Image[] musicPips, sfxPips;
+        private Text shakePill, fullPill;
+        private bool settingsArranged;
+        private static readonly Color PipOn = new Color(1f, 0.82f, 0.25f, 1f);
+        private static readonly Color PipOff = new Color(0.1f, 0.11f, 0.19f, 1f);
+
+        private static void FillPips(Image[] pips, float value) {
+            int filled = SettingsLayout.FilledPips(value);
+            for (int i = 0; i < pips.Length; i++) {
+                pips[i].color = i < filled ? PipOn : PipOff;
+            }
+        }
+
+        private static void SetPill(Text pill, bool on) {
+            pill.text = on ? "켜짐" : "꺼짐";
+            pill.color = on ? UiKit.Good : new Color(0.58f, 0.69f, 0.76f, 1f);
+        }
+
+        // 설정 줄을 카드로 한 번 정리한다 (씬에 저장된 옛 자리는 덮어쓴다): 이름 · 조절 · 값
+        private void ArrangeSettings() {
+            if (settingsArranged) {
+                return;
+            }
+            settingsArranged = true;
+            var ys = SettingsLayout.Rows();
+            var center = new Vector2(0.5f, 0.5f);
+            var rowSize = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
+            var steppers = new[] { (musicText, musicDown, musicUp, "음악", ys[0]), (sfxText, sfxDown, sfxUp, "효과음", ys[1]) };
+            var pipSets = new List<Image[]>();
+            foreach (var (percent, down, up, label, y) in steppers) {
+                var row = UiKit.Box(settings.transform, label + " Row", center, new Vector2(0f, y), rowSize, new Color(0.17f, 0.19f, 0.31f, 1f));
+                row.raycastTarget = false;
+                row.transform.SetAsFirstSibling();
+                var name = UiKit.Label(row.transform, "Name", center, new Vector2(SettingsLayout.NameX, 0f), new Vector2(SettingsLayout.NameWidth, 20f), 12, TextAnchor.MiddleLeft, UiKit.Paper, label);
+                name.alignment = TextAnchor.MiddleLeft;
+                Place(down, row.transform, SettingsLayout.DownX, y);
+                Place(up, row.transform, SettingsLayout.UpX, y);
+                percent.transform.SetParent(row.transform, false);
+                var pr = percent.rectTransform;
+                pr.anchorMin = pr.anchorMax = center;
+                pr.anchoredPosition = new Vector2(SettingsLayout.PercentX, 0f);
+                pr.sizeDelta = new Vector2(SettingsLayout.PercentWidth, 20f);
+                percent.fontSize = 12;
+                percent.alignment = TextAnchor.MiddleRight;
+                var pips = new Image[SettingsLayout.PipCount];
+                for (int i = 0; i < pips.Length; i++) {
+                    pips[i] = UiKit.Box(row.transform, "Pip " + (i + 1), center, new Vector2(SettingsLayout.PipX(i), 0f), new Vector2(SettingsLayout.PipWidth, 14f), PipOff);
+                    pips[i].raycastTarget = false;
+                }
+                pipSets.Add(pips);
+            }
+            musicPips = pipSets[0];
+            sfxPips = pipSets[1];
+            shakePill = ToggleRow(shakeButton, ys[2], "shake", Pal.Hex("#f4a261"));
+            fullPill = ToggleRow(fullButton, ys[3], "full", Pal.Hex("#5fb4e8"));
+            CardRow(difficultyButton, ys[4], "level", Pal.Hex("#e8432f"));
+            LinkSettingsRows();
+        }
+
+        // 위쪽 줄의 ◀ ▶ 는 화면 가운데 줄에 두고, 줄 안쪽 좌표로 옮긴다
+        private static void Place(Button b, Transform row, float x, float rowY) {
+            b.transform.SetParent(row, false);
+            var r = (RectTransform)b.transform;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = new Vector2(x, 0f);
+            r.sizeDelta = new Vector2(SettingsLayout.StepSize, SettingsLayout.StepSize);
+            var label = b.GetComponentInChildren<Text>();
+            if (label != null) {
+                label.fontSize = 10;
+            }
+        }
+
+        private static Button CardRow(Button b, float y, string icon, Color chip) {
+            var r = (RectTransform)b.transform;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = new Vector2(0f, y);
+            r.sizeDelta = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
+            CardButton.Apply(b, icon, chip);
+            return b;
+        }
+
+        private static Text ToggleRow(Button b, float y, string icon, Color chip) {
+            CardRow(b, y, icon, chip);
+            var pill = UiKit.Label(b.transform, "Value", new Vector2(1f, 0.5f), new Vector2(-34f, 0f), new Vector2(60f, 20f), 12, TextAnchor.MiddleRight, UiKit.Good, "켜짐");
+            pill.alignment = TextAnchor.MiddleRight;
+            return pill;
+        }
+
+        private void LinkSettingsRows() {
+            Link(musicUp, null, sfxUp, musicDown, null);
+            Link(musicDown, null, sfxDown, null, musicUp);
+            Link(sfxUp, musicUp, shakeButton, sfxDown, null);
+            Link(sfxDown, musicDown, shakeButton, null, sfxUp);
+            Link(shakeButton, sfxUp, fullButton, null, null);
+            Link(fullButton, shakeButton, difficultyButton, null, null);
+            Link(difficultyButton, fullButton, backButton, null, null);
+            Link(backButton, difficultyButton, null, null, null);
+        }
+
+        private static void Link(Button b, Selectable up, Selectable down, Selectable left, Selectable right) {
+            b.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
         }
 
         private void OpenSettings(GameObject from) {
@@ -372,6 +480,7 @@ namespace Erth.UI {
             from.SetActive(false);
             RefreshSettings();
             Open(settings);
+            UiKit.Select(musicUp);   // 처음 선택 칸: 첫 줄
         }
 
         private void CloseSettings() {
