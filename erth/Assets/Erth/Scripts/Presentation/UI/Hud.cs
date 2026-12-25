@@ -727,7 +727,9 @@ namespace Erth.UI {
             // 편지 자리는 늘 지킨다 — 의뢰가 없으면 어둡게 두고 누르지 못하게
             questButton.gameObject.SetActive(true);
             questButton.interactable = any;
-            var mailGroup = questButton.GetComponent<CanvasGroup>() ?? questButton.gameObject.AddComponent<CanvasGroup>();
+            if (!questButton.TryGetComponent<CanvasGroup>(out var mailGroup)) {
+                mailGroup = questButton.gameObject.AddComponent<CanvasGroup>();
+            }
             mailGroup.alpha = MailAlpha(any);
             requestBox.SetActive(any && questOpen);
             if (!any) {
