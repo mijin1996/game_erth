@@ -37,15 +37,21 @@ namespace Erth.UI {
         /// <summary>UI 기준 해상도 — 작을수록 UI가 크게 보인다 (GameBootstrap 의 기기 설정이 정함).</summary>
         public static Vector2 ReferenceResolution { get; set; } = new Vector2(640f, 360f);
 
-        /// <summary>0 = 가로에 맞춤(태블릿 4:3), 1 = 세로에 맞춤(긴 휴대폰), 0.5 = 반반(PC 16:9).</summary>
-        public static float MatchWidthOrHeight { get; set; } = 0.5f;
-
         /// <summary>씬에 놓인 캔버스를 실행 기기의 UI 배율에 맞춘다 (씬 값은 PC 기준).</summary>
         public static void FitDevice(Canvas canvas) {
             if (canvas != null && canvas.TryGetComponent<CanvasScaler>(out var scaler)) {
-                scaler.referenceResolution = ReferenceResolution;
-                scaler.matchWidthOrHeight = MatchWidthOrHeight;
+                Configure(scaler);
             }
+        }
+
+        /// <summary>
+        /// 기준 해상도가 화면 안에 통째로 들어오게 늘린다 (Expand). 좁은 창 · 세로 창 · 4:3 에서도
+        /// 가로 · 세로 어느 쪽도 잘리지 않는다. 배율은 둘 중 작은 쪽이라 도트는 그대로 최근접 확대된다.
+        /// </summary>
+        public static void Configure(CanvasScaler scaler) {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = ReferenceResolution;
         }
 
         public static void SetFont(Font f) {
@@ -69,9 +75,7 @@ namespace Erth.UI {
             c.sortingOrder = order;
             c.pixelPerfect = true;
             var s = go.AddComponent<CanvasScaler>();
-            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            s.referenceResolution = ReferenceResolution;
-            s.matchWidthOrHeight = MatchWidthOrHeight;
+            Configure(s);
             go.AddComponent<GraphicRaycaster>();
             return c;
         }

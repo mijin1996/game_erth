@@ -62,7 +62,6 @@ namespace Erth.Tests.UI {
         [Test]
         public void 터치_캔버스도_기기_UI_배율을_따른다() {
             var before = UiKit.ReferenceResolution;
-            var beforeMatch = UiKit.MatchWidthOrHeight;
             var go = new GameObject("touch");
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {
@@ -71,15 +70,13 @@ namespace Erth.Tests.UI {
                 touch.canvas = canvas.GetComponent<Canvas>();
                 touch.CreateLayout(canvas.transform);
                 UiKit.ReferenceResolution = new Vector2(556f, 313f);
-                UiKit.MatchWidthOrHeight = 1f;
 
                 touch.Build();
 
                 Assert.AreEqual(new Vector2(556f, 313f), scaler.referenceResolution);
-                Assert.AreEqual(1f, scaler.matchWidthOrHeight);
+                Assert.AreEqual(CanvasScaler.ScreenMatchMode.Expand, scaler.screenMatchMode);
             } finally {
                 UiKit.ReferenceResolution = before;
-                UiKit.MatchWidthOrHeight = beforeMatch;
                 Object.DestroyImmediate(go);
                 Object.DestroyImmediate(canvas);
             }
@@ -88,7 +85,6 @@ namespace Erth.Tests.UI {
         [Test]
         public void HUD_캔버스도_기기_UI_배율을_따른다() {
             var before = UiKit.ReferenceResolution;
-            var beforeMatch = UiKit.MatchWidthOrHeight;
             var go = new GameObject("hud");
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {
@@ -96,15 +92,13 @@ namespace Erth.Tests.UI {
                 var hud = go.AddComponent<Hud>();
                 hud.canvas = canvas.GetComponent<Canvas>();
                 UiKit.ReferenceResolution = new Vector2(556f, 313f);
-                UiKit.MatchWidthOrHeight = 1f;
 
                 hud.FitCanvas();
 
                 Assert.AreEqual(new Vector2(556f, 313f), scaler.referenceResolution);
-                Assert.AreEqual(1f, scaler.matchWidthOrHeight);
+                Assert.AreEqual(CanvasScaler.ScreenMatchMode.Expand, scaler.screenMatchMode);
             } finally {
                 UiKit.ReferenceResolution = before;
-                UiKit.MatchWidthOrHeight = beforeMatch;
                 Object.DestroyImmediate(go);
                 Object.DestroyImmediate(canvas);
             }

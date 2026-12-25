@@ -151,8 +151,6 @@ namespace Erth {
             TouchControls.ForceInEditor = Application.isEditor && touch;
             float scale = uiScale * (touch ? touchUiBoost : 1f);
             UiKit.ReferenceResolution = BaseUiResolution / Mathf.Max(0.1f, scale);
-            // 4:3 태블릿은 가로에, 긴 휴대폰은 세로에 맞춰야 UI가 화면 밖으로 나가지 않는다
-            UiKit.MatchWidthOrHeight = d == TargetDevice.Tablet ? 0f : d == TargetDevice.Phone ? 1f : 0.5f;
         }
 
         // 씬에 놓인 카메라는 인스펙터 값(위치 · Size · 배경색)을 그대로 쓴다. 없을 때만 기본값으로 만든다.
