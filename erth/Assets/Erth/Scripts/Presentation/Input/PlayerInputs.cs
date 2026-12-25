@@ -260,9 +260,19 @@ namespace Erth.Input {
         }
     }
 
-    /// <summary>게임패드의 "다음". 키보드 · 화면은 버튼을 직접 눌러야 해서 여기에 없다.</summary>
+    /// <summary>대화창의 "다음": 키보드 Enter · Space · F(공격키), 게임패드 A. 마우스 · 화면은 버튼을 직접 누른다.</summary>
     public static class ConfirmInput {
+        public static readonly Key[] Keys = { Key.Enter, Key.NumpadEnter, Key.Space, Key.F };
+
         public static bool Pressed() {
+            var kb = Keyboard.current;
+            if (kb != null) {
+                foreach (var key in Keys) {
+                    if (kb[key].wasPressedThisFrame) {
+                        return true;
+                    }
+                }
+            }
             foreach (var pad in Gamepad.all) {
                 if (pad.buttonSouth.wasPressedThisFrame) {
                     return true;

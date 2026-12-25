@@ -1,3 +1,4 @@
+using Erth.Input;
 using Erth.UI;
 using Erth.Domain.Model;
 using NUnit.Framework;
@@ -107,6 +108,57 @@ namespace Erth.Tests.UI {
 
             Assert.IsFalse(box.IsOpen);
             Assert.IsTrue(done);
+        }
+
+        [Test]
+        public void 확인_키를_누르면_글을_마저_보여_주고_한_번_더_누르면_닫힌다() {
+            // Given
+            var fake = new FakeHost();
+            box.Host = fake;
+            bool done = false;
+            box.Show(new[] { new DialogueLine("", "안녕") }, () => done = true);
+            int later = Time.frameCount + 1;
+            // When
+            bool first = box.AdvanceOnConfirm(true, later);
+            bool second = box.AdvanceOnConfirm(true, later);
+            // Then
+            Assert.IsTrue(first);
+            Assert.IsTrue(second);
+            Assert.IsFalse(box.IsOpen);
+            Assert.IsTrue(done);
+        }
+
+        [Test]
+        public void 대화가_열린_바로_그_프레임의_확인_키는_넘기지_않는다() {
+            // Given
+            box.Host = new FakeHost();
+            box.Show(new[] { new DialogueLine("", "안녕") });
+            // When
+            bool advanced = box.AdvanceOnConfirm(true, Time.frameCount);
+            // Then
+            Assert.IsFalse(advanced);
+            Assert.IsTrue(box.IsOpen);
+        }
+
+        [Test]
+        public void 확인_키를_누르지_않았으면_그대로다() {
+            box.Host = new FakeHost();
+            box.Show(new[] { new DialogueLine("", "안녕") });
+
+            Assert.IsFalse(box.AdvanceOnConfirm(false, Time.frameCount + 1));
+            Assert.IsTrue(box.IsOpen);
+        }
+
+        [Test]
+        public void 대화가_닫혀_있으면_확인_키는_아무것도_하지_않는다() {
+            Assert.IsFalse(box.AdvanceOnConfirm(true, Time.frameCount + 1));
+        }
+
+        [Test]
+        public void 확인_키는_Enter_숫자패드_Enter_Space_공격키_F와_패드_A다() {
+            Assert.AreEqual(
+                new[] { UnityEngine.InputSystem.Key.Enter, UnityEngine.InputSystem.Key.NumpadEnter, UnityEngine.InputSystem.Key.Space, UnityEngine.InputSystem.Key.F },
+                ConfirmInput.Keys);
         }
 
         private sealed class FakeHost : IDialogueHost {
