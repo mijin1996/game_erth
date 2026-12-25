@@ -162,7 +162,7 @@ namespace Erth.Village {
             if (owner == null) {
                 return;
             }
-            int arrow = ArrowAt(world, ghost.bounds);
+            int arrow = ArrowAt(world, Footprint(ghost.bounds));
             if (arrow >= 0) {
                 Step(Steps[arrow]);
                 return;
@@ -226,6 +226,12 @@ namespace Erth.Village {
         private static readonly float[] Angles = { 0f, 180f, 90f, -90f };
         private static readonly Vector2Int[] Steps = { new Vector2Int(0, -1), new Vector2Int(0, 1), new Vector2Int(-1, 0), new Vector2Int(1, 0) };   // 칸 번호는 아래로 커진다
 
+        /// <summary>건물 그림에서 실제 자리(폭 × 폭 정사각형)만 — 그림 위쪽 빈 여백 때문에 위 화살표만 멀어지지 않게.</summary>
+        public static Bounds Footprint(Bounds picture) {
+            float side = picture.size.x;
+            return new Bounds(new Vector3(picture.center.x, picture.min.y + side * 0.5f, picture.center.z), new Vector3(side, side, 0f));
+        }
+
         /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데.</summary>
         public static Vector2 ArrowCenter(Bounds building, int side) {
             var dir = Sides[side];
@@ -269,7 +275,7 @@ namespace Erth.Village {
         }
 
         private void PlaceArrows() {
-            var bounds = ghost.bounds;
+            var bounds = Footprint(ghost.bounds);
             for (int i = 0; i < arrows.Length; i++) {
                 var a = arrows[i];
                 if (a.sprite == null) {
