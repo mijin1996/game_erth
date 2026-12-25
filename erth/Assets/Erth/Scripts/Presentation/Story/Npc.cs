@@ -35,8 +35,8 @@ namespace Erth.Story {
             n.body.sprite = frames[0];
             var m = new GameObject("Marker");
             m.transform.SetParent(go.transform, false);
-            m.transform.localPosition = new Vector3(0f, markerHeight, 0f);
-            n.markerBaseY = markerHeight;
+            m.transform.localPosition = new Vector3(0f, markerHeight + BubbleLift, 0f);
+            n.markerBaseY = markerHeight + BubbleLift;
             n.marker = m.AddComponent<SpriteRenderer>();
             n.marker.sprite = MarkerSprite();
             n.marker.sortingOrder = 30000;
@@ -57,6 +57,16 @@ namespace Erth.Story {
         }
 
         /// <summary>머리 위 표시: 말풍선 그림이 있으면 그것, 없으면 원래 느낌표.</summary>
+        /// <summary>말풍선이 머리에서 떠 있는 높이(칸) — 붙어 있으면 말풍선인 줄 모른다.</summary>
+        public const float BubbleLift = 0.5f;
+        public const int BobSteps = 3;
+        private const float BobSpeed = 5f;
+
+        /// <summary>시간 t 에 말풍선이 기준에서 올라간 도트 칸 수 (0~BobSteps, 위아래로 왕복).</summary>
+        public static int BobStep(float t) {
+            return Mathf.FloorToInt(Mathf.PingPong(t * BobSpeed, BobSteps + 1f - 0.001f));
+        }
+
         public static Sprite MarkerSprite() {
             return FileArt.TalkBubble() ?? WorldArt.Marker();
         }
@@ -82,8 +92,8 @@ namespace Erth.Story {
             }
             prompt.gameObject.SetActive(near);
             marker.enabled = Wants && !near;
-            // 기준 높이에서 한 칸씩만 오르내린다 (현재 높이에 더하면 프레임마다 쌓여 계속 올라간다)
-            marker.transform.localPosition = new Vector3(0f, markerBaseY + Mathf.FloorToInt(Time.time * 4f) % 2 * Map.Px, 0f);
+            // 기준 높이에서 도트 칸 단위로 오르내린다 (현재 높이에 더하면 프레임마다 쌓여 계속 올라간다)
+            marker.transform.localPosition = new Vector3(0f, markerBaseY + BobStep(Time.time) * Map.Px, 0f);
         }
     }
 }
