@@ -34,3 +34,14 @@
 #### Scenario: Book complete
 - **WHEN** 4페이지가 모두 완성된다
 - **THEN** 마지막 대화 뒤 "1권 완성" 화면이 나오고 균열이 닫혀 괴물이 크게 줄어든다
+
+#### Scenario: Saved just before the book completes
+- **WHEN** 4페이지를 모두 끝낸 저장(완성 전에 끈 저장)을 불러온다
+- **THEN** 곧바로 이야기책이 완성되어 마지막 대화와 "1권 완성" 화면이 나오고 다음 권이 열린다
+
+### Requirement: Continuing never stalls at the intro
+인트로 도중에 끈 저장을 이어 해도 이야기가 멈추면 안 된다(SHALL).
+
+#### Scenario: Continue at intro
+- **WHEN** 인트로 단계에서 저장된 이야기를 이어 한다
+- **THEN** 인트로 대화가 다시 나오고, 끝나면 할머니에게 말 걸기부터 이어진다
