@@ -46,7 +46,7 @@ namespace Erth.UI {
 
         private readonly List<System.Action> actions = new List<System.Action>();
         private bool kitchen, book, dori;
-        public Text bookList;   // 수집 도감 글
+        public Text bookList;   // 예전 수집 도감 글 칸 (씬에 남은 것은 숨기기만)
         private bool bound;
 
         public bool IsOpen => root != null && root.activeSelf;
@@ -258,15 +258,6 @@ namespace Erth.UI {
                 new ScreenFrame.Section("Grid Box", top, new Vector2(0f, -68f), new Vector2(604f, 244f)));
         }
 
-        public bool EnsureBookList() {
-            if (bookList != null || root == null) {
-                return false;
-            }
-            bookList = UiKit.Label(root.transform, "Book List", new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(600f, 230f), 13, TextAnchor.MiddleCenter, UiKit.Paper);
-            bookList.gameObject.SetActive(false);
-            return true;
-        }
-
         /// <summary>도리 상점: 가진 것을 오늘 저울 시세로 바로 판다.</summary>
         public void OpenDori() {
             Open(false, false, true);
@@ -321,8 +312,12 @@ namespace Erth.UI {
             actions.Clear();
             var labels = new string[buttons.Length];
             var enabled = new bool[buttons.Length];
-            EnsureBookList();
-            bookList.gameObject.SetActive(book);
+            if (bookList != null) {
+                bookList.gameObject.SetActive(false);   // 예전 글 칸 — 카드 격자로 바뀌어 쓰지 않는다
+            }
+            if (bookGrid != null) {
+                bookGrid.gameObject.SetActive(book);
+            }
             if (book) {
                 heading.text = "수집 도감";
                 noteText.text = $"얻은 수 {LivingService.CountFound(g.Found)}/{LivingService.CollectionSize}";
@@ -330,7 +325,7 @@ namespace Erth.UI {
                 foreach (var button in buttons) {
                     button.gameObject.SetActive(false);
                 }
-                bookList.text = CollectionText(g.Found, g.Keepsakes);
+                ShowBookGrid(g.Found, g.Keepsakes);
                 return;
             }
             heading.text = kitchen ? "모닥불 요리" : dori ? "도리 상점" : "진열대";
@@ -406,38 +401,17 @@ namespace Erth.UI {
             }
         }
 
-        /// <summary>수집 도감 글: 21종을 처음부터 보이고, 얻은 것에만 ☑. 작물 · 물고기는 계절별.</summary>
-        public static string CollectionText(int found, int keepsakes = 0) {
-            string Mark(ItemId id, string extra = "") => LivingService.Has(found, id)
-                ? $"<color=#a7f070>☑ {LifeService.NameOf(id)}{extra}</color>" : $"□ {LifeService.NameOf(id)}{extra}";
-            string[] seasons = { "봄", "여름", "가을", "겨울" };
-            var crops = new string[4];
-            var fish = new string[4];
-            for (int i = 0; i < 4; i++) {
-                var c = LifeService.CropsOf(i);
-                crops[i] = $"{seasons[i]}  {Mark(c[0])}  {Mark(c[1])}";
-                fish[i] = $"{seasons[i]}  {Mark(LivingService.FishOf(i, false))}  {Mark(LivingService.FishOf(i, true))}";
-            }
-            var dishes = new List<string>();
-            for (var id = ItemId.Jam; id <= ItemId.Pie; id++) {
-                dishes.Add(Mark(id, $"({LifeService.NameOf(LifeService.IngredientOf(id))})"));
-            }
-            return "<b>작물</b> — 밭에 심고 물을 줘요\n"
-                + $"{crops[0]}      {crops[1]}\n{crops[2]}      {crops[3]}\n\n"
-                + $"<b>요리</b> — 모닥불에서 E, 괄호 속 재료 {LifeService.IngredientCount}개\n"
-                + $"{dishes[0]}   {dishes[1]}   {dishes[2]}\n{dishes[3]}   {dishes[4]}\n\n"
-                + "<b>물고기</b> — 마을 위 연못 (앞은 낮, 뒤는 밤)\n"
-                + $"{fish[0]}      {fish[1]}\n{fish[2]}      {fish[3]}\n\n"
-                + $"<b>행사 기념</b> — {KeepsakeLine(keepsakes)}";
-        }
+        private const float BookGridTop = 70f, BookGridWidth = 596f, BookCardHeight = 74f;
+        private const int BookColumns = 9;
+        private RectTransform bookGrid;
 
-        private static string KeepsakeLine(int keepsakes) {
-            var marks = new string[4];
-            for (int i = 0; i < marks.Length; i++) {
-                marks[i] = SeasonEventService.Has(keepsakes, i)
-                    ? $"<color=#a7f070>☑ {SeasonEventService.KeepsakeName(i)}</color>" : $"□ {SeasonEventService.KeepsakeName(i)}";
+        /// <summary>수집 도감 카드 격자를 다시 그린다 (얻은 것이 바뀌었을 수 있어 열 때마다).</summary>
+        private void ShowBookGrid(int found, int keepsakes) {
+            if (bookGrid != null) {
+                Destroy(bookGrid.gameObject);
             }
-            return string.Join("  ", marks);
+            bookGrid = null;
+            bookGrid = CodexGrid.Build(root.transform, "Book Grid", BookGridTop, BookGridWidth, BookColumns, BookCardHeight, CodexCards.Collection(found, keepsakes));
         }
 
         private static string Effect(ItemId dish) {

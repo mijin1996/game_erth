@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using Erth.Art;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Erth.UI {
+    /// <summary>도감 카드 격자를 그린다. 도트 스타일: 외곽선 없는 평면 색, 못 찾은 칸은 어두운 실루엣.</summary>
+    public static class CodexGrid {
+        private const float Gap = 4f;
+        private const float IconSize = 24f;
+        private const float SmallIconSize = 14f;
+        private const float IconTop = 3f;
+        private const int TitleSize = 11;
+        private const int LineSize = 9;
+        private static readonly Color FoundBack = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color UnknownBack = new Color(0.1f, 0.11f, 0.19f, 1f);
+        private static readonly Color Silhouette = new Color(0.04f, 0.04f, 0.08f, 1f);
+        private static readonly Color UnknownText = new Color(0.58f, 0.69f, 0.76f, 1f);
+
+        /// <summary>격자 한 덩어리를 만들어 돌려준다(높이는 sizeDelta.y). top 은 부모 위 가운데에서 내려온 거리.</summary>
+        public static RectTransform Build(Transform parent, string name, float top, float width, int columns, float cardHeight, IList<CodexCard> cards) {
+            int rows = Mathf.Max(1, (cards.Count + columns - 1) / columns);
+            float cellW = (width - Gap * (columns - 1)) / columns;
+            float height = rows * cardHeight + (rows - 1) * Gap;
+            var holder = UiKit.Area(parent, name, new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(width, height));
+            for (int i = 0; i < cards.Count; i++) {
+                float x = -width / 2f + (i % columns) * (cellW + Gap) + cellW / 2f;
+                float y = -(i / columns) * (cardHeight + Gap);
+                var anchor = new Vector2(0.5f, 1f);
+                var card = UiKit.Area(holder, "Card " + (i + 1), anchor, new Vector2(x, y), new Vector2(cellW, cardHeight));
+                Fill(card, cards[i], cellW, cardHeight);
+            }
+            return holder;
+        }
+
+        private static void Fill(RectTransform card, CodexCard c, float w, float h) {
+            var back = card.gameObject.AddComponent<Image>();
+            back.color = c.IsFound ? FoundBack : UnknownBack;
+            back.raycastTarget = false;
+            var top = new Vector2(0.5f, 1f);
+            float y = -IconTop;
+            if (c.HasIcon) {
+                float icon = c.Item != null ? IconSize : SmallIconSize;
+                if (c.Item != null) {
+                    var pic = UiKit.Picture(card, "Icon", top, new Vector2(0f, y), new Vector2(icon, icon), WorldArt.Item(c.Item.Value));
+                    pic.color = c.IsFound ? Color.white : Silhouette;
+                } else {
+                    var box = UiKit.Area(card, "Icon", top, new Vector2(0f, y), new Vector2(icon, icon)).gameObject.AddComponent<Image>();
+                    box.color = c.IsFound ? (Color)Pal.Hex(c.AccentHex) : Silhouette;
+                    box.raycastTarget = false;
+                }
+                y -= icon + 2f;
+            }
+            var title = UiKit.Label(card, "Title", top, new Vector2(0f, y), new Vector2(w - 2f, 13f), TitleSize, TextAnchor.UpperCenter,
+                c.IsFound ? UiKit.Gold : UnknownText, c.Title);
+            UiKit.SetOutline(title, false);
+            var line = UiKit.Label(card, "Line", top, new Vector2(0f, y - 13f), new Vector2(w - 4f, h + y - 13f), LineSize, TextAnchor.UpperCenter,
+                c.IsFound ? UiKit.Paper : UnknownText, c.Line);
+            UiKit.SetOutline(line, false);
+        }
+    }
+}

@@ -99,16 +99,6 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 새_게임의_수집_도감도_21종_이름이_모두_보인다() {
-            string text = LifeScreen.CollectionText(0);
-
-            StringAssert.DoesNotContain("???", text);
-            Assert.AreEqual(21 + 4, text.Split('□').Length - 1);   // 뒤의 4는 행사 기념품
-            StringAssert.Contains("꽃맞이 화환", text);
-            StringAssert.Contains("산천어", text);
-        }
-
-        [Test]
         public void 숲의_이야기는_네_쪽을_한_번에_보여_준다() {
             var text = Erth.Game.StoryLines(new[] { "꽃", "빵", "반딧불", "수호자" }, new[] { true, false, false, false }, 1, "빵 짓기 0/1");
 

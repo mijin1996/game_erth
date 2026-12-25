@@ -302,13 +302,46 @@ namespace Erth.UI {
             codexClose = CenterButton(t, "Close", -150f, "X", null);
         }
 
+        private const float CodexWidth = 600f;
+        private const int CodexSectionSize = 12;
+        private RectTransform codexGrids;
+
         private void OpenCodex(GameObject from) {
             returnTo = from;
             from.SetActive(false);
-            codexText.text = CodexText(Game.I);
-            var area = codexText.rectTransform;
-            area.sizeDelta = new Vector2(area.sizeDelta.x, Mathf.Max(area.sizeDelta.y, 300f));
+            codexText.gameObject.SetActive(false);   // 예전 글 칸 — 카드로 바뀌어 쓰지 않는다
+            BuildCodexCards(Game.I);
             Open(codex);
+        }
+
+        // 조작 · 속성 마법 · 조합 마법을 카드 칸으로 (열 때마다 다시 그려 배운 것이 바로 보인다)
+        private void BuildCodexCards(Game g) {
+            if (codexGrids != null) {
+                Destroy(codexGrids.gameObject);
+            }
+            codexGrids = UiKit.Stretch(codex.transform, "Cards");
+            var learned = new HashSet<string>();
+            foreach (var e in g.LearnedMagic) {
+                learned.Add(e.Id);
+            }
+            var controls = new List<CodexCard>();
+            foreach (var c in CodexCards.Controls(Game.LocalCoopEnabled)) {
+                controls.Add(c.ToCard());
+            }
+            var elements = CodexCards.Elements(g.Data.Magic.Elements, learned, i => g.Data.Story.Pages[i].Title);
+            var combos = CodexCards.Combos(g.Data.Magic.Combos, id => g.Data.Magic.FindElement(id).Name, new HashSet<string>(g.FoundCombos));
+            float y = 44f;
+            y = CodexSection(codexGrids, y, "조작", controls, 6, 40f);
+            y = CodexSection(codexGrids, y, $"속성 마법 ({learned.Count}/{elements.Count})", elements, elements.Count, 56f);
+            CodexSection(codexGrids, y, $"조합 마법 ({combos.FindAll(c => c.IsFound).Count}/{combos.Count}) — 괴물 머리 위 속성 구슬에 다른 속성을 맞히면 터져요", combos, combos.Count, 46f);
+        }
+
+        private static float CodexSection(Transform parent, float top, string title, List<CodexCard> cards, int columns, float cardHeight) {
+            var label = UiKit.Label(parent, "Section", new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(CodexWidth, 14f), CodexSectionSize, TextAnchor.MiddleLeft, UiKit.Gold, title);
+            UiKit.SetOutline(label, false);
+            float gridTop = top + 16f;
+            var grid = CodexGrid.Build(parent, "Grid", gridTop, CodexWidth, columns, cardHeight, cards);
+            return gridTop + grid.sizeDelta.y + 6f;
         }
 
         private void CloseCodex() {
@@ -318,51 +351,6 @@ namespace Erth.UI {
             if (returnTo != null) {
                 Open(returnTo);
             }
-        }
-
-        private static string CodexText(Game g) {
-            var sb = new StringBuilder();
-            sb.AppendLine("<b>조작</b>  키보드  WASD 이동 · Space 점프 · C 구르기 · V 마법 · Q 무기 · Z 건설 · Esc 메뉴");
-            sb.AppendLine("              F 공격 · 말 걸기 · 밭 · 상점 · 낚시      E 속성 · 씨앗 바꾸기 · 요리");
-            sb.AppendLine("          마우스  왼클릭 공격 · 오른클릭 마법 (커서 쪽으로 조준)");
-            sb.AppendLine("          패드    X 공격 · A 점프 · B 구르기 · RT 마법 · LB 속성 · Y 무기");
-            if (Game.LocalCoopEnabled) {
-                sb.AppendLine("       2P(같은 키보드): 방향키 · Enter 공격 · ' 마법 · ; 속성 · / 점프 · 오른쪽 Shift 구르기\n");
-            } else {
-                sb.AppendLine();
-            }
-            var learned = g.LearnedMagic;
-            sb.AppendLine($"<b>속성 마법 ({learned.Count}/{g.Data.Magic.Elements.Count})</b>");
-            foreach (var e in g.Data.Magic.Elements) {
-                bool known = Contains(learned, e.Id);
-                string how = e.UnlockType == UnlockType.Page ? $"'{g.Data.Story.Pages[e.UnlockValue].Title}' 완성하면" : "하루를 만나면";
-                string line = $"<color={e.Colors[2]}>●</color> {e.Spell} ({e.Name}) — {e.Desc} · 마나 {e.ManaCost}";
-                sb.AppendLine(known ? $"  ☑ {line}" : $"  □ {line}  <color=#94b0c2>({how})</color>");
-            }
-            sb.AppendLine($"\n<b>조합 마법 ({g.FoundCombos.Count}/{g.Data.Magic.Combos.Count})</b>  괴물 머리 위 속성 구슬에 다른 속성을 맞히면 터져요. 둘이 다른 속성을 쓰면 더 쉬워요.");
-            foreach (var c in g.Data.Magic.Combos) {
-                string line = $"{c.Name} = {g.Data.Magic.FindElement(c.A).Name} + {g.Data.Magic.FindElement(c.B).Name}";
-                sb.AppendLine(Found(g, c.Id) ? $"  <color=#a7f070>☑ {line}</color>" : $"  □ {line}");
-            }
-            return sb.ToString();
-        }
-
-        private static bool Contains(IReadOnlyList<ElementSpec> list, string id) {
-            foreach (var e in list) {
-                if (e.Id == id) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool Found(Game g, string comboId) {
-            foreach (var id in g.FoundCombos) {
-                if (id == comboId) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private void LayoutClear(Transform canvasT) {
