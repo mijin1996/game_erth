@@ -22,6 +22,8 @@ namespace Erth.Art {
         private const string PierKey = "pier_ferry";
         private const string WispKey = "enemy_wisp_0";
         private const string TurtleKey = "boss_turtle_0";
+        private const string LightningWarnKey = "fx_lightning_warn";
+        private const string LightningKey = "fx_lightning";
         private static readonly string[] SueKeys = { "npc_sue_0", "npc_sue_1" };
 
         // 봄 · 여름 · 가을 · 겨울 순서 (SeasonEventService 의 기념품 순서와 같다)
@@ -38,7 +40,7 @@ namespace Erth.Art {
             BubbleKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
-            "npc_con_0", "npc_con_1", "portrait_con"
+            "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
@@ -71,6 +73,10 @@ namespace Erth.Art {
         public static Sprite Pier() => SpriteStore.Find(PierKey);
 
         public static Sprite Wisp() => SpriteStore.Find(WispKey);
+
+        public static Sprite LightningWarn() => SpriteStore.Find(LightningWarnKey);
+
+        public static Sprite Lightning() => SpriteStore.Find(LightningKey);
 
         public static Sprite Turtle() => SpriteStore.Find(TurtleKey);
 

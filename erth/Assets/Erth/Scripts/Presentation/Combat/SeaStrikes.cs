@@ -12,6 +12,7 @@ namespace Erth.Combat {
         private const float WaveLife = 6f;
         private const float WaveHeight = 12f;
         private const float WaveClear = 5f * Map.Px;
+        private const float PictureWidthScale = 2f;   // 번개 그림 폭: 도트 두 배 (길이만 늘인다)
         private static Sprite square;
 
         private enum Kind { Bolt, Wave, Lane, Coin }
@@ -24,6 +25,7 @@ namespace Erth.Combat {
         private readonly bool[] hit = new bool[2];
         private const float CoinRadius = 1.3f;
         private float length = BoltLength;
+        private bool usesPicture;
 
         private static Sprite Square() {
             if (square == null) {
@@ -40,7 +42,28 @@ namespace Erth.Combat {
             s.dir = dir.normalized;
             s.warn = warn;
             s.sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(s.dir.y, s.dir.x) * Mathf.Rad2Deg);
-            s.Fit(0.12f, new Color(1f, 0.9f, 0.3f, 0.5f));
+            var picture = FileArt.LightningWarn();
+            if (picture != null) {
+                s.ShowPicture(picture);
+            } else {
+                s.Fit(0.12f, new Color(1f, 0.9f, 0.3f, 0.5f));
+            }
+        }
+
+        /// <summary>세로로 그려진 번개 그림을 번개 길이만큼 늘여 방향에 맞춰 놓는다 (파일이 있을 때만).</summary>
+        private void ShowPicture(Sprite picture) {
+            usesPicture = true;
+            sr.sprite = picture;
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, angle - 90f);   // 그림의 위쪽이 번개 방향
+            sr.transform.localPosition = (Vector3)(dir * (BoltLength * 0.5f));   // 가운데 기준점이라 반 길이만큼 앞으로
+            sr.transform.localScale = StretchScale(picture.bounds.size, BoltLength, PictureWidthScale);
+            sr.color = new Color(1f, 1f, 1f, 0.65f);
+        }
+
+        /// <summary>세로 그림의 폭은 widthScale 배, 높이는 length 칸이 되게 하는 크기 배율.</summary>
+        public static Vector3 StretchScale(Vector2 spriteSize, float length, float widthScale) {
+            return new Vector3(widthScale, length / spriteSize.y, 1f);
         }
 
         /// <summary>돌진 예고선: warn 초 동안 길이만큼 깜빡이다 사라진다 (맞히지 않는다).</summary>
@@ -124,7 +147,13 @@ namespace Erth.Combat {
                 }
                 hasStruck = true;
                 age = 0f;
-                Fit(BoltHalfWidth * 2f, new Color(1f, 0.97f, 0.55f, 0.95f));
+                var strike = FileArt.Lightning();
+                if (usesPicture && strike != null) {
+                    ShowPicture(strike);
+                    sr.color = Color.white;
+                } else {
+                    Fit(BoltHalfWidth * 2f, new Color(1f, 0.97f, 0.55f, 0.95f));
+                }
                 g.Fx.Play("explode", origin + dir * 2f);
                 g.Cam.Shake(0.06f);
                 for (int i = 0; i < g.Players.Length; i++) {

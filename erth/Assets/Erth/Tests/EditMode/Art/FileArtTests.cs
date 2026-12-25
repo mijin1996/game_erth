@@ -115,5 +115,29 @@ namespace Erth.Tests.Art {
             Assert.IsNull(FileArt.TalkBubble());
             Assert.IsNotNull(Erth.Story.Npc.MarkerSprite());
         }
+    
+        [Test]
+        public void 번개_그림은_길이만_늘리고_폭은_정해진_배수로_둔다() {
+            // Arrange: 8x16 도트 = 0.5 x 1 칸
+            var size = new Vector2(0.5f, 1f);
+            // Act
+            var scale = Erth.Combat.SeaStrikes.StretchScale(size, 9f, 2f);
+            // Assert
+            Assert.AreEqual(2f, scale.x, 0.0001f);
+            Assert.AreEqual(9f, scale.y, 0.0001f);
+        }
+
+        [Test]
+        public void 번개_예고와_번개_그림이_있고_서로_다르다() {
+            Assert.IsNotNull(FileArt.LightningWarn());
+            Assert.IsNotNull(FileArt.Lightning());
+            Assert.AreNotSame(FileArt.LightningWarn(), FileArt.Lightning());
+        }
+
+        [Test]
+        public void 쌍단검_손그림과_수의_초상화_그림이_있다() {
+            Assert.IsNotNull(Resources.Load<Sprite>(SpriteStore.Folder + "/weapon_dagger"));
+            Assert.IsNotNull(FileArt.Portrait("sue"));
+        }
     }
 }
