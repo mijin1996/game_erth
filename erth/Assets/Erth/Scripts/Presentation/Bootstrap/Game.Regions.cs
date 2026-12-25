@@ -90,7 +90,7 @@ namespace Erth {
             if (place.Id != regions.CurrentId || place.Id == target.Id || RegionService.DockFor(Data.Regions, place, target) == null) {
                 return false;
             }
-            return IsAway ? target.Id == RegionState.HomeId : IsVolumeOpen(target.Id);
+            return IsAway ? target.Id == RegionState.HomeId : (target.Id == FinalService.RegionId ? IsFinalOpen : IsVolumeOpen(target.Id));
         }
 
         /// <summary>나루터 앞에서 공격 키(클릭): 고치거나 배를 탄다. 나루터 앞이 아니면 false.</summary>
@@ -136,6 +136,7 @@ namespace Erth {
         }
 
         private void MoveToRegion(RegionState next, GridPoint landing, string notice) {
+            ResetFinal();
             Spawner.Clear();
             regionBoss = null;
             regions = next;
@@ -164,6 +165,8 @@ namespace Erth {
                 return;
             }
             UpdateSeaMonsters(CurrentRegion);
+            UpdateLight(Time.deltaTime);
+            UpdateFinal(Time.deltaTime);
             bool wasHigh = IsHighTide;
             RefreshTide();
             if (IsHighTide != wasHigh) {
@@ -241,8 +244,7 @@ namespace Erth {
         private const string RuruId = "ruru";
 
         private bool TalkMarketNpc(string id) {
-            var region = Data.Regions.Find(MarketService.RegionId);
-            var spot = region?.Npcs?.FirstOrDefault(n => n.Id == id);
+            var spot = Data.Regions.List.SelectMany(r => r.Npcs ?? new RegionNpc[0]).FirstOrDefault(n => n.Id == id);
             if (spot == null) {
                 return false;
             }
@@ -256,6 +258,9 @@ namespace Erth {
                 return true;
             }
             if (TryNeighborNews(id)) {
+                return true;
+            }
+            if (TalkFestivalNpc(id)) {
                 return true;
             }
             bool isOpen = MarketService.IsShopOpen(regions);
@@ -315,8 +320,8 @@ namespace Erth {
             }
             var spot = RegionService.SpawnPoint(region, Random.value, Random.value);
             var pos = RegionTile(region, spot.X, spot.Y);
-            if (IsInBossArena(pos)) {
-                return;
+            if (IsInBossArena(pos) || (region.IsDark && IsInLight(pos))) {
+                return;   // 등불 안은 안전해서 괴물이 나오지 않는다
             }
             foreach (var p in ActivePlayers()) {
                 if (Vector2.Distance(p.Position, pos) < SpawnAwayFromPlayers) {
@@ -341,7 +346,12 @@ namespace Erth {
             regions = regions.Clear(region.Id);
             regionBoss = null;
             SayDialogue(enemyId + "Done", () => {
-                Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요" : "도리의 상점과 루루의 재봉이 열렸어요");
+                if (region.Id == FinalService.RegionId) {
+                    PlayEnding();
+                    return;
+                }
+                Hud.Toast(region.Id == SeaId ? "쌍단검을 얻었어요 — Q 로 바꿔 들어요"
+                    : region.Id == PatternService.RegionId ? "콘의 무늬가 열렸어요 — 콘에게 말을 걸어요" : "도리의 상점과 루루의 재봉이 열렸어요");
                 Save();
             });
         }

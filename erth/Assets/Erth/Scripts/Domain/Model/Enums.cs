@@ -19,7 +19,11 @@ namespace Erth.Domain.Model {
         TurtleCycle,
         // 시장 (뒤에만 더한다)
         Charge,
-        ScaleCycle
+        ScaleCycle,
+        // 축제 (뒤에만 더한다)
+        ClownCycle,
+        // 마지막 장 (뒤에만 더한다)
+        AshCycle
     }
 
     public enum PageType {
@@ -33,7 +37,9 @@ namespace Erth.Domain.Model {
         NightCatch,
         // 3권 (뒤에만 더한다)
         SellCount,
-        CookKinds
+        CookKinds,
+        // 4권 (뒤에만 더한다)
+        FriendCount
     }
 
     public enum SpellShape {

@@ -64,6 +64,10 @@ namespace Erth.Domain.Service {
 
         /// <summary>열린 권마다 앞 장부터 차례로, 조건을 채운 장을 끝낸다. 앞 장이 안 끝났으면 뒤 장은 기다린다.</summary>
         public static VolumeStep Tick(IReadOnlyList<VolumeSpec> specs, VolumeState state, bool bookOneDone, RegionState regions) {
+            return Tick(specs, state, bookOneDone, new VolumeWorld(regions));
+        }
+
+        public static VolumeStep Tick(IReadOnlyList<VolumeSpec> specs, VolumeState state, bool bookOneDone, VolumeWorld world) {
             var completed = new List<(string, int)>();
             foreach (var spec in specs) {
                 if (!IsOpen(specs, state, spec.Id, bookOneDone)) {
@@ -76,7 +80,7 @@ namespace Erth.Domain.Service {
                     if (pages[i]) {
                         continue;
                     }
-                    if (!IsMet(spec.Pages[i], progress, regions)) {
+                    if (!IsMet(spec.Pages[i], progress, world)) {
                         break;
                     }
                     pages[i] = true;
@@ -150,8 +154,12 @@ namespace Erth.Domain.Service {
         }
 
         /// <summary>화면에 보일 장의 목표 글. 밤 물고기는 센 수를 덧붙인다.</summary>
-        public static string Objective(PageSpec page, VolumeProgress progress) {
+        public static string Objective(PageSpec page, VolumeProgress progress, VolumeWorld world = null) {
             switch (page.Type) {
+                case PageType.BuildCount:
+                    return $"{page.Objective} {Math.Min(world?.Built(page.Target) ?? 0, page.Count)}/{page.Count}";
+                case PageType.FriendCount:
+                    return $"{page.Objective} {Math.Min(world?.Friends ?? 0, page.Count)}/{page.Count}";
                 case PageType.NightCatch:
                     return $"{page.Objective} {Math.Min(progress.Catch, page.Count)}/{page.Count}";
                 case PageType.SellCount:
@@ -174,7 +182,8 @@ namespace Erth.Domain.Service {
             return p with { Pages = pages };
         }
 
-        private static bool IsMet(PageSpec page, VolumeProgress progress, RegionState regions) {
+        private static bool IsMet(PageSpec page, VolumeProgress progress, VolumeWorld world) {
+            var regions = world.Regions;
             switch (page.Type) {
                 case PageType.RepairRegion:
                     return regions.Contains(page.Target);
@@ -187,6 +196,10 @@ namespace Erth.Domain.Service {
                     return progress.Sold >= page.Count;
                 case PageType.CookKinds:
                     return DishKinds(progress) >= page.Count;
+                case PageType.BuildCount:
+                    return world.Built(page.Target) >= page.Count;
+                case PageType.FriendCount:
+                    return world.Friends >= page.Count;
                 default:
                     return false;
             }

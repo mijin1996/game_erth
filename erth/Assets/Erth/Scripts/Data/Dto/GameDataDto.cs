@@ -26,6 +26,44 @@ namespace Erth.Data.Dto {
         public RegionDto[] regions;
         public VolumeDto[] volumes;
         public ScaleDto scale;
+        public LightDto light;
+        public PatternDto[] patterns;
+        public FinaleDto finale;
+    }
+
+    [Serializable]
+    public class FinaleDto {
+        public float emberX;
+        public float emberY;
+        public int emberHp;
+        public float drainSeconds;
+        public float emberReach;
+        public WaveDto[] waves;
+        public float standSeconds;
+        public float shieldOffSeconds;
+        public float walkEvery;
+        public float walkSeconds;
+    }
+
+    [Serializable]
+    public class WaveDto {
+        public string enemy;
+        public int count;
+    }
+
+    [Serializable]
+    public class PatternDto {
+        public string id;
+        public string name;
+        public int price;
+    }
+
+    [Serializable]
+    public class LightDto {
+        public float lanternRadius;
+        public float heroRadius;
+        public float minGap;
+        public int maxPerRegion;
     }
 
     [Serializable]
@@ -69,6 +107,8 @@ namespace Erth.Data.Dto {
         public string bossEnemy;   // 이 지역의 보스 몬스터 id
         public int bossPage;       // 이 쪽(0부터)을 끝낸 뒤 보스가 나온다 (0이면 2)
         public RegionNpcDto[] npcs;
+        public bool dark;          // 어두운 지역 (등불을 켠 곳만 보인다)
+        public string ground;      // 바닥 종류 ("snow" 등, 없으면 모래)
     }
 
     [Serializable]

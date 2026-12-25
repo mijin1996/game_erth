@@ -20,7 +20,7 @@ namespace Erth.Tests {
         public void 데이터에_바다의_이야기가_네_장으로_있다() {
             var sea = Specs.First(v => v.Id == Sea);
 
-            Assert.AreEqual(2, Specs.Count, "바다와 시장");
+            Assert.AreEqual(3, Specs.Count, "바다 · 시장 · 축제");
             Assert.AreEqual("바다의 이야기", sea.Name);
             Assert.AreEqual(VolumeService.FirstId, sea.OpensAfter);
             CollectionAssert.AreEqual(

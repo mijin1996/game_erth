@@ -12,6 +12,11 @@ namespace Erth.Domain.Model {
         public static ScaleSpec Default { get; } = new ScaleSpec(150, 100, 70);
     }
 
+    /// <summary>장 조건을 따질 때 필요한 세상 모습: 지역 표식, 지은 건물 수(id → 수), 사귄 주민 수.</summary>
+    public sealed record VolumeWorld(RegionState Regions, System.Func<string, int> CountBuilt = null, int Friends = 0) {
+        public int Built(string id) => CountBuilt == null ? 0 : CountBuilt(id);
+    }
+
     public sealed record VolumeState(IReadOnlyList<VolumeProgress> List) {
         public static VolumeState None { get; } = new VolumeState(new VolumeProgress[0]);
 

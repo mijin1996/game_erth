@@ -98,6 +98,16 @@ namespace Erth.Data.Dto {
         public string[] regionsUnlocked;   // 열린 지역 (집 제외). 없으면 집만
         public string[] regionsCleared;    // 지역에서 끝낸 일 (바다 보스 · 수 구출). 없으면 없음
         public VolumeProgressDto[] volumes;   // 2권부터의 진행. 없으면 모두 시작 전
+        public int patternOwned;             // 4권: 산 무늬(비트)
+        public int patternWorn;              // 입은 무늬 번호 + 1 (0 = 없음)
+        public LanternDto[] lanterns;         // 4권: 켠 등불. 없으면 없음
+    }
+
+    [Serializable]
+    public class LanternDto {
+        public string region;
+        public float x;
+        public float y;
     }
 
     [Serializable]

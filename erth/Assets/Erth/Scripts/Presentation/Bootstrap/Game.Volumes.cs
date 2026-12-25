@@ -11,6 +11,9 @@ namespace Erth {
         private VolumeState volumes = VolumeState.None;
 
         public VolumeState Volumes => volumes;
+
+        /// <summary>장 조건을 따질 지금 세상: 지역 표식 · 지은 건물 수 · 사귄 주민 수.</summary>
+        public VolumeWorld VolumeNow => new VolumeWorld(regions, Village.Count, NeighborService.FriendCount(neighbors));
         public IReadOnlyList<string> CompletedVolumeIds => VolumeService.CompletedIds(Data.Volumes, volumes);
         private bool IsBookOneDone => Story.Stage == StoryStage.Done;
 
@@ -59,10 +62,10 @@ namespace Erth {
                     done += p ? 1 : 0;
                 }
                 title ??= $"{spec.Name} {done}/{spec.Pages.Count}";
-                lines.Add(VolumeService.Objective(spec.Pages[next], progress));
+                lines.Add(VolumeService.Objective(spec.Pages[next], progress, VolumeNow));
             }
             if (lines.Count == 0) {
-                return false;
+                return TryFinalQuest(out quest);
             }
             // 권이 둘 이상 열려 있으면 순서가 자유이니 목표를 모두 보여 준다
             quest = lines.Count == 1 ? (title, lines[0]) : ("이야기책", string.Join("\n", lines));
@@ -73,8 +76,9 @@ namespace Erth {
             if (Dialogue.IsOpen) {
                 return;
             }
-            var step = VolumeService.Tick(Data.Volumes, volumes, IsBookOneDone, regions);
+            var step = VolumeService.Tick(Data.Volumes, volumes, IsBookOneDone, VolumeNow);
             volumes = step.State;
+            UpdateFinalOpen();
             foreach (var (id, index) in step.Completed) {
                 var spec = Data.Volumes.First(v => v.Id == id);
                 Fx.Play("page", Players[0].Position, 0f, "STORY!");

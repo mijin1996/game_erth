@@ -37,7 +37,8 @@ namespace Erth.Art {
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
             BubbleKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
-            WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1]
+            WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
+            "npc_con_0", "npc_con_1", "portrait_con"
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
@@ -77,6 +78,14 @@ namespace Erth.Art {
         public static Sprite Boar() => SpriteStore.Find("enemy_boar_0");
 
         public static Sprite ScaleBoss() => SpriteStore.Find("boss_scale_0");
+
+        public static Sprite Wraith() => SpriteStore.Find("enemy_wraith_0");
+
+        public static Sprite KingBoss() => SpriteStore.Find("boss_king_0");
+
+        public static Sprite ClownBoss() => SpriteStore.Find("boss_clown_0");
+
+        public static Sprite Portrait(string id) => SpriteStore.Find($"portrait_{id}");
 
         public static Sprite Neighbor(string id, int frame) => SpriteStore.Find($"npc_{id}_{Mathf.Abs(frame) % 2}");
 

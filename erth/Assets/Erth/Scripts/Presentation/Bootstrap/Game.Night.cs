@@ -99,6 +99,8 @@ namespace Erth {
                 FailInvasion();
                 RespawnAll(true);
                 DayNight.Sleep();
+            } else if (IsFinalFight) {
+                RetryFinal();
             } else if (IsRegionBossFight) {
                 RetryRegionBoss();
             } else if (BossFight()) {

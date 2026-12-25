@@ -10,8 +10,11 @@ namespace Erth.World {
     public sealed class RegionView : MonoBehaviour {
         private const int GroundOrder = -30000;
         private const string BoatHint = "BOAT";
+        private const string LampId = "lamp";
         private static readonly Color Sand = new Color32(0xe6, 0xcf, 0x9a, 0xff);
         private static readonly Color Water = new Color32(0x3b, 0x82, 0xc4, 0xff);
+        private static readonly Color Snow = new Color32(0xe8, 0xef, 0xf7, 0xff);
+        private static readonly Color Ash = new Color32(0x6b, 0x68, 0x70, 0xff);
         private static readonly Color Mud = new Color32(0x9a, 0x82, 0x68, 0xff);
 
         private sealed class Built {
@@ -24,7 +27,24 @@ namespace Erth.World {
         private readonly List<(RegionSpec region, Npc npc)> sues = new List<(RegionSpec, Npc)>();
         // 시장 주민: 구해야 하는 주민은 지역판과 섬판 둘을 만든다 (isHome = 섬판)
         private readonly List<(RegionSpec place, string id, bool isHome, bool isRescue, Npc npc)> people = new List<(RegionSpec, string, bool, bool, Npc)>();
-        private Sprite flatWater, flatSand, flatMud;
+        private Sprite flatWater, flatSand, flatMud, flatSnow, flatAsh;
+        // 어두운 지역의 덮개: 한 칸을 VeilPerTile 칸으로 쪼갠 낮은 해상도 그림을 부드럽게 늘려 쓴다
+        private const int VeilPerTile = 2;
+        private const float VeilMaxAlpha = 0.94f;
+        private const int VeilOrder = 20000;
+        private static readonly Color32 VeilColor = new Color32(0x07, 0x0a, 0x1e, 0xff);
+        private sealed class Veil {
+            public RegionSpec Region;
+            public Texture2D Texture;
+            public Color32[] Pixels;
+            public GameObject Root;
+            public int LanternCount = -1;
+            public Vector2 LastHero = new Vector2(-999f, -999f);
+        }
+        private readonly List<Veil> veils = new List<Veil>();
+        // 켠 등불 그림: 가로등 그림을 재사용한다 (등불 전용 그림이 생기면 교체)
+        private readonly List<GameObject> lanterns = new List<GameObject>();
+        private int shownLanterns = -1;
         private bool isShownHigh;
 
         public void Build() {
@@ -36,12 +56,20 @@ namespace Erth.World {
             piers.Clear();
             sues.Clear();
             people.Clear();
+            veils.Clear();
+            lanterns.Clear();
+            shownLanterns = -1;
             flatWater = FileArt.TileWater() ?? Flat(Water);
             flatSand = FileArt.TileSand() ?? Flat(Sand);
             flatMud = FileArt.TileMud() ?? Flat(Mud);
+            flatAsh = Flat(Ash);   // 재의 왕국 타일 그림이 생기기 전까지 평면 색
+            flatSnow = Flat(Snow);   // 눈 타일 그림이 생기기 전까지 평면 색
             foreach (var region in g.Data.Regions.List) {
                 if (region.Land != null && region.Land.Count > 0) {
                     BuildGround(g, region);
+                }
+                if (region.IsDark) {
+                    BuildVeil(g, region);
                 }
                 foreach (var target in g.Data.Regions.List) {
                     var dock = target.Id == region.Id ? null : RegionService.DockFor(g.Data.Regions, region, target);
@@ -80,7 +108,7 @@ namespace Erth.World {
                     tile.transform.SetParent(b.Root.transform, false);
                     tile.transform.position = g.RegionTile(region, tx + 0.5f, ty + 0.5f);
                     var sr = tile.AddComponent<SpriteRenderer>();
-                    sr.sprite = isLand ? flatSand : flatWater;
+                    sr.sprite = isLand ? (region.Ground == "snow" ? flatSnow : region.Ground == "ash" ? flatAsh : flatSand) : flatWater;
                     sr.sortingOrder = GroundOrder;
                     if (isFlat) {
                         b.Flats.Add(sr);
@@ -89,6 +117,85 @@ namespace Erth.World {
             }
             built[region.Id] = b;
             ShowFlats(b, false);
+        }
+
+        private void BuildVeil(Game g, RegionSpec region) {
+            int w = region.Width * VeilPerTile, h = region.Height * VeilPerTile;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var root = new GameObject("Veil_" + region.Id);
+            root.transform.SetParent(transform, false);
+            root.transform.position = g.RegionOrigin(region);
+            var sr = root.AddComponent<SpriteRenderer>();
+            sr.sprite = Sprite.Create(texture, new Rect(0, 0, w, h), Vector2.zero, VeilPerTile);
+            sr.sortingOrder = VeilOrder;
+            veils.Add(new Veil { Region = region, Texture = texture, Pixels = new Color32[w * h], Root = root });
+        }
+
+        // 등불 수가 바뀌었거나 주인공이 움직였을 때만 다시 칠한다
+        private void UpdateVeils(Game g, string current) {
+            foreach (var v in veils) {
+                bool shown = v.Region.Id == current;
+                v.Root.SetActive(shown);
+                if (!shown) {
+                    continue;
+                }
+                var heroes = new List<GridPoint>();
+                foreach (var p in g.ActivePlayers()) {
+                    if (!p.IsDown) {
+                        heroes.Add(g.RegionLocal(p.Position));
+                    }
+                }
+                var first = heroes.Count > 0 ? new Vector2(heroes[0].X, heroes[0].Y) : Vector2.zero;
+                int count = g.Light.CountIn(v.Region.Id);
+                if (count == v.LanternCount && (first - v.LastHero).sqrMagnitude < 0.0025f) {
+                    continue;
+                }
+                v.LanternCount = count;
+                v.LastHero = first;
+                PaintVeil(g, v, heroes);
+            }
+        }
+
+        private void UpdateLanterns(Game g, string current) {
+            var all = g.Light.Lanterns;
+            if (all.Count != shownLanterns) {
+                foreach (var old in lanterns) {
+                    Destroy(old);
+                }
+                lanterns.Clear();
+                foreach (var l in all) {
+                    var region = g.Data.Regions.Find(l.RegionId);
+                    if (region == null) {
+                        continue;
+                    }
+                    var go = new GameObject("Lantern_" + l.RegionId);
+                    go.transform.SetParent(transform, false);
+                    go.transform.position = g.RegionTile(region, l.At.X, l.At.Y);
+                    go.AddComponent<SpriteRenderer>().sprite = WorldArt.Building(LampId, 1);
+                    go.AddComponent<YSort>().isStatic = true;
+                    go.name = "Lantern_" + l.RegionId;
+                    lanterns.Add(go);
+                }
+                shownLanterns = all.Count;
+            }
+            for (int i = 0; i < lanterns.Count; i++) {
+                lanterns[i].SetActive(all[i].RegionId == current);
+            }
+        }
+
+        private static void PaintVeil(Game g, Veil v, IReadOnlyList<GridPoint> heroes) {
+            int w = v.Region.Width * VeilPerTile, h = v.Region.Height * VeilPerTile;
+            for (int py = 0; py < h; py++) {
+                float ty = v.Region.Height - (py + 0.5f) / VeilPerTile;   // 글 좌표(위에서 아래로)
+                for (int px = 0; px < w; px++) {
+                    float dark = g.DarknessAt((px + 0.5f) / VeilPerTile, ty, heroes);
+                    var c = VeilColor;
+                    c.a = (byte)(255f * VeilMaxAlpha * dark);
+                    v.Pixels[py * w + px] = c;
+                }
+            }
+            v.Texture.SetPixels32(v.Pixels);
+            v.Texture.Apply();
         }
 
         // 섬은 다른 지역마다, 다른 지역은 섬으로만 나루터가 있다
@@ -135,6 +242,7 @@ namespace Erth.World {
 
         // 그림 파일이 없으면 할머니 그림에 주민 색만 입힌다
         private static readonly Dictionary<string, Color> PersonTint = new Dictionary<string, Color> {
+            { "pipi", new Color(0.95f, 0.8f, 0.55f) }, { "dudu", new Color(0.7f, 0.7f, 0.75f) }, { "byeol", new Color(0.7f, 0.65f, 1f) },
             { "dori", new Color(0.85f, 0.65f, 0.45f) }, { "mori", new Color(0.55f, 0.85f, 0.55f) }, { "ruru", new Color(1f, 0.7f, 0.85f) }
         };
 
@@ -202,6 +310,8 @@ namespace Erth.World {
                 ShowFlats(b, g.IsHighTide);
                 isShownHigh = g.IsHighTide;
             }
+            UpdateVeils(g, current);
+            UpdateLanterns(g, current);
             foreach (var (region, npc) in sues) {
                 bool isHome = region.Id == RegionState.HomeId;
                 bool shown = region.Id == current && (isHome ? g.IsSueRescued : !g.IsSueRescued);

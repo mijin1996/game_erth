@@ -73,7 +73,7 @@ namespace Erth.Data.Mapper {
                 Zones(d.zones),
                 Regions(d.regions, d.world),
                 Volumes(d.volumes),
-                Scale(d.scale));
+                Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -139,7 +139,8 @@ namespace Erth.Data.Mapper {
                 r.npcX > 0f ? new GridPoint(r.npcX, r.npcY) : null,
                 r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null,
                 BossEnemyOf(r), r.bossPage > 0 ? r.bossPage : 2,
-                Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null))));
+                Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null)),
+                r.dark, r.ground ?? ""));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });
@@ -158,6 +159,41 @@ namespace Erth.Data.Mapper {
                 return ScaleSpec.Default;
             }
             return new ScaleSpec(d.highPercent, d.midPercent, d.lowPercent);
+        }
+
+        // light 가 없거나 값이 이상한 옛 데이터는 기본 불빛 (등불이 주인공 빛보다 넓어야 한다)
+        private static LightSpec Light(LightDto d) {
+            if (d == null || d.heroRadius <= 0f || d.lanternRadius <= d.heroRadius || d.minGap <= 0f || d.maxPerRegion <= 0) {
+                return LightSpec.Default;
+            }
+            return new LightSpec(d.lanternRadius, d.heroRadius, d.minGap, d.maxPerRegion);
+        }
+
+        // finale 이 없거나 값이 이상한 옛 데이터는 기본 마지막 장 수치
+        private static FinaleSpec Finale(FinaleDto d) {
+            var waves = new List<WaveSpec>();
+            foreach (var w in d?.waves ?? Array.Empty<WaveDto>()) {
+                if (w != null && !string.IsNullOrEmpty(w.enemy) && w.count > 0) {
+                    waves.Add(new WaveSpec(w.enemy, w.count));
+                }
+            }
+            if (d == null || waves.Count == 0 || d.emberHp <= 0 || d.drainSeconds <= 0f || d.emberReach <= 0f
+                || d.standSeconds <= 0f || d.shieldOffSeconds <= 0f || d.walkEvery <= 0f || d.walkSeconds <= 0f) {
+                return FinaleSpec.Default;
+            }
+            return new FinaleSpec(new GridPoint(d.emberX, d.emberY), d.emberHp, d.drainSeconds, d.emberReach, waves,
+                d.standSeconds, d.shieldOffSeconds, d.walkEvery, d.walkSeconds);
+        }
+
+        // patterns 가 없던 옛 데이터는 무늬 없이 (값이 0 이하이거나 이름이 없는 것은 뺀다)
+        private static IReadOnlyList<PatternSpec> Patterns(PatternDto[] dtos) {
+            var list = new List<PatternSpec>();
+            foreach (var p in dtos ?? Array.Empty<PatternDto>()) {
+                if (p != null && !string.IsNullOrEmpty(p.id) && p.price > 0) {
+                    list.Add(new PatternSpec(p.id, string.IsNullOrEmpty(p.name) ? p.id : p.name, p.price));
+                }
+            }
+            return list;
         }
 
         // volumes 가 없던 옛 데이터는 숲 한 권만

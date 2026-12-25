@@ -127,6 +127,113 @@
                     "homeY": 0.0
                 }
             ]
+        },
+        {
+            "id": "festival",
+            "name": "축제",
+            "width": 48,
+            "height": 32,
+            "landingX": 6.0,
+            "landingY": 17.0,
+            "dockX": 3.0,
+            "dockY": 17.0,
+            "repairWood": 40,
+            "tideHours": 0.0,
+            "land": [
+                {
+                    "x0": 1,
+                    "y0": 6,
+                    "x1": 46,
+                    "y1": 28
+                }
+            ],
+            "flats": [],
+            "spawnEnemy": "wraith",
+            "spawnCap": 3,
+            "bossX": 41.0,
+            "bossY": 17.0,
+            "npcX": 0.0,
+            "npcY": 0.0,
+            "homeDockX": 36.0,
+            "homeDockY": 27.5,
+            "dark": true,
+            "ground": "snow",
+            "arena": {
+                "x0": 34,
+                "y0": 10,
+                "x1": 45,
+                "y1": 24
+            },
+            "bossEnemy": "clown",
+            "bossPage": 2,
+            "npcs": [
+                {
+                    "id": "pipi",
+                    "x": 8.0,
+                    "y": 13.0,
+                    "homeX": 17.0,
+                    "homeY": 22.0
+                },
+                {
+                    "id": "con",
+                    "x": 14.0,
+                    "y": 21.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                },
+                {
+                    "id": "dudu",
+                    "x": 20.0,
+                    "y": 13.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                },
+                {
+                    "id": "byeol",
+                    "x": 26.0,
+                    "y": 21.0,
+                    "homeX": 0.0,
+                    "homeY": 0.0
+                }
+            ]
+        },
+        {
+            "id": "ash",
+            "name": "재의 왕국",
+            "width": 48,
+            "height": 32,
+            "landingX": 6.0,
+            "landingY": 17.0,
+            "dockX": 3.0,
+            "dockY": 17.0,
+            "repairWood": 0,
+            "tideHours": 0.0,
+            "land": [
+                {
+                    "x0": 1,
+                    "y0": 6,
+                    "x1": 46,
+                    "y1": 28
+                }
+            ],
+            "flats": [],
+            "spawnEnemy": "",
+            "spawnCap": 0,
+            "bossX": 38.0,
+            "bossY": 17.0,
+            "npcX": 0.0,
+            "npcY": 0.0,
+            "homeDockX": 44.0,
+            "homeDockY": 27.5,
+            "arena": {
+                "x0": 2,
+                "y0": 7,
+                "x1": 45,
+                "y1": 27
+            },
+            "bossEnemy": "king",
+            "bossPage": 99,
+            "ground": "ash"
         }
     ],
     "zones": {
@@ -273,6 +380,66 @@
             "thanksGold": 6,
             "clothesPart": "Accessory",
             "clothesIndex": 2
+        },
+        {
+            "id": "con",
+            "name": "콘",
+            "season": 3,
+            "day": 6,
+            "likes": "Cherrysalmon",
+            "news": [
+                "눈 위에 그림을 그리면 금방 덮이지만, 그래서 더 좋아.",
+                "옷에 무늬를 그려 줄 수 있어. 광대만 물리쳐 주면!",
+                "오늘은 어떤 색이 눈에 어울릴까?"
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Hat",
+            "clothesIndex": 3
+        },
+        {
+            "id": "pipi",
+            "name": "삐삐",
+            "season": 3,
+            "day": 14,
+            "likes": "Jam",
+            "news": [
+                "어둠 속에서도 노래는 들렸어. 네가 불을 켜 준 덕분이야.",
+                "축제 날엔 내가 신호를 불어. 기대해!",
+                "휘파람은 추울수록 맑게 울려."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Accessory",
+            "clothesIndex": 3
+        },
+        {
+            "id": "dudu",
+            "name": "두두",
+            "season": 3,
+            "day": 21,
+            "likes": "FrostRadish",
+            "news": [
+                "서리무는 눈 속에서 더 달아져. 신기하지?",
+                "겨울 밭도 쉬는 게 아니야, 힘을 모으는 거지.",
+                "호미 손잡이를 새로 깎았어."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Hat",
+            "clothesIndex": 4
+        },
+        {
+            "id": "byeol",
+            "name": "별",
+            "season": 3,
+            "day": 27,
+            "likes": "Stirfry",
+            "news": [
+                "밤하늘 별자리가 오늘은 평소보다 또렷해.",
+                "마법은 책에서 시작해서 손에서 끝나는 거야.",
+                "등불 하나가 별 하나만큼 소중해."
+            ],
+            "thanksGold": 7,
+            "clothesPart": "Eyes",
+            "clothesIndex": 1
         }
     ],
     "version": 2,
@@ -539,6 +706,53 @@
             "chargeSeconds": 0.9,
             "pattern": "scaleCycle",
             "bulletSpeed": 140.0,
+            "contactDamage": 1,
+            "gold": 0
+        },
+        {
+            "id": "wraith",
+            "name": "서리 망령",
+            "hp": 8,
+            "speed": 20.0,
+            "aggroRange": 96.0,
+            "loseRange": 170.0,
+            "shootRange": 100.0,
+            "shootInterval": 2.6,
+            "chargeSeconds": 0.7,
+            "pattern": "ring8",
+            "bulletSpeed": 50.0,
+            "contactDamage": 1,
+            "gold": 4,
+            "weakTo": "fire",
+            "weakScale": 1.5
+        },
+        {
+            "id": "clown",
+            "name": "눈먼 광대",
+            "hp": 200,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.2,
+            "chargeSeconds": 0.8,
+            "pattern": "clownCycle",
+            "bulletSpeed": 52.0,
+            "contactDamage": 1,
+            "gold": 0
+        },
+        {
+            "id": "king",
+            "name": "잿빛 왕",
+            "hp": 400,
+            "speed": 0.0,
+            "aggroRange": 0.0,
+            "loseRange": 0.0,
+            "shootRange": 0.0,
+            "shootInterval": 2.0,
+            "chargeSeconds": 0.8,
+            "pattern": "ashCycle",
+            "bulletSpeed": 55.0,
             "contactDamage": 1,
             "gold": 0
         }
@@ -1213,6 +1427,115 @@
                         "text": "도리의 상점과 루루의 재봉이 열렸다!"
                     }
                 ]
+            },
+            {
+                "id": "volumeFestival",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "할머니의 이야기책에 새 표지가 떠오른다. 「축제의 이야기」."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "겨울 축제가 열렸단다. 먼저 마을에 가로등을 다섯 개 세워 보렴. 섬 남쪽에 축제로 가는 나루터도 하나 더 생겼어."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "축제 광장은 캄캄하대! 등불을 켠 곳만 보이고, 불빛 안에서는 안전하대. 돌을 챙겨 가자!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 마을에 가로등 5개 짓기."
+                    }
+                ]
+            },
+            {
+                "id": "pipiMeet",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "캄캄한 광장 어귀, 얼어붙은 종탑 아래서 참새 한 마리가 떨고 있다."
+                    },
+                    {
+                        "speaker": "삐삐",
+                        "text": "누구세요? 불이 꺼지고 광대가 나타난 뒤로 아무것도 안 보여서 못 날았어요!"
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "등불을 켜 줄게. 우리 섬으로 같이 가자!"
+                    },
+                    {
+                        "speaker": "삐삐",
+                        "text": "정말요? 나는 삐삐, 악사예요. 딸기잼을 좋아해요!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "삐삐가 마을에 살게 되었다."
+                    }
+                ]
+            },
+            {
+                "id": "clownDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "눈먼 광대를 감싸던 재가 씻겨 나가고, 광장에 불꽃이 피어오른다."
+                    },
+                    {
+                        "speaker": "눈먼 광대",
+                        "text": "…보이지 않아서 그림자만 쫓았구나. 미안하다."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "콘이 무늬를 그려 주기로 했다!"
+                    }
+                ]
+            },
+            {
+                "id": "finalOpen",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "네 권의 이야기가 모두 채워지자, 이야기책의 마지막 장이 떠오른다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "이제 재의 왕국으로 갈 때가 되었구나. 섬 남쪽 끝에 새 나루터가 열렸단다."
+                    },
+                    {
+                        "speaker": "모모",
+                        "text": "왕은 불을 독차지한 외로운 마음이래. 우리 불씨를 함께 지켜 보자!"
+                    },
+                    {
+                        "speaker": "",
+                        "text": "목표: 재의 왕국에서 불씨 지키기."
+                    }
+                ]
+            },
+            {
+                "id": "kingDone",
+                "lines": [
+                    {
+                        "speaker": "",
+                        "text": "잿빛 왕을 감싸던 재가 씻겨 나가고, 왕의 손에 작은 불씨 하나가 남는다."
+                    },
+                    {
+                        "speaker": "잿빛 왕",
+                        "text": "…불은 나눌수록 커지는 것이었구나. 혼자 쥐고 있어서 늘 추웠다."
+                    },
+                    {
+                        "speaker": "{me}",
+                        "text": "같이 쓰면 돼. 우리 불씨를 나눠 줄게."
+                    },
+                    {
+                        "speaker": "",
+                        "text": "재의 왕국에 초록이 돌아오고, 이야기책의 마지막 장이 닫힌다."
+                    },
+                    {
+                        "speaker": "할머니",
+                        "text": "이제 너희가 이야기를 들려주렴."
+                    }
+                ]
             }
         ],
         "pages": [
@@ -1811,11 +2134,107 @@
                     "seconds": 0.0
                 }
             ]
+        },
+        {
+            "id": "festival",
+            "name": "축제의 이야기",
+            "opensAfter": "forest",
+            "pages": [
+                {
+                    "title": "불 밝히기",
+                    "grandma": "겨울이면 축제가 선단다. 먼저 우리 마을에 가로등을 다섯 개 세워 불을 밝혀 보렴.",
+                    "objective": "마을에 가로등 짓기",
+                    "type": "buildCount",
+                    "target": "lamp",
+                    "count": 5,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "삐삐를 찾아요",
+                    "grandma": "축제 광장에서 참새 삐삐가 어둠에 갇혔다는구나. 나루터를 고쳐 가 보렴.",
+                    "objective": "축제에서 삐삐 구하기",
+                    "type": "rescueNpc",
+                    "target": "pipi",
+                    "count": 1,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "친구 사귀기",
+                    "grandma": "축제는 함께 즐겨야 제맛이지. 이웃들과 이야기하고 선물도 나눠 보렴.",
+                    "objective": "주민과 친구 되기",
+                    "type": "friendCount",
+                    "target": "",
+                    "count": 3,
+                    "seconds": 0.0
+                },
+                {
+                    "title": "눈먼 광대",
+                    "grandma": "광장 끝에서 눈먼 광대가 불꽃을 훔쳐 갔구나. 정화해 주렴.",
+                    "objective": "축제 끝 눈먼 광대 정화",
+                    "type": "purifyBoss",
+                    "target": "festival",
+                    "count": 1,
+                    "seconds": 0.0
+                }
+            ]
         }
     ],
     "scale": {
         "highPercent": 150,
         "midPercent": 100,
         "lowPercent": 70
+    },
+    "light": {
+        "lanternRadius": 4.5,
+        "heroRadius": 1.6,
+        "minGap": 3.0,
+        "maxPerRegion": 12
+    },
+    "patterns": [
+        {
+            "id": "stripe",
+            "name": "줄무늬",
+            "price": 20
+        },
+        {
+            "id": "dots",
+            "name": "물방울",
+            "price": 20
+        },
+        {
+            "id": "star",
+            "name": "별",
+            "price": 30
+        },
+        {
+            "id": "check",
+            "name": "체크",
+            "price": 30
+        }
+    ],
+    "finale": {
+        "emberX": 24.0,
+        "emberY": 17.0,
+        "emberHp": 10,
+        "drainSeconds": 2.0,
+        "emberReach": 2.5,
+        "waves": [
+            {
+                "enemy": "slime",
+                "count": 4
+            },
+            {
+                "enemy": "red",
+                "count": 6
+            },
+            {
+                "enemy": "wraith",
+                "count": 8
+            }
+        ],
+        "standSeconds": 3.0,
+        "shieldOffSeconds": 8.0,
+        "walkEvery": 20.0,
+        "walkSeconds": 6.0
     }
 }
