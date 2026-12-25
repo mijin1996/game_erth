@@ -138,7 +138,13 @@ namespace Erth.UI {
         /// <summary>끝낸 목표를 넘겨 보는 &lt; &gt;. 없을 때만 더한다.</summary>
         public bool EnsureGear() {
             var face = settingsButton.transform;
-            if (Deep(face, "Gear") != null) {
+            var existing = Deep(face, "Gear");
+            if (existing != null) {
+                // 씬에 저장된 어두운 옛 톱니는 밝은 그림으로 (저장은 안 건드림)
+                var image = existing.GetComponent<Image>();
+                if (image != null && Application.isPlaying) {
+                    image.sprite = WorldArt.Gear();
+                }
                 return false;
             }
             UiKit.SetButtonText(settingsButton, "");
@@ -699,12 +705,35 @@ namespace Erth.UI {
             }
         }
 
+        private const float MailDimAlpha = 0.35f;
+
+        /// <summary>편지 아이콘 밝기 — 의뢰가 없으면 어둡게(자리는 그대로).</summary>
+        public static float MailAlpha(bool hasRequests) {
+            return hasRequests ? 1f : MailDimAlpha;
+        }
+
+        /// <summary>새 의뢰 편지 흔들림 각도 — 1초에 한 번 짧게, 나머지는 가만히.</summary>
+        public static float MailShake(float time) {
+            float phase = time % 1.5f;
+            if (phase > 0.3f) {
+                return 0f;
+            }
+            return Mathf.FloorToInt(phase * 20f) % 2 == 0 ? 6f : -6f;
+        }
+
         private void UpdateRequests(Game g) {
             var r = g.Requests;
             bool any = r.Slots.Count > 0;
-            questButton.gameObject.SetActive(any);
+            // 편지 자리는 늘 지킨다 — 의뢰가 없으면 어둡게 두고 누르지 못하게
+            questButton.gameObject.SetActive(true);
+            questButton.interactable = any;
+            var mailGroup = questButton.GetComponent<CanvasGroup>() ?? questButton.gameObject.AddComponent<CanvasGroup>();
+            mailGroup.alpha = MailAlpha(any);
             requestBox.SetActive(any && questOpen);
             if (!any) {
+                if (questDot != null) {
+                    questDot.SetActive(false);
+                }
                 return;
             }
             int done = 0;
@@ -718,6 +747,8 @@ namespace Erth.UI {
                 questSeenDay = g.DayNight.Clock.Day;
             }
             questDot.SetActive(questSeenDay != g.DayNight.Clock.Day || hasGoalNews);
+            // 새 의뢰가 있으면 살짝 흔든다 (도트처럼 두 칸씩 끊어서)
+            questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
             int rowsShown = r.Slots.Count;
             // 항목 수만큼 높이만 바꾼다 — 너비 · 위치는 하이어라키에서 고친 그대로
             requestBox.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 20f + rowsShown * 14f);

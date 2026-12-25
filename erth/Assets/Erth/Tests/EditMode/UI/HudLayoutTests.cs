@@ -185,5 +185,18 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(canvas);
             }
         }
+    
+        [Test]
+        public void 편지는_의뢰가_없어도_보이되_어둡다() {
+            Assert.AreEqual(1f, Hud.MailAlpha(true), 0.001f);
+            Assert.Less(Hud.MailAlpha(false), 0.5f);
+            Assert.Greater(Hud.MailAlpha(false), 0f);
+        }
+
+        [Test]
+        public void 새_의뢰_편지는_짧게_흔들리고_곧_멈춘다() {
+            Assert.AreNotEqual(0f, Hud.MailShake(0.0f));
+            Assert.AreEqual(0f, Hud.MailShake(0.9f));
+        }
     }
 }
