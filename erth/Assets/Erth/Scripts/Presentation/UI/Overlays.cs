@@ -129,8 +129,8 @@ namespace Erth.UI {
             pause = MakeScreen(canvasT, "Pause Panel", 0.75f);
             var t = pause.transform;
             Heading(t, "잠깐 쉬어요", -24f);
-            var book = UiKit.Box(t, "Book", new Vector2(0.5f, 0.5f), new Vector2(-110f, 10f), new Vector2(300f, 200f), Pal.Hex("#5d275d"));
-            bookText = UiKit.Label(book.transform, "Text", new Vector2(0f, 1f), new Vector2(10f, -8f), new Vector2(280f, 186f), 12, TextAnchor.UpperLeft, UiKit.Paper, "할머니의 이야기책 · 숲의 이야기\n\n☆ 이야기 페이지\n   목표가 여기 보여요");
+            var book = UiKit.Box(t, "Book", new Vector2(0.5f, 0.5f), PauseLayout.BookCenter, PauseLayout.BookSize, Pal.Hex("#5d275d"));
+            bookText = UiKit.Label(book.transform, "Text", new Vector2(0f, 1f), new Vector2(10f, -8f), PauseLayout.BookSize - new Vector2(20f, 14f), 12, TextAnchor.UpperLeft, UiKit.Paper, "할머니의 이야기책 · 숲의 이야기\n\n☆ 이야기 페이지\n   목표가 여기 보여요");
             resumeButton = MenuButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(150f, 74f), new Vector2(170f, 26f), "X", null);
             codexButton = MenuButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "조작·마법 도감", null);
             settingsButton = MenuButton(t, "Settings", new Vector2(0.5f, 0.5f), new Vector2(150f, 10f), new Vector2(170f, 26f), "설정", null);
@@ -141,11 +141,69 @@ namespace Erth.UI {
         private void OpenPause() {
             var g = Game.I;
             g.RequestPause(this);
-            bookText.text = BookText(g);
             RefreshHaru(g);
             RefreshBranch(g);
             RefreshTalent(g);
+            bookFull = false;
+            ShowBook(g);
+            ArrangePause();
             Open(pause);
+            UiKit.Select(codexButton);   // 처음 선택 칸: 첫 카드
+        }
+
+        private bool bookFull;
+        private Button bookButton;
+
+        // 이야기 카드는 요약이 처음, 이야기책 카드를 누르면 전체 목록 (다시 누르면 요약)
+        private void ShowBook(Game g) {
+            if (bookFull) {
+                bookText.text = BookText(g);
+                return;
+            }
+            var pages = g.Data.Story.Pages;
+            int done = 0;
+            string objective = "";
+            for (int i = 0; i < pages.Count; i++) {
+                if (g.Story.IsPageDone(i)) {
+                    done++;
+                } else if (objective.Length == 0) {
+                    objective = pages[i].Title + "\n" + pages[i].Objective;
+                }
+            }
+            bookText.text = PauseLayout.Summary(done, pages.Count, objective, Mathf.RoundToInt((1f - g.Story.Gray) * 100f), g.Village.Charm, g.Combos);
+        }
+
+        /// <summary>일시정지 카드를 칸 나누기대로 놓는다 (씬에 저장된 옛 자리는 덮어쓴다). 이야기책 카드는 없을 때만 더한다.</summary>
+        private void ArrangePause() {
+            if (bookButton == null) {
+                bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "이야기책", null);
+                bookButton.onClick.AddListener(() => {
+                    playClick();
+                    bookFull = !bookFull;
+                    ShowBook(Game.I);
+                    UiKit.SetButtonText(bookButton, bookFull ? "요약 보기" : "이야기책");
+                });
+            }
+            var cards = new Dictionary<string, Button> {
+                { "Book", bookButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
+                { "Photo", photoButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
+            };
+            var visible = new HashSet<string>();
+            foreach (var pair in cards) {
+                if (pair.Value != null && pair.Value.gameObject.activeSelf) {
+                    visible.Add(pair.Key);
+                }
+            }
+            foreach (var slot in PauseLayout.Cards(visible)) {
+                var rect = (RectTransform)cards[slot.key].transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = slot.pos;
+                rect.sizeDelta = slot.size;
+            }
+            var book = (RectTransform)bookText.transform.parent;
+            book.anchoredPosition = PauseLayout.BookCenter;
+            book.sizeDelta = PauseLayout.BookSize;
+            ((RectTransform)talentText.transform).anchoredPosition = PauseLayout.GrowthPos;
         }
 
         private void ClosePause() {
