@@ -1,3 +1,4 @@
+using System;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
 using NUnit.Framework;
@@ -51,6 +52,17 @@ namespace Erth.Tests.Domain {
             int found = LivingService.Mark(LivingService.Mark(0, ItemId.Jam), ItemId.Jam);
             Assert.AreEqual(1, LivingService.CountFound(found));
             Assert.IsTrue(LivingService.Has(found, ItemId.Jam));
+        }
+    
+        [Test]
+        public void 바다에서는_바다_물고기를_잡고_연못에서는_계절_물고기를_잡는다() {
+            Assert.AreEqual(ItemId.Seafish, LivingService.Catch(true, 1, false));
+            Assert.AreEqual(LivingService.FishOf(1, false), LivingService.Catch(false, 1, false));
+        }
+
+        [Test]
+        public void 수집_도감은_바다_물고기까지_센다() {
+            Assert.AreEqual(Enum.GetValues(typeof(ItemId)).Length, LivingService.CollectionSize);
         }
     }
 }

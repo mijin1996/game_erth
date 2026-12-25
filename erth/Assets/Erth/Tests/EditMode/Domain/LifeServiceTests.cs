@@ -68,5 +68,35 @@ namespace Erth.Tests.Domain {
             Assert.IsNull(LifeService.PlotAt(s, 3, 4));
             Assert.IsTrue(LifeService.IsRipe(LifeService.PlotAt(s, 8, 9)));
         }
+    
+        [Test]
+        public void 바다_물고기는_물고기이고_이름과_값이_있다() {
+            // Arrange · Act · Assert
+            Assert.IsTrue(LifeService.IsFish(ItemId.Seafish));
+            Assert.AreEqual("도미", LifeService.NameOf(ItemId.Seafish));
+            Assert.Greater(LifeService.SellPrice(ItemId.Seafish, 0), LifeService.SellPrice(ItemId.Cherrysalmon, 0) - 5);
+        }
+
+        [Test]
+        public void 바다_물고기를_얻으면_개수가_는다() {
+            // Arrange
+            var s = LifeService.Empty;
+            // Act
+            s = LifeService.Gain(s, ItemId.Seafish);
+            // Assert
+            Assert.AreEqual(1, LifeService.CountOf(s, ItemId.Seafish));
+        }
+
+        [Test]
+        public void 물고기가_하나_모자란_옛_저장도_읽고_바다_물고기는_0이다() {
+            // Arrange: 옛 저장은 아이템이 21종
+            var old = new System.Collections.Generic.List<int>(new int[21]);
+            old[(int)ItemId.Minnow] = 3;
+            // Act
+            var s = LifeService.Restore(new FarmPlot[0], old, new int[0], -1);
+            // Assert
+            Assert.AreEqual(3, LifeService.CountOf(s, ItemId.Minnow));
+            Assert.AreEqual(0, LifeService.CountOf(s, ItemId.Seafish));
+        }
     }
 }

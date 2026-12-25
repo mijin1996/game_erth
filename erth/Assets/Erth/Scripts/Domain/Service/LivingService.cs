@@ -15,7 +15,7 @@ namespace Erth.Domain.Service {
     public static class LivingService {
         public const float BiteWindow = 0.9f;
         public const int ResidentCount = 4;
-        public const int CollectionSize = 21;
+        public const int CollectionSize = 22;
         private const float MinWait = 2f;
         private const float WaitSpread = 3f;
 
@@ -46,6 +46,9 @@ namespace Erth.Domain.Service {
         public static (FishingState state, FishEvent happened) Reel(FishingState s) {
             return (FishingState.Idle, s.Phase == FishPhase.Biting ? FishEvent.Caught : s.Phase == FishPhase.Waiting ? FishEvent.Early : FishEvent.None);
         }
+
+        /// <summary>낚싯줄을 당겨 잡은 것: 바다 물가면 바다 물고기, 연못이면 계절 · 낮밤 물고기.</summary>
+        public static ItemId Catch(bool isSea, int season, bool isDark) => isSea ? ItemId.Seafish : FishOf(season, isDark);
 
         public static ItemId FishOf(int season, bool isDark) => (ItemId)((int)ItemId.Minnow + season * 2 + (isDark ? 1 : 0));
 

@@ -78,6 +78,8 @@ namespace Erth {
         // ---------- 낚시 ----------
         private bool IsDark => DayClockService.Phase(DayNight.Clock, Data.DayNight.Clock) >= DayPhase.Dusk;
 
+        private bool fishingAtSea;
+
         public bool IsFishing => fishing.Phase != FishPhase.Idle;
 
         /// <summary>공격 버튼: 물가면 던지기 · 당기기. 처리했으면 true.</summary>
@@ -88,6 +90,7 @@ namespace Erth {
                     return false;
                 }
                 fishing = LivingService.Cast(Random.value);
+                fishingAtSea = sea.HasValue;
                 fishingFrom = p.Position;
                 p.FaceTowards(sea.HasValue ? sea.Value - p.Position : Living.PondCenter - p.Position);
                 Living.bobber.transform.position = sea ?? Vector2.Lerp(p.Position, Living.PondCenter, 0.6f);
@@ -99,7 +102,7 @@ namespace Erth {
             var (next, happened) = LivingService.Reel(fishing);
             fishing = next;
             if (happened == FishEvent.Caught) {
-                var fish = LivingService.FishOf(DayClockService.SeasonIndex(DayNight.Clock.Day), IsDark);
+                var fish = LivingService.Catch(fishingAtSea, DayClockService.SeasonIndex(DayNight.Clock.Day), IsDark);
                 Life = LifeService.Gain(Life, fish);
                 if (IsDark) {
                     RecordNightCatch();

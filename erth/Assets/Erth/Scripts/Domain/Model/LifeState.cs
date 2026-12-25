@@ -6,7 +6,9 @@ namespace Erth.Domain.Model {
         Strawberry, Potato, Tomato, Corn, Mushroom, Pumpkin, SnowCabbage, FrostRadish,
         Jam, Soup, Bread, Stirfry, Pie,
         // 물고기: 계절마다 (낮, 밤). 저장값이라 뒤에만 더한다
-        Minnow, Catfish, Sweetfish, Eel, Salmon, Perch, Smelt, Cherrysalmon
+        Minnow, Catfish, Sweetfish, Eel, Salmon, Perch, Smelt, Cherrysalmon,
+        // 바다 낚시 (저장값이라 맨 뒤에만 더한다)
+        Seafish
     }
 
     /// <summary>밭 한 칸에 심은 것.</summary>

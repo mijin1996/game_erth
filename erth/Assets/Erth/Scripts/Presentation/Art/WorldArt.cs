@@ -487,12 +487,12 @@ namespace Erth.Art {
         }
 
         private static readonly string[] DishColors = { "#e43b44", "#e8c060", "#f0b848", "#8a5a3a", "#f08a2a" };
-        private static readonly string[] FishColors = { "#9ab87a", "#6a7080", "#c8d8e8", "#7a6a4a", "#e8826a", "#c8a84a", "#bfe8ff", "#d86a5a" };
+        private static readonly string[] FishColors = { "#9ab87a", "#6a7080", "#c8d8e8", "#7a6a4a", "#e8826a", "#c8a84a", "#bfe8ff", "#d86a5a", "#5fa8d8" };
 
         /// <summary>작물 · 요리 · 물고기의 작은 그림.</summary>
         public static Sprite Item(Domain.Model.ItemId id) {
             int i = (int)id;
-            return Cached("item_" + i, () => {
+            return Cached(id == Domain.Model.ItemId.Seafish ? "item_fish_sea" : "item_" + i, () => {
                 var p = new PixelCanvas(12, 10);
                 if (i < (int)Domain.Model.ItemId.Jam) {
                     var c = Pal.Hex(CropColors[i]);

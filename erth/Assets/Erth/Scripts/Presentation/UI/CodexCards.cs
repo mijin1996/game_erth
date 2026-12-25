@@ -30,10 +30,10 @@ namespace Erth.UI {
         private const string KeepsakeAccent = "#e8c060";
         private const int KeepsakeCount = 4;
 
-        /// <summary>수집 도감 25칸: 작물 8 · 요리 5 · 물고기 8 · 행사 기념 4.</summary>
+        /// <summary>수집 도감 26칸: 작물 8 · 요리 5 · 물고기 9 · 행사 기념 4.</summary>
         public static List<CodexCard> Collection(int found, int keepsakes) {
             var cards = new List<CodexCard>();
-            for (var id = ItemId.Strawberry; id <= ItemId.Cherrysalmon; id++) {
+            for (var id = ItemId.Strawberry; id <= ItemId.Seafish; id++) {
                 bool has = LivingService.Has(found, id);
                 cards.Add(new CodexCard {
                     Title = has ? LifeService.NameOf(id) : UnknownTitle,
@@ -61,6 +61,9 @@ namespace Erth.UI {
             }
             if (id <= ItemId.Pie) {
                 return $"요리 · {LifeService.NameOf(LifeService.IngredientOf(id))}";
+            }
+            if (id == ItemId.Seafish) {
+                return "바다 · 물가에서 낚시";
             }
             int fish = id - ItemId.Minnow;
             return $"연못 · {Seasons[fish / 2]} {(fish % 2 == 1 ? "밤" : "낮")}";

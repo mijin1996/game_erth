@@ -13,12 +13,12 @@ namespace Erth.Domain.Service {
         private static readonly string[] NAMES = {
             "딸기", "감자", "토마토", "옥수수", "버섯", "호박", "눈배추", "서리무",
             "딸기잼", "감자수프", "옥수수빵", "버섯볶음", "호박파이",
-            "버들치", "메기", "은어", "장어", "연어", "쏘가리", "빙어", "산천어"
+            "버들치", "메기", "은어", "장어", "연어", "쏘가리", "빙어", "산천어", "도미"
         };
         // 작물: 성장일 · 씨앗값. 판매가는 작물 · 요리 모두
         private static readonly int[] GROW = { 2, 3, 2, 3, 2, 3, 2, 3 };
         private static readonly int[] SEED = { 3, 4, 3, 5, 3, 5, 4, 5 };
-        private static readonly int[] PRICE = { 7, 11, 7, 13, 8, 14, 9, 13, 20, 28, 32, 22, 34, 8, 14, 9, 15, 10, 16, 12, 20 };
+        private static readonly int[] PRICE = { 7, 11, 7, 13, 8, 14, 9, 13, 20, 28, 32, 22, 34, 8, 14, 9, 15, 10, 16, 12, 20, 24 };
         // 요리 → 재료 (2개)
         private static readonly ItemId[] INGREDIENT = { ItemId.Strawberry, ItemId.Potato, ItemId.Corn, ItemId.Mushroom, ItemId.Pumpkin };
         public const int IngredientCount = 2;

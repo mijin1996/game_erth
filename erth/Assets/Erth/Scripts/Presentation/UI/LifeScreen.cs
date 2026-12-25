@@ -334,7 +334,7 @@ namespace Erth.UI {
             if (dori) {
                 int shop = g.Village.PowerOf("shop");
                 int day = g.DayNight.Clock.Day;
-                for (var id = ItemId.Strawberry; id <= ItemId.Cherrysalmon && n < buttons.Length; id++) {
+                for (var id = ItemId.Strawberry; id <= ItemId.Seafish && n < buttons.Length; id++) {
                     var item = id;
                     int count = LifeService.CountOf(life, item);
                     if (count <= 0) {
@@ -371,7 +371,7 @@ namespace Erth.UI {
                 noteText.text = life.Buff < 0 ? "요리는 재료 2개. 음식 효과는 하나만, 잠들면 사라져요" : $"지금 효과: {Effect((ItemId)life.Buff)}";
             } else {
                 int shop = g.Village.PowerOf("shop");
-                for (var id = ItemId.Strawberry; id <= ItemId.Cherrysalmon && n < buttons.Length; id++) {
+                for (var id = ItemId.Strawberry; id <= ItemId.Seafish && n < buttons.Length; id++) {
                     var item = id;
                     int count = LifeService.CountOf(life, item);
                     if (count <= 0) {

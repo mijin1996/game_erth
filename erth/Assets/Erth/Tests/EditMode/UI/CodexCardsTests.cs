@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Erth.Tests.UI {
     public class CodexCardsTests {
         [Test]
-        public void 수집_도감은_작물_요리_물고기_행사_기념_25칸이다() {
+        public void 수집_도감은_작물_요리_물고기_행사_기념_26칸이다() {
             var cards = CodexCards.Collection(0, 0);
 
             Assert.AreEqual(LivingService.CollectionSize + 4, cards.Count);
@@ -69,6 +69,13 @@ namespace Erth.Tests.UI {
                 Assert.IsNotEmpty(card.Key);
                 Assert.IsNotEmpty(card.Line);
             }
+        }
+    
+        [Test]
+        public void 바다_물고기_칸은_바다가_단서다() {
+            var cards = CodexCards.Collection(0, 0);
+            var sea = cards.First(c => c.Item == ItemId.Seafish);
+            StringAssert.Contains("바다", sea.Line);
         }
     }
 }
