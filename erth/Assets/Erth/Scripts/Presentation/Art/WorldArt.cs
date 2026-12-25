@@ -151,9 +151,9 @@ namespace Erth.Art {
             });
         }
 
-        /// <summary>설정 톱니바퀴 (임시 코드 그림 — 그림 파일 ui_gear 가 오면 키를 바꿔 교체). 어두운 버튼 위에서 보이게 밝은 평면색.</summary>
+        /// <summary>설정 톱니바퀴 — 그림 파일(ui_gear)이 있으면 그것, 없을 때만 코드로 그린 밝은 평면색.</summary>
         public static Sprite Gear() {
-            return Cached("ui_gear_code", () => {
+            return Cached("ui_gear", () => {
                 string[] rows = {
                     "......#......",
                     "..#...#...#..",

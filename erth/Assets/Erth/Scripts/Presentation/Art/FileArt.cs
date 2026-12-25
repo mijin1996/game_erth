@@ -36,13 +36,17 @@ namespace Erth.Art {
 
         private static readonly string[] SeasonHatKeys = { "hat_spring", "hat_summer", "hat_autumn", "hat_winter" };
 
+        // 메뉴 카드 아이콘 (CardButton 이 ui_card_이름 으로 찾는다)
+        public static readonly string[] CardKeys = { "ui_card_book", "ui_card_codex", "ui_card_settings", "ui_card_collect", "ui_card_photo", "ui_card_branch", "ui_card_day", "ui_card_talent", "ui_card_title" };
+
         public static IReadOnlyList<string> Keys { get; } = new List<string> {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
             BubbleKey, NoticeKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
-            "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1"
+            "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1",
+            CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);

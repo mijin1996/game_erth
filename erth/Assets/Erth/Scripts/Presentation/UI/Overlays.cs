@@ -502,7 +502,11 @@ namespace Erth.UI {
 
         private void CloseSettings() {
             settings.SetActive(false);
-            Open(returnTo != null ? returnTo : pause);
+            var back = returnTo != null ? returnTo : pause;
+            Open(back);
+            if (back == pause) {
+                UiKit.Select(settingsButton);   // 나온 자리(설정 카드)에 선택을 돌려둔다
+            }
         }
 
         // ---------- 조작 · 마법 도감 ----------

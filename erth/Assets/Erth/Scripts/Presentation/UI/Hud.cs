@@ -138,13 +138,7 @@ namespace Erth.UI {
         /// <summary>끝낸 목표를 넘겨 보는 &lt; &gt;. 없을 때만 더한다.</summary>
         public bool EnsureGear() {
             var face = settingsButton.transform;
-            var existing = Deep(face, "Gear");
-            if (existing != null) {
-                // 씬에 저장된 어두운 옛 톱니는 밝은 그림으로 (저장은 안 건드림)
-                var image = existing.GetComponent<Image>();
-                if (image != null && Application.isPlaying) {
-                    image.sprite = WorldArt.Gear();
-                }
+            if (Deep(face, "Gear") != null) {
                 return false;
             }
             UiKit.SetButtonText(settingsButton, "");

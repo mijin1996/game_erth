@@ -64,7 +64,7 @@ namespace Erth.UI {
                 var lr = label.rectTransform;
                 lr.anchorMin = Vector2.zero;
                 lr.anchorMax = Vector2.one;
-                lr.offsetMin = new Vector2(IconInset + IconSize + 6f, 0f);
+                lr.offsetMin = new Vector2(IconInset + IconSize + 10f, 0f);
                 lr.offsetMax = new Vector2(-4f, 0f);
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
