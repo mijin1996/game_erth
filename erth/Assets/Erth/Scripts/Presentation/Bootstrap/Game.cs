@@ -83,7 +83,8 @@ namespace Erth {
 
         private readonly GameObject[] playerSlots = new GameObject[2];
         private readonly Vector2?[] spawnPoints = new Vector2?[2];
-        private readonly List<object> pauseRequests = new List<object>();
+        private readonly PauseRequests pauseRequests = new PauseRequests();
+        private float timeStuckSeconds;
         private readonly HashSet<string> foundCombos = new HashSet<string>();
         private readonly HashSet<string> knownElements = new HashSet<string>();
         private float saveTimer;
@@ -91,7 +92,7 @@ namespace Erth {
         private DayTally today = DayTally.Empty;
         private string LibraryId { get; set; } = "";
 
-        public bool Paused => pauseRequests.Count > 0;
+        public bool Paused => pauseRequests.Any;
 
         /// <summary>조립 지점에서 의존성을 넣어 준다 (DI: 구체 클래스가 아니라 인터페이스).</summary>
         public void Init(GameConfig config, ISaveRepository saveRepository, ISettingsRepository settingsRepository,
@@ -494,15 +495,13 @@ namespace Erth {
 
         // ---------- 일시정지 (대화·메뉴·게임오버가 각자 요청) ----------
         public void RequestPause(object who) {
-            if (!pauseRequests.Contains(who)) {
-                pauseRequests.Add(who);
-            }
+            pauseRequests.Add(who);
             Time.timeScale = 0f;
         }
 
         public void ReleasePause(object who) {
             pauseRequests.Remove(who);
-            if (pauseRequests.Count == 0) {
+            if (!pauseRequests.Any) {
                 Time.timeScale = 1f;
             }
         }
@@ -512,8 +511,26 @@ namespace Erth {
             Time.timeScale = 1f;
         }
 
+        // 풀리지 못한 멈춤이 남아 게임이 안 움직이는 일을 막는 안전장치 (멈춘 채여도 Update 는 돈다)
+        private void GuardPause() {
+            var stale = pauseRequests.PruneStale();
+            if (stale.Count > 0) {
+                Debug.LogWarning("[erth] 꺼진 창이 쥔 일시정지를 풀었어요: " + string.Join(", ", stale));
+                if (!Paused) {
+                    Time.timeScale = 1f;
+                }
+            }
+            timeStuckSeconds = Time.timeScale <= 0f ? timeStuckSeconds + Time.unscaledDeltaTime : 0f;
+            if (PauseRequests.IsTimeStuck(Paused, Time.timeScale, timeStuckSeconds)) {
+                Debug.LogWarning("[erth] 멈춤 요청이 없는데 시간이 멈춰 있어 다시 흐르게 했어요");
+                Time.timeScale = 1f;
+                timeStuckSeconds = 0f;
+            }
+        }
+
         // ---------- 루프 ----------
         private void Update() {
+            GuardPause();
             if (!Running || Paused) {
                 return;
             }

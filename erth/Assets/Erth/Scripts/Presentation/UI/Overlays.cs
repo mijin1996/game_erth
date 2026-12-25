@@ -395,6 +395,8 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
+            } else if (Game.I != null) {
+                Game.I.ReleasePause(this);   // 도감 · 설정이 일시정지 창을 가린 채였어도 멈춤은 푼다
             }
         }
 
