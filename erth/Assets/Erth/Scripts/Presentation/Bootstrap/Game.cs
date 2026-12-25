@@ -255,6 +255,7 @@ namespace Erth {
             Spawner.EnsureBoss();
             RollDailyEvent();
             BeginPlay();
+            Director.PlayIntro();   // 인트로 도중에 끈 저장이 Intro 에서 멈추지 않게 (그 밖의 단계에서는 아무 일도 없다)
             return true;
         }
 
