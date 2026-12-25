@@ -94,5 +94,31 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void 이야기_쪽은_카드가_되고_끝낸_쪽은_끝났다고_적힌다() {
+            var cards = CodexCards.StoryPages(new[] {
+                ("꽃밭 가꾸기", "꽃밭 3개 심기", true),
+                ("마을 키우기", "집 짓기", false)
+            });
+
+            Assert.AreEqual(2, cards.Count);
+            Assert.AreEqual("꽃밭 가꾸기", cards[0].Title);
+            Assert.IsTrue(cards[0].IsFound);
+            Assert.AreEqual("끝냈어요", cards[0].Line);
+            Assert.IsFalse(cards[1].IsFound);
+            Assert.AreEqual("집 짓기", cards[1].Line);
+            Assert.IsFalse(cards[1].HasIcon);
+        }
+
+        [TestCase(0, 3, 1)]
+        [TestCase(1, 3, 2)]
+        [TestCase(2, 3, 3)]
+        [TestCase(3, 3, 0)]
+        [TestCase(0, 0, 0)]
+        public void 이야기책_카드는_요약_다음_각_권을_돌고_다시_요약이다(int groupIndex, int groupCount, int next) {
+            // 번호: 0 은 요약, 1~ 은 각 권 (groupCount 는 권 수, 요약 포함 안 함)
+            Assert.AreEqual(next, PauseLayout.NextBookGroup(groupIndex, groupCount));
+        }
     }
 }

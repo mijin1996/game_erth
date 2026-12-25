@@ -30,6 +30,15 @@ namespace Erth.UI {
         private const string KeepsakeAccent = "#e8c060";
         private const int KeepsakeCount = 4;
 
+        /// <summary>이야기책 한 권의 쪽 카드 — 끝낸 쪽은 금색 제목과 "끝냈어요", 아직인 쪽은 흐리게 목표 한 줄.</summary>
+        public static List<CodexCard> StoryPages(IEnumerable<(string title, string objective, bool done)> pages) {
+            var cards = new List<CodexCard>();
+            foreach (var (title, objective, done) in pages) {
+                cards.Add(new CodexCard { Title = title, Line = done ? "끝냈어요" : objective, IsFound = done, HasIcon = false });
+            }
+            return cards;
+        }
+
         /// <summary>수집 도감 26칸: 작물 8 · 요리 5 · 물고기 9 · 행사 기념 4.</summary>
         public static List<CodexCard> Collection(int found, int keepsakes) {
             var cards = new List<CodexCard>();

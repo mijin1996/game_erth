@@ -89,8 +89,13 @@ namespace Erth.UI {
             return best;
         }
 
+        /// <summary>이야기책 카드를 누를 때 다음 화면 — 0 요약 → 1.. 각 권(groupCount 권) → 다시 요약.</summary>
+        public static int NextBookGroup(int current, int groupCount) {
+            return current >= groupCount ? 0 : current + 1;
+        }
+
         /// <summary>이야기 카드 첫 화면 — 글 나열 대신 진행 · 지금 목표 · 세상의 색.</summary>
-        public static string Summary(int donePages, int totalPages, string objective, int colorPercent, int charm, int combos) {
+        public static string Summary(int donePages, int totalPages, string objective, int colorPercent, int charm, int combos, string zones = "") {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("할머니의 이야기책");
             sb.AppendLine($"이야기  {donePages}/{totalPages}");
@@ -100,6 +105,9 @@ namespace Erth.UI {
                 sb.AppendLine(objective);
             }
             sb.AppendLine();
+            if (!string.IsNullOrEmpty(zones)) {
+                sb.AppendLine(zones);
+            }
             sb.Append($"세상의 색 {colorPercent}%  ·  매력 {charm}  ·  조합 {combos}회");
             return sb.ToString();
         }

@@ -144,20 +144,32 @@ namespace Erth.UI {
             RefreshHaru(g);
             RefreshBranch(g);
             RefreshTalent(g);
-            bookFull = false;
+            bookGroup = 0;
             ShowBook(g);
             ArrangePause();
             Open(pause);
             UiKit.Select(codexButton);   // 처음 선택 칸: 첫 카드
         }
 
-        private bool bookFull;
+        private int bookGroup;
         private Button bookButton;
 
-        // 이야기 카드는 요약이 처음, 이야기책 카드를 누르면 전체 목록 (다시 누르면 요약)
+        // 이야기 카드는 요약이 처음, 이야기책 카드를 누를 때마다 숲의 이야기 → 열린 각 권 → 요약 (쪽마다 카드)
         private void ShowBook(Game g) {
-            if (bookFull) {
-                bookText.text = BookText(g);
+            if (bookGrid != null) {
+                Destroy(bookGrid.gameObject);
+                bookGrid = null;
+            }
+            var groups = BookGroups(g);
+            bookGroup = Mathf.Min(bookGroup, groups.Count);
+            bookText.gameObject.SetActive(bookGroup == 0);
+            if (bookButton != null) {
+                UiKit.SetButtonText(bookButton, bookGroup == 0 ? "이야기책" : groups[bookGroup - 1].name + " ▶");
+            }
+            if (bookGroup > 0) {
+                var cards = groups[bookGroup - 1].cards;
+                int columns = cards.Count > BookRowsMax ? 2 : 1;
+                bookGrid = CodexGrid.Build(bookText.transform.parent, "Story Grid", BookGridTop, PauseLayout.BookSize.x - 20f, columns, BookCardHeight, cards);
                 return;
             }
             var pages = g.Data.Story.Pages;
@@ -170,7 +182,37 @@ namespace Erth.UI {
                     objective = pages[i].Title + "\n" + pages[i].Objective;
                 }
             }
-            bookText.text = PauseLayout.Summary(done, pages.Count, objective, Mathf.RoundToInt((1f - g.Story.Gray) * 100f), g.Village.Charm, g.Combos);
+            string zones = g.Story.Stage >= StoryStage.Book ? ZoneService.Summary(g.Data.Zones.List, g.Zones) : "";
+            bookText.text = PauseLayout.Summary(done, pages.Count, objective, Mathf.RoundToInt((1f - g.Story.Gray) * 100f), g.Village.Charm, g.Combos, zones);
+        }
+
+        private const int BookRowsMax = 4;
+        private const float BookGridTop = 8f;
+        private const float BookCardHeight = 38f;
+        private RectTransform bookGrid;
+
+        // 이야기책의 권: 숲의 이야기 + 열린 각 권
+        private static List<(string name, List<CodexCard> cards)> BookGroups(Game g) {
+            var groups = new List<(string name, List<CodexCard> cards)>();
+            var main = new List<(string title, string objective, bool done)>();
+            var pages = g.Data.Story.Pages;
+            for (int i = 0; i < pages.Count; i++) {
+                main.Add((pages[i].Title, pages[i].Objective, g.Story.IsPageDone(i)));
+            }
+            groups.Add(("숲의 이야기", CodexCards.StoryPages(main)));
+            foreach (var v in g.Data.Volumes) {
+                if (!g.IsVolumeOpen(v.Id)) {
+                    continue;
+                }
+                var progress = VolumeService.Of(g.Volumes, v.Id);
+                var list = new List<(string title, string objective, bool done)>();
+                for (int i = 0; i < v.Pages.Count; i++) {
+                    bool done = i < progress.Pages.Count && progress.Pages[i];
+                    list.Add((v.Pages[i].Title, VolumeService.Objective(v.Pages[i], progress), done));
+                }
+                groups.Add((v.Name, CodexCards.StoryPages(list)));
+            }
+            return groups;
         }
 
         /// <summary>일시정지 카드를 칸 나누기대로 놓는다 (씬에 저장된 옛 자리는 덮어쓴다). 이야기책 카드는 없을 때만 더한다.</summary>
@@ -179,9 +221,9 @@ namespace Erth.UI {
                 bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "이야기책", null);
                 bookButton.onClick.AddListener(() => {
                     playClick();
-                    bookFull = !bookFull;
-                    ShowBook(Game.I);
-                    UiKit.SetButtonText(bookButton, bookFull ? "요약 보기" : "이야기책");
+                    var g = Game.I;
+                    bookGroup = PauseLayout.NextBookGroup(bookGroup, BookGroups(g).Count);
+                    ShowBook(g);
                 });
             }
             var cards = new Dictionary<string, Button> {
@@ -300,31 +342,6 @@ namespace Erth.UI {
             var g = Game.I;
             g.SelectBranch(BranchService.NextId(g.Branch, g.Data.Branches));
             RefreshBranch(g);
-        }
-
-        private static string BookText(Game g) {
-            var sb = new StringBuilder();
-            sb.AppendLine("할머니의 이야기책 · 숲의 이야기\n");
-            var pages = g.Data.Story.Pages;
-            for (int i = 0; i < pages.Count; i++) {
-                sb.AppendLine(StoryLine(g.Story.IsPageDone(i), pages[i].Title, pages[i].Objective));
-            }
-            foreach (var v in g.Data.Volumes) {
-                if (!g.IsVolumeOpen(v.Id)) {
-                    continue;
-                }
-                var progress = VolumeService.Of(g.Volumes, v.Id);
-                sb.AppendLine("\n" + v.Name + "\n");
-                for (int i = 0; i < v.Pages.Count; i++) {
-                    bool done = i < progress.Pages.Count && progress.Pages[i];
-                    sb.AppendLine(StoryLine(done, v.Pages[i].Title, VolumeService.Objective(v.Pages[i], progress)));
-                }
-            }
-            if (g.Story.Stage >= StoryStage.Book) {
-                sb.AppendLine(ZoneService.Summary(g.Data.Zones.List, g.Zones));
-            }
-            sb.AppendLine($"\n세상의 색: {Mathf.RoundToInt((1f - g.Story.Gray) * 100f)}%  · 매력 {g.Village.Charm} · 조합 마법 {g.Combos}회");
-            return sb.ToString();
         }
 
         public static string StoryLine(bool done, string title, string objective) {
