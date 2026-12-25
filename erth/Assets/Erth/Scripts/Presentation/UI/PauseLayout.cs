@@ -65,6 +65,30 @@ namespace Erth.UI {
             return result;
         }
 
+        /// <summary>방향키로 옮길 다음 카드 번호 (dir: 위 · 아래 · 왼 · 오른). 그 방향에 없으면 -1. 줄이 같은 카드를 먼저, 없으면 가까운 줄로.</summary>
+        public static int Neighbor(IList<Slot> slots, int from, Vector2Int dir) {
+            int best = -1;
+            float bestScore = float.MaxValue;
+            var origin = slots[from].pos;
+            for (int i = 0; i < slots.Count; i++) {
+                if (i == from) {
+                    continue;
+                }
+                var d = slots[i].pos - origin;
+                float along = d.x * dir.x + d.y * dir.y;
+                if (along <= 0.01f) {
+                    continue;
+                }
+                float across = Mathf.Abs(d.x * dir.y) + Mathf.Abs(d.y * dir.x);
+                float score = across * 4f + along;   // 옆으로 벗어난 것은 크게 벌점
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
         /// <summary>이야기 카드 첫 화면 — 글 나열 대신 진행 · 지금 목표 · 세상의 색.</summary>
         public static string Summary(int donePages, int totalPages, string objective, int colorPercent, int charm, int combos) {
             var sb = new System.Text.StringBuilder();

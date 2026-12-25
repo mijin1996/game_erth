@@ -194,7 +194,25 @@ namespace Erth.UI {
                     visible.Add(pair.Key);
                 }
             }
-            foreach (var slot in PauseLayout.Cards(visible)) {
+            var slots = PauseLayout.Cards(visible);
+            var chips = new Dictionary<string, Color> {
+                { "Book", Pal.Hex("#b45fb4") }, { "Codex", Pal.Hex("#5fb4e8") }, { "Settings", Pal.Hex("#c8c8d8") }, { "Dex", Pal.Hex("#a7f070") },
+                { "Photo", Pal.Hex("#f4a261") }, { "Branch", Pal.Hex("#ffd23f") }, { "Haru", Pal.Hex("#ff8fa3") }, { "Talent", Pal.Hex("#7ad7c1") }, { "Title", Pal.Hex("#e8432f") }
+            };
+            foreach (var pair in cards) {
+                if (pair.Value != null) {
+                    CardButton.Apply(pair.Value, CardIconKey(pair.Key), chips[pair.Key]);
+                }
+            }
+            for (int i = 0; i < slots.Count; i++) {
+                var nav = new Navigation { mode = Navigation.Mode.Explicit };
+                nav.selectOnUp = NeighborButton(cards, slots, i, Vector2Int.up);
+                nav.selectOnDown = NeighborButton(cards, slots, i, Vector2Int.down);
+                nav.selectOnLeft = NeighborButton(cards, slots, i, Vector2Int.left);
+                nav.selectOnRight = NeighborButton(cards, slots, i, Vector2Int.right);
+                cards[slots[i].key].navigation = nav;
+            }
+            foreach (var slot in slots) {
                 var rect = (RectTransform)cards[slot.key].transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = slot.pos;
@@ -204,6 +222,16 @@ namespace Erth.UI {
             book.anchoredPosition = PauseLayout.BookCenter;
             book.sizeDelta = PauseLayout.BookSize;
             ((RectTransform)talentText.transform).anchoredPosition = PauseLayout.GrowthPos;
+        }
+
+        // 그림 파일 이름(ui_card_*)과 카드 이름이 다른 둘
+        private static string CardIconKey(string card) {
+            return card == "Dex" ? "collect" : card == "Haru" ? "day" : card.ToLowerInvariant();
+        }
+
+        private static Button NeighborButton(Dictionary<string, Button> cards, List<PauseLayout.Slot> slots, int from, Vector2Int dir) {
+            int to = PauseLayout.Neighbor(slots, from, dir);
+            return to < 0 ? null : cards[slots[to].key];
         }
 
         private void ClosePause() {

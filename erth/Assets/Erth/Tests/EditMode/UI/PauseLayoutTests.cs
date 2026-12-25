@@ -60,5 +60,39 @@ namespace Erth.Tests.UI {
             StringAssert.Contains("8/8", text);
             StringAssert.Contains("다 읽었어요", text);
         }
+
+        [Test]
+        public void 방향키는_같은_줄_다음_칸_또는_바로_위아래로_옮긴다() {
+            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+            // 0 Book · 1 Codex / 2 Settings · 3 Dex / 4 Photo · 5 Branch / 6 Haru / 7 Talent / 8 Title
+            Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.right));
+            Assert.AreEqual(2, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
+            Assert.AreEqual(0, PauseLayout.Neighbor(slots, 2, Vector2Int.up));
+            Assert.AreEqual(3, PauseLayout.Neighbor(slots, 1, Vector2Int.down));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 0, Vector2Int.left));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 8, Vector2Int.down));
+            Assert.AreEqual(7, PauseLayout.Neighbor(slots, 8, Vector2Int.up));
+        }
+
+        [Test]
+        public void 고른_카드는_금색_테두리와_살짝_커지고_놓으면_돌아온다() {
+            var root = new GameObject("t", typeof(RectTransform));
+            try {
+                var button = UiKit.MakeButton(root.transform, "b", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "설정", null, false);
+                var card = CardButton.Apply(button, "settings", Color.cyan);
+                Assert.AreSame(card, CardButton.Apply(button, "settings", Color.cyan));   // 두 번 만들지 않는다
+                var frame = button.transform.Find("Select Frame").gameObject;
+
+                Assert.IsFalse(frame.activeSelf);
+                card.SetSelected(true);
+                Assert.IsTrue(frame.activeSelf);
+                Assert.AreEqual(CardButton.SelectedScale, button.transform.localScale.x, 0.001f);
+                card.SetSelected(false);
+                Assert.IsFalse(frame.activeSelf);
+                Assert.AreEqual(1f, button.transform.localScale.x, 0.001f);
+            } finally {
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }
