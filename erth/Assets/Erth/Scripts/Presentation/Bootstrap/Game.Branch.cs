@@ -67,16 +67,21 @@ namespace Erth {
             CountGoal(GoalType.None, 0);   // 짓기 목표
         }
 
-        /// <summary>목표 창 아래 칸에 보여 줄 글.</summary>
-        public string BranchText() {
+        /// <summary>갈래 칸의 현재 목표 한 줄과 진행 비율(0~1). 갈래를 안 골랐으면 안내 글 · 0.</summary>
+        public string BranchLine(out float ratio) {
+            ratio = 0f;
             var spec = BranchService.Find(Data.Branches, Branch.Selected);
+            var goal = spec == null ? null : BranchService.CurrentGoal(Branch, Data.Branches, spec.Id);
             if (spec == null) {
                 return "하고 싶은 갈래를 골라 보세요";
             }
-            var goal = BranchService.CurrentGoal(Branch, Data.Branches, spec.Id);
-            return goal == null
-                ? $"{spec.Name} 갈래를 모두 끝냈어요"
-                : $"{spec.Name}: {goal.Text} {BranchService.Done(Branch.Of(spec.Id), goal, Village.Count)}/{goal.Count}";
+            if (goal == null) {
+                ratio = 1f;
+                return "모두 끝냈어요";
+            }
+            int done = BranchService.Done(Branch.Of(spec.Id), goal, Village.Count);
+            ratio = BranchPicker.Ratio(done, goal.Count);
+            return $"{goal.Text} {done}/{goal.Count}";
         }
     }
 }
