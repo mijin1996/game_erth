@@ -146,6 +146,7 @@ namespace Erth.Story {
             bool birthday = g.IsBirthday(npc.Id);
             bool news = g.HasNews(npc.Id);
             npc.Wants |= birthday || news;
+            npc.HasNotice = news;
             npc.MarkerColor = birthday ? Pal.Hex("#ff8fb1") : news ? Pal.Hex("#7fd4ff") : Color.white;
         }
 

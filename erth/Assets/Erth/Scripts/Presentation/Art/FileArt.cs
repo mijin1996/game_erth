@@ -14,6 +14,8 @@ namespace Erth.Art {
         private const string FogKey = "zone_fog";
         private const string MoonKey = "b_spring_moon";
         private const string BubbleKey = "ui_bubble_talk";
+        private const string NoticeKey = "ui_bubble_notice";
+        private const string WaveKey = "fx_wave";
         private const string CakeKey = "item_cake";
         private const string WaterKey = "tile_water";
         private const string SandKey = "tile_sand";
@@ -37,10 +39,10 @@ namespace Erth.Art {
         public static IReadOnlyList<string> Keys { get; } = new List<string> {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
-            BubbleKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
+            BubbleKey, NoticeKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
-            "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey
+            "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1"
         };
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
@@ -60,6 +62,8 @@ namespace Erth.Art {
 
         public static Sprite TalkBubble() => SpriteStore.Find(BubbleKey);
 
+        public static Sprite BubbleNotice() => SpriteStore.Find(NoticeKey);
+
         public static Sprite Cake() => SpriteStore.Find(CakeKey);
 
         public static Sprite TileWater() => SpriteStore.Find(WaterKey);
@@ -75,6 +79,13 @@ namespace Erth.Art {
         public static Sprite Wisp() => SpriteStore.Find(WispKey);
 
         public static Sprite LightningWarn() => SpriteStore.Find(LightningWarnKey);
+
+        /// <summary>데이터가 고른 종류의 탄 그림 (frame 0 · 1). 종류가 없거나 그림이 없으면 null — 기본 탄을 쓴다.</summary>
+        public static Sprite Bullet(string kind, int frame) {
+            return string.IsNullOrEmpty(kind) ? null : SpriteStore.Find($"bullet_{kind}_{Mathf.Abs(frame) % 2}");
+        }
+
+        public static Sprite Wave() => SpriteStore.Find(WaveKey);
 
         public static Sprite Lightning() => SpriteStore.Find(LightningKey);
 

@@ -67,8 +67,14 @@ namespace Erth.Story {
             return Mathf.FloorToInt(Mathf.PingPong(t * BobSpeed, BobSteps + 1f - 0.001f));
         }
 
-        public static Sprite MarkerSprite() {
-            return FileArt.TalkBubble() ?? WorldArt.Marker();
+        public static Sprite MarkerSprite(bool isNotice = false) {
+            var talk = FileArt.TalkBubble() ?? WorldArt.Marker();
+            return isNotice ? FileArt.BubbleNotice() ?? talk : talk;
+        }
+
+        /// <summary>새 소식이 있는 주민은 '!' 말풍선, 아니면 일반 말풍선.</summary>
+        public bool HasNotice {
+            set => marker.sprite = MarkerSprite(value);
         }
 
         public void SetFrames(Sprite[] newFrames) {

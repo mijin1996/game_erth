@@ -262,7 +262,7 @@ namespace Erth.Data.Mapper {
         private static EnemySpec ToModel(EnemyDto e) {
             return new EnemySpec(e.id, e.name ?? e.id, Math.Max(1, e.hp), e.speed, e.aggroRange, e.loseRange,
                 e.shootRange, e.shootInterval, e.chargeSeconds, Parse(e.pattern, BulletPattern.Spread3), e.bulletSpeed,
-                e.contactDamage, e.gold, e.weakTo ?? "", e.weakScale > 0f ? e.weakScale : 1f);
+                e.contactDamage, e.gold, e.weakTo ?? "", e.weakScale > 0f ? e.weakScale : 1f, e.bullet ?? "");
         }
 
         private static BuildingSpec ToModel(BuildingDto b) {

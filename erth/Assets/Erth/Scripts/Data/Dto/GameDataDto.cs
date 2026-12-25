@@ -265,6 +265,7 @@ namespace Erth.Data.Dto {
         public int contactDamage;
         public int gold;
         public string weakTo;
+        public string bullet;   // 탄 그림 종류 (비면 기본 탄). 그림 이름은 bullet_{종류}_{0|1}
         public float weakScale;
     }
 

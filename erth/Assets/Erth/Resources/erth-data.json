@@ -675,7 +675,8 @@
             "pattern": "turtleCycle",
             "bulletSpeed": 50.0,
             "contactDamage": 1,
-            "gold": 0
+            "gold": 0,
+            "bullet": "water"
         },
         {
             "id": "boar",

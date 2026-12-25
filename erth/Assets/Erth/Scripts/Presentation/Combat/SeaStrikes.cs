@@ -98,6 +98,30 @@ namespace Erth.Combat {
             s.sr.transform.localScale = new Vector3(WaveHeight, WaveHalfBand * 2f, 1f);
             s.sr.transform.localPosition = new Vector3(0f, -1f, 0f);
             s.sr.color = new Color(0.55f, 0.85f, 1f, 0.55f);
+            var picture = FileArt.Wave();
+            if (picture != null) {
+                s.StackWavePicture(picture, dir.x);
+            }
+        }
+
+        /// <summary>가로 파도 그림을 띠 높이만큼 세로로 이어 붙인다. 그림이 있으면 색 막대는 숨긴다.</summary>
+        private void StackWavePicture(Sprite picture, float sideX) {
+            sr.enabled = false;
+            float row = picture.bounds.size.y;
+            int rows = WaveRowCount(WaveHeight, row);
+            for (int i = 0; i < rows; i++) {
+                var part = new GameObject("WaveRow").AddComponent<SpriteRenderer>();
+                part.transform.SetParent(transform, false);
+                part.transform.localPosition = new Vector3(0f, -1f + (i + 0.5f) * row, 0f);
+                part.sprite = picture;
+                part.flipX = sideX > 0f;   // 그림은 왼쪽으로 밀려가는 모양
+                part.sortingOrder = sr.sortingOrder;
+            }
+        }
+
+        /// <summary>그림 한 장 높이로 띠 높이를 덮으려면 몇 장이 드나 (그림 높이가 0이면 한 장).</summary>
+        public static int WaveRowCount(float bandHeight, float spriteHeight) {
+            return spriteHeight <= 0f ? 1 : Mathf.CeilToInt(bandHeight / spriteHeight);
         }
 
         private static SeaStrikes Create(string name, Kind kind, Vector2 origin) {

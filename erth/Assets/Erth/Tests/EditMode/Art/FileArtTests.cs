@@ -139,5 +139,44 @@ namespace Erth.Tests.Art {
             Assert.IsNotNull(Resources.Load<Sprite>(SpriteStore.Folder + "/weapon_dagger"));
             Assert.IsNotNull(FileArt.Portrait("sue"));
         }
+    
+        [Test]
+        public void 파도_그림을_세로로_이어_붙이는_개수는_띠_높이를_덮는다() {
+            // Arrange: 띠 높이 12칸, 그림 높이 0.75칸(12도트)
+            // Act
+            int rows = Erth.Combat.SeaStrikes.WaveRowCount(12f, 0.75f);
+            // Assert
+            Assert.AreEqual(16, rows);
+            Assert.GreaterOrEqual(rows * 0.75f, 12f);
+        }
+
+        [Test]
+        public void 파도_그림_높이가_0이면_한_줄만_이어_붙인다() {
+            Assert.AreEqual(1, Erth.Combat.SeaStrikes.WaveRowCount(12f, 0f));
+        }
+
+        [Test]
+        public void 파도_그림이_있다() {
+            Assert.IsNotNull(FileArt.Wave());
+        }
+    
+        [Test]
+        public void 물_탄은_두_모양이_있고_종류가_없으면_그림이_없다() {
+            Assert.IsNotNull(FileArt.Bullet("water", 0));
+            Assert.IsNotNull(FileArt.Bullet("water", 1));
+            Assert.AreNotSame(FileArt.Bullet("water", 0), FileArt.Bullet("water", 1));
+            Assert.IsNull(FileArt.Bullet("", 0));
+            Assert.IsNull(FileArt.Bullet("없는종류", 0));
+        }
+
+        [Test]
+        public void 파도_거북만_물_탄을_쏜다() {
+            // Arrange
+            var config = TestConfig.Load();
+            // Act · Assert
+            foreach (var enemy in config.Enemies) {
+                Assert.AreEqual(enemy.Id == "turtle" ? "water" : "", enemy.BulletArt, enemy.Id);
+            }
+        }
     }
 }

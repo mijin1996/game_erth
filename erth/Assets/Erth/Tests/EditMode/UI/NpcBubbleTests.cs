@@ -1,4 +1,6 @@
+using Erth.Art;
 using Erth.Story;
+using UnityEngine;
 using NUnit.Framework;
 
 namespace Erth.Tests.UI {
@@ -22,6 +24,30 @@ namespace Erth.Tests.UI {
 
             Assert.AreEqual(0, min);
             Assert.AreEqual(Npc.BobSteps, max);
+        }
+    
+        [Test]
+        public void 새_소식이_있으면_알림_말풍선_그림을_쓴다() {
+            // Arrange · Act
+            var notice = Npc.MarkerSprite(true);
+            var talk = Npc.MarkerSprite(false);
+            // Assert
+            Assert.AreSame(FileArt.BubbleNotice(), notice);
+            Assert.AreNotSame(notice, talk);
+        }
+
+        [Test]
+        public void 알림_그림이_없으면_일반_말풍선으로_대신한다() {
+            // Arrange
+            SpriteStore.PreferFiles = false;
+            try {
+                // Act · Assert
+                Assert.IsNotNull(Npc.MarkerSprite(true));
+                Assert.IsNull(FileArt.BubbleNotice());
+            } finally {
+                SpriteStore.PreferFiles = true;
+                SpriteStore.Clear();
+            }
         }
     }
 }

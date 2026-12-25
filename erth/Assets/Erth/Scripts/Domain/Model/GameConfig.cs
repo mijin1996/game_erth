@@ -38,7 +38,7 @@ namespace Erth.Domain.Model {
 
     public sealed record EnemySpec(string Id, string Name, int Hp, float Speed, float AggroRange, float LoseRange,
         float ShootRange, float ShootInterval, float ChargeSeconds, BulletPattern Pattern, float BulletSpeed,
-        int ContactDamage, int Gold, string WeakTo = "", float WeakScale = 1f) {
+        int ContactDamage, int Gold, string WeakTo = "", float WeakScale = 1f, string BulletArt = "") {
         public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss || IsMarketBoss || IsFestivalBoss || IsFinalBoss;
         public bool IsSeaBoss => Pattern == BulletPattern.TurtleCycle;
         public bool IsMarketBoss => Pattern == BulletPattern.ScaleCycle;

@@ -12,60 +12,60 @@ namespace Erth.Enemies {
             float aim = Mathf.Atan2(target.y - origin.y, target.x - origin.x);
             switch (e.Def.Pattern) {
                 case BulletPattern.Ring8:
-                    Ring(origin, 8, time, speed, e.Palette);
+                    Ring(origin, 8, time, speed, e.Palette, e.Def.BulletArt);
                     break;
                 case BulletPattern.Lightning:
                     break;   // 번개는 예고선 뒤에 SeaStrikes 가 친다
                 case BulletPattern.TurtleCycle:
-                    Ring(origin, rage ? 16 : 12, time, speed, e.Palette);
+                    Ring(origin, rage ? 16 : 12, time, speed, e.Palette, e.Def.BulletArt);
                     break;
                 case BulletPattern.AshCycle:
                     switch (FinalService.AttackOf(phase)) {
                         case FinalAttack.Fan:
-                            Fan(origin, aim, 7, 0.17f, speed * 1.5f, e.Palette);
+                            Fan(origin, aim, 7, 0.17f, speed * 1.5f, e.Palette, e.Def.BulletArt);
                             break;
                         case FinalAttack.Ring:
-                            Ring(origin, rage ? 20 : 16, time, speed, e.Palette);
+                            Ring(origin, rage ? 20 : 16, time, speed, e.Palette, e.Def.BulletArt);
                             break;
                         case FinalAttack.Spin:
                             for (int r = 0; r < FestivalCombatService.VolleyRings; r++) {
-                                Ring(origin, FestivalCombatService.RingCount(rage), FestivalCombatService.SpinOffset(r), speed * (0.9f + 0.1f * r), e.Palette);
+                                Ring(origin, FestivalCombatService.RingCount(rage), FestivalCombatService.SpinOffset(r), speed * (0.9f + 0.1f * r), e.Palette, e.Def.BulletArt);
                             }
                             break;
                     }
                     break;
                 case BulletPattern.ClownCycle:
-                    Ring(origin, FestivalCombatService.RingCount(rage), FestivalCombatService.SpinOffset(phase), speed, e.Palette);
+                    Ring(origin, FestivalCombatService.RingCount(rage), FestivalCombatService.SpinOffset(phase), speed, e.Palette, e.Def.BulletArt);
                     break;
                 case BulletPattern.BossCycle:
                     if (phase % 3 == 1) {
-                        Ring(origin, rage ? 20 : 16, time, speed, e.Palette);
+                        Ring(origin, rage ? 20 : 16, time, speed, e.Palette, e.Def.BulletArt);
                     } else if (phase % 3 == 2) {
-                        Fan(origin, aim, 7, 0.17f, speed * 1.5f, e.Palette);
+                        Fan(origin, aim, 7, 0.17f, speed * 1.5f, e.Palette, e.Def.BulletArt);
                     } else {
                         for (int w = 0; w < 3; w++) {
-                            Ring(origin, 8, w * 0.25f, speed * 0.9f + w * 14f * Map.Px, e.Palette);
+                            Ring(origin, 8, w * 0.25f, speed * 0.9f + w * 14f * Map.Px, e.Palette, e.Def.BulletArt);
                         }
                     }
                     break;
                 default:
-                    Fan(origin, aim, 3, 0.28f, speed, e.Palette);
+                    Fan(origin, aim, 3, 0.28f, speed, e.Palette, e.Def.BulletArt);
                     break;
             }
         }
 
-        private static void Ring(Vector2 origin, int count, float offset, float speed, int palette) {
+        private static void Ring(Vector2 origin, int count, float offset, float speed, int palette, string art) {
             for (int i = 0; i < count; i++) {
                 float a = offset + i * Mathf.PI * 2f / count;
-                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette);
+                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette, art);
             }
         }
 
-        private static void Fan(Vector2 origin, float aim, int count, float spread, float speed, int palette) {
+        private static void Fan(Vector2 origin, float aim, int count, float spread, float speed, int palette, string art) {
             int half = count / 2;
             for (int i = -half; i <= half; i++) {
                 float a = aim + i * spread;
-                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette);
+                EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, palette, art);
             }
         }
     }

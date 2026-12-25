@@ -15,11 +15,14 @@ namespace Erth.Combat {
 
         public Vector2 Position => transform.position;
 
-        public static void Spawn(Vector2 pos, Vector2 velocity, int palette) {
+        private static int spawned;
+
+        /// <param name="art">데이터가 고른 탄 그림 종류. 비면 기본 탄.</param>
+        public static void Spawn(Vector2 pos, Vector2 velocity, int palette, string art = "") {
             var go = new GameObject("EnemyBullet");
             go.transform.position = pos;
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = WorldArt.Bullet(Mathf.Clamp(palette, 0, 2));
+            sr.sprite = FileArt.Bullet(art, spawned++) ?? WorldArt.Bullet(Mathf.Clamp(palette, 0, 2));
             sr.sortingOrder = 20000;
             var b = go.AddComponent<EnemyBullet>();
             b.velocity = velocity * Game.I.DifficultyRule.BulletSpeedScale * EarlyProtectionService.BulletScale(Game.I.IsEarlyProtected);
