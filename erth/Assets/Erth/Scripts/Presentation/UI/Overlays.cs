@@ -368,12 +368,19 @@ namespace Erth.UI {
             int min = Mathf.FloorToInt(g.PlayTime / 60f);
             clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n"+(isEnding ? "잿빛 왕에게 불씨를 나눠 주었어요. 이야기는 끝났지만 섬은 계속 자라요 — 마을과 도감을 마음껏 채워 보세요." : "이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.");
             g.Sfx.Play("win");
+            g.RequestPause(clear);   // 뒤에서 게임이 흐르지 않게. 창이 꺼지면 안전장치가 치운다
             Open(clear);
         }
 
+        /// <summary>화면을 덮는 완성 · 큰 목표 창이 열려 있는가 (그 뒤에 일시정지 창을 열면 가려진 채 남는다).</summary>
+        public bool IsCoveringScreenOpen => clear.activeSelf || (bigGoal != null && bigGoal.activeSelf);
+
         public void HideAll() {
             settings.SetActive(false);
-            clear.SetActive(false);
+            if (clear.activeSelf) {
+                clear.SetActive(false);
+                Game.I.ReleasePause(clear);
+            }
             CloseSleep();
             CloseSummary();
             CloseBigGoal();
@@ -673,6 +680,9 @@ namespace Erth.UI {
             if (sleep.activeSelf || summary.activeSelf) {
                 CloseSleep();
                 CloseSummary();
+                return;
+            }
+            if (IsCoveringScreenOpen) {
                 return;
             }
             if (pause.activeSelf) {

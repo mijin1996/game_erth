@@ -72,5 +72,15 @@ namespace Erth.Tests.UI {
             Assert.IsFalse(menus.CloseSummaryOnConfirm(false));
             Assert.IsTrue(menus.summary.activeSelf);
         }
+
+        [Test]
+        public void 완성_창이나_큰_목표_창이_열려_있으면_일시정지_창을_열_수_없다() {
+            Assert.IsFalse(menus.IsCoveringScreenOpen);
+            menus.clear.SetActive(true);
+            Assert.IsTrue(menus.IsCoveringScreenOpen);
+            menus.clear.SetActive(false);
+            menus.bigGoal.SetActive(true);
+            Assert.IsTrue(menus.IsCoveringScreenOpen);
+        }
     }
 }

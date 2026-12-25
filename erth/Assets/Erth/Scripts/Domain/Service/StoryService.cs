@@ -121,6 +121,10 @@ namespace Erth.Domain.Service {
                     CompletePage(i);
                 }
             }
+            // 마지막 장 저장이 완성(Done)보다 먼저라, 그 틈에 끈 저장은 모든 장이 끝난 채 Book 에 남는다
+            if (Stage == StoryStage.Book && pages.Length > 0 && NextPageIndex < 0) {
+                FinishBook();
+            }
         }
 
         private bool IsPageMet(PageSpec page, IStoryWorld world, float dt) {
@@ -146,10 +150,14 @@ namespace Erth.Domain.Service {
             Gray = Math.Max(0f, Gray - config.Rules.GrayPerPage);
             PageCompleted?.Invoke(i);
             if (NextPageIndex < 0) {
-                Gray = 0f;
-                SetStage(StoryStage.Done);
-                BookCompleted?.Invoke();
+                FinishBook();
             }
+        }
+
+        private void FinishBook() {
+            Gray = 0f;
+            SetStage(StoryStage.Done);
+            BookCompleted?.Invoke();
         }
 
         private void SetStage(StoryStage stage) {
