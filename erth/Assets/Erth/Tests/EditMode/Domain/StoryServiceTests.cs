@@ -97,5 +97,22 @@ namespace Erth.Tests.Domain {
             CollectionAssert.AreEqual(snap.Pages, back.Pages);
             Assert.AreEqual(snap.Gray, back.Gray, 1e-4);
         }
+
+        [Test]
+        public void 네_장을_모두_끝낸_채_저장된_이야기는_불러온_뒤_첫_틱에_끝난다() {
+            // 마지막 장 저장은 이야기 완성(Done) 전에 일어나서, 그 틈에 끄면 Book 단계에 모든 장이 끝난 저장이 남는다
+            var story = new StoryService(TestConfig.Load());
+            int finished = 0;
+            story.BookCompleted += () => finished++;
+            story.Restore(new StorySnapshot(StoryStage.Book, new[] { true, true, true, true }, 4f, true, true, true, 0.125f));
+
+            story.Tick(new FakeWorld(), 0.1f);
+
+            Assert.AreEqual(StoryStage.Done, story.Stage);
+            Assert.AreEqual(0f, story.Gray, 1e-4);
+            Assert.AreEqual(1, finished);
+            story.Tick(new FakeWorld(), 0.1f);
+            Assert.AreEqual(1, finished, "한 번만 끝난다");
+        }
     }
 }
