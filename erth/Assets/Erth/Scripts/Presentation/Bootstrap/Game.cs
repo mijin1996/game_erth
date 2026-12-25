@@ -534,40 +534,67 @@ namespace Erth {
         }
 
         // ---------- 루프 ----------
+        private readonly StepGuard stepGuard = new StepGuard();
+        private float frameDelta;
+        private (string name, System.Action run)[] frontSteps, backSteps;
+
+        // 프레임마다 새로 만들지 않게 한 번만 엮는다 (찌꺼기 방지)
+        private void BuildSteps() {
+            frontSteps = new (string, System.Action)[] {
+                ("이야기", () => Story.Tick(Director, frameDelta)),
+                ("안내", () => {
+                    if (!Dialogue.IsOpen) {
+                        ShowBigGoal();
+                        AdvanceGuide();
+                        UpdateBranch();
+                        UpdatePractice(frameDelta);
+                    }
+                }),
+                ("마법", () => {
+                    if (Magic.Learned(Story).Count != LearnedMagic.Count) {
+                        RefreshMagic(true);
+                    }
+                }),
+                ("음악", () => Sfx.SetTrack(Erth.Fx.Sfx.TrackFor(BossFight(), Invasion.IsActive || IsPracticing, Phase))),
+            };
+            backSteps = new (string, System.Action)[] {
+                ("밤", () => UpdateNight(frameDelta)),
+                ("생활", () => UpdateLiving(frameDelta)),
+                ("하루 행사", () => UpdateDailyEvent(frameDelta)),
+                ("이웃", UpdateNeighbors),
+                ("축제", UpdateFestival),
+                ("구역", () => UpdateZones(frameDelta)),
+                ("지역", UpdateRegions),
+                ("볼륨", UpdateVolumes),
+                ("무늬 표식", UpdatePatternBadge),
+                ("모닥불", () => UpdateCampfire(frameDelta)),
+            };
+        }
+
         private void Update() {
             GuardPause();
             if (!Running || Paused) {
                 return;
             }
-            PlayTime += Time.deltaTime;
-            Story.Tick(Director, Time.deltaTime);
-            if (!Dialogue.IsOpen) {
-                ShowBigGoal();
-                AdvanceGuide();
-                UpdateBranch();
-                UpdatePractice(Time.deltaTime);
+            if (frontSteps == null) {
+                BuildSteps();
             }
-            if (Magic.Learned(Story).Count != LearnedMagic.Count) {
-                RefreshMagic(true);
+            // 한 줄이 예외를 던져도 나머지 갱신 · 대화 · UI 가 계속 돈다 (오류는 이름별로 한 번만 로그)
+            frameDelta = Time.deltaTime;
+            PlayTime += frameDelta;
+            foreach (var (name, run) in frontSteps) {
+                stepGuard.Run(name, run);
             }
-            Sfx.SetTrack(Erth.Fx.Sfx.TrackFor(BossFight(), Invasion.IsActive || IsPracticing, Phase));
             if (Players[0].IsDown && Players[1].IsDown) {
-                WipeOut();
+                stepGuard.Run("전멸", WipeOut);
                 return;
             }
-            UpdateNight(Time.deltaTime);
-            UpdateLiving(Time.deltaTime);
-            UpdateDailyEvent(Time.deltaTime);
-            UpdateNeighbors();
-            UpdateFestival();
-            UpdateZones(Time.deltaTime);
-            UpdateRegions();
-            UpdateVolumes();
-            UpdatePatternBadge();
-            UpdateCampfire(Time.deltaTime);
-            if ((saveTimer += Time.deltaTime) > 30f) {
+            foreach (var (name, run) in backSteps) {
+                stepGuard.Run(name, run);
+            }
+            if ((saveTimer += frameDelta) > 30f) {
                 saveTimer = 0f;
-                Save();
+                stepGuard.Run("저장", Save);
             }
         }
 
