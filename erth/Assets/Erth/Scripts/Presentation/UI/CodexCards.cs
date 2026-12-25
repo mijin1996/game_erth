@@ -39,6 +39,19 @@ namespace Erth.UI {
             return cards;
         }
 
+        /// <summary>「숲의 이야기」 완성 창의 기록 일곱 칸 — 큰 값 위에, 이름은 아래에.</summary>
+        public static List<CodexCard> ClearStats(int minutes, int kills, int grazes, int combos, int villageLevel, int charm, int foundCombos, int totalCombos) {
+            var stats = new[] {
+                ($"{minutes}분", "플레이 시간"), (kills.ToString(), "정화한 몬스터"), (grazes.ToString(), "스치기"), ($"{combos}회", "조합 마법"),
+                ($"Lv {villageLevel}", "마을"), (charm.ToString(), "매력"), ($"{foundCombos}/{totalCombos}", "발견한 조합")
+            };
+            var cards = new List<CodexCard>();
+            foreach (var (value, label) in stats) {
+                cards.Add(new CodexCard { Title = value, Line = label, IsFound = true, HasIcon = false });
+            }
+            return cards;
+        }
+
         /// <summary>수집 도감 26칸: 작물 8 · 요리 5 · 물고기 9 · 행사 기념 4.</summary>
         public static List<CodexCard> Collection(int found, int keepsakes) {
             var cards = new List<CodexCard>();

@@ -140,5 +140,20 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void 완성_창_기록은_값이_제목_이름이_설명인_일곱_장_카드다() {
+            var cards = CodexCards.ClearStats(95, 12, 7, 3, 4, 20, 5, 6);
+
+            Assert.AreEqual(7, cards.Count);
+            Assert.AreEqual("95분", cards[0].Title);
+            Assert.AreEqual("플레이 시간", cards[0].Line);
+            Assert.AreEqual("5/6", cards[6].Title);
+            Assert.AreEqual("발견한 조합", cards[6].Line);
+            foreach (var c in cards) {
+                Assert.IsTrue(c.IsFound);
+                Assert.IsFalse(c.HasIcon);
+            }
+        }
     }
 }

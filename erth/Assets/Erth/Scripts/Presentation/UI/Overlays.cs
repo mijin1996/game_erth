@@ -573,16 +573,34 @@ namespace Erth.UI {
             clear = MakeScreen(canvasT, "Clear Panel", 0.85f);
             var t = clear.transform;
             Heading(t, "「숲의 이야기」 완성!", -60f);
-            clearText = UiKit.Label(t, "Stats", new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(500f, 80f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "플레이 기록이 여기 보여요");
-            keepButton = CenterButton(t, "Keep", -40f, "계속 섬 꾸미기", null);
-            clearTitleButton = CenterButton(t, "Title", -72f, "타이틀로", null);
+            clearText = UiKit.Label(t, "Stats", new Vector2(0.5f, 0.5f), new Vector2(0f, -45f), new Vector2(500f, 60f), 13, TextAnchor.MiddleCenter, UiKit.Paper, "플레이 기록이 여기 보여요");
+            keepButton = CenterButton(t, "Keep", -100f, "계속 섬 꾸미기", null);
+            clearTitleButton = CenterButton(t, "Title", -132f, "타이틀로", null);
         }
+
+        private const float ClearGridTop = 112f;
+        private const float ClearGridWidth = 540f;
+        private const float ClearCardHeight = 42f;
+        private RectTransform clearGrid;
 
         public void ShowChapterClear(bool isEnding = false) {
             var g = Game.I;
             HideAll();
             int min = Mathf.FloorToInt(g.PlayTime / 60f);
-            clearText.text = $"플레이 {min}분 · 정화한 몬스터 {g.Kills} · 스치기 {g.Grazes} · 조합 마법 {g.Combos}회\n마을 Lv {g.Village.VillageLevel} · 매력 {g.Village.Charm} · 발견한 조합 {g.FoundCombos.Count}/{g.Data.Magic.Combos.Count}\n\n"+(isEnding ? "잿빛 왕에게 불씨를 나눠 주었어요. 이야기는 끝났지만 섬은 계속 자라요 — 마을과 도감을 마음껏 채워 보세요." : "이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.");
+            if (clearGrid != null) {
+                Destroy(clearGrid.gameObject);
+            }
+            var stats = CodexCards.ClearStats(min, g.Kills, g.Grazes, g.Combos, g.Village.VillageLevel, g.Village.Charm, g.FoundCombos.Count, g.Data.Magic.Combos.Count);
+            clearGrid = CodexGrid.Build(clear.transform, "Clear Stats", ClearGridTop, ClearGridWidth, 4, ClearCardHeight, stats);
+            // 씬에 저장된 옛 자리는 덮어쓴다 (기록 카드 아래로)
+            foreach (var (button, y) in new[] { (keepButton, -100f), (clearTitleButton, -132f) }) {
+                ((RectTransform)button.transform).anchoredPosition = new Vector2(0f, y);
+                CardButton.ApplyPlain(button);
+            }
+            var clearMessage = clearText.rectTransform;
+            clearMessage.anchoredPosition = new Vector2(0f, -45f);
+            clearMessage.sizeDelta = new Vector2(500f, 60f);
+            clearText.text = isEnding ? "잿빛 왕에게 불씨를 나눠 주었어요. 이야기는 끝났지만 섬은 계속 자라요 — 마을과 도감을 마음껏 채워 보세요." : "이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.";
             g.Sfx.Play("win");
             g.RequestPause(clear);   // 뒤에서 게임이 흐르지 않게. 창이 꺼지면 안전장치가 치운다
             Open(clear);
