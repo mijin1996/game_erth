@@ -42,7 +42,7 @@ namespace Erth.World {
             public Vector2 LastHero = new Vector2(-999f, -999f);
         }
         private readonly List<Veil> veils = new List<Veil>();
-        // 켠 등불 그림: 가로등 그림을 재사용한다 (등불 전용 그림이 생기면 교체)
+        // 켠 등불 그림: 전용 그림이 없으면 가로등 그림을 재사용한다
         private readonly List<GameObject> lanterns = new List<GameObject>();
         private int shownLanterns = -1;
         private bool isShownHigh;
@@ -62,12 +62,13 @@ namespace Erth.World {
             flatWater = FileArt.TileWater() ?? Flat(Water);
             flatSand = FileArt.TileSand() ?? Flat(Sand);
             flatMud = FileArt.TileMud() ?? Flat(Mud);
-            flatAsh = Flat(Ash);   // 재의 왕국 타일 그림이 생기기 전까지 평면 색
-            flatSnow = Flat(Snow);   // 눈 타일 그림이 생기기 전까지 평면 색
+            flatAsh = Flat(Ash);   // 재의 왕국 타일 그림이 없을 때의 평면 색
+            flatSnow = Flat(Snow);   // 눈 타일 그림이 없을 때의 평면 색
             foreach (var region in g.Data.Regions.List) {
                 if (region.Land != null && region.Land.Count > 0) {
                     BuildGround(g, region);
                 }
+                BuildProps(g, region);
                 if (region.IsDark) {
                     BuildVeil(g, region);
                 }
@@ -108,7 +109,7 @@ namespace Erth.World {
                     tile.transform.SetParent(b.Root.transform, false);
                     tile.transform.position = g.RegionTile(region, tx + 0.5f, ty + 0.5f);
                     var sr = tile.AddComponent<SpriteRenderer>();
-                    sr.sprite = isLand ? (region.Ground == "snow" ? flatSnow : region.Ground == "ash" ? flatAsh : flatSand) : flatWater;
+                    sr.sprite = isLand ? (FileArt.TileGround(region.Ground) ?? (region.Ground == "snow" ? flatSnow : region.Ground == "ash" ? flatAsh : flatSand)) : flatWater;
                     sr.sortingOrder = GroundOrder;
                     if (isFlat) {
                         b.Flats.Add(sr);
@@ -117,6 +118,26 @@ namespace Erth.World {
             }
             built[region.Id] = b;
             ShowFlats(b, false);
+        }
+
+        // 가판 · 천막: 그림이 없으면 놓지 않는다 (놓은 자리는 막지 않는 장식)
+        private void BuildProps(Game g, RegionSpec region) {
+            foreach (var prop in region.Props ?? new RegionProp[0]) {
+                var sprite = FileArt.Prop(prop.Id);
+                if (sprite == null) {
+                    continue;
+                }
+                var go = new GameObject("Prop_" + prop.Id);
+                go.transform.SetParent(transform, false);
+                go.transform.position = g.RegionTile(region, prop.At.X, prop.At.Y) + Vector2.up * FootLift(sprite);
+                go.AddComponent<SpriteRenderer>().sprite = sprite;
+                go.AddComponent<YSort>().isStatic = true;
+            }
+        }
+
+        // 그림마다 기준점이 달라서, 발이 바닥에 닿게 올린다
+        private static float FootLift(Sprite sprite) {
+            return -sprite.bounds.min.y;
         }
 
         private void BuildVeil(Game g, RegionSpec region) {
@@ -170,8 +191,10 @@ namespace Erth.World {
                     }
                     var go = new GameObject("Lantern_" + l.RegionId);
                     go.transform.SetParent(transform, false);
-                    go.transform.position = g.RegionTile(region, l.At.X, l.At.Y);
-                    go.AddComponent<SpriteRenderer>().sprite = WorldArt.Building(LampId, 1);
+                    var lit = FileArt.LanternLit();
+                    var picture = lit != null ? lit : WorldArt.Building(LampId, 1);
+                    go.transform.position = g.RegionTile(region, l.At.X, l.At.Y) + Vector2.up * (lit != null ? FootLift(lit) : 0f);
+                    go.AddComponent<SpriteRenderer>().sprite = picture;
                     go.AddComponent<YSort>().isStatic = true;
                     go.name = "Lantern_" + l.RegionId;
                     lanterns.Add(go);

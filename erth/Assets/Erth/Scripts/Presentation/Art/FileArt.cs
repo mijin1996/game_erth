@@ -26,6 +26,12 @@ namespace Erth.Art {
         private const string TurtleKey = "boss_turtle_0";
         private const string LightningWarnKey = "fx_lightning_warn";
         private const string LightningKey = "fx_lightning";
+        private const string LanternLitKey = "lantern_lit";
+        private const string EmberKey = "ember_0";
+        // 땅 종류 → 타일 그림 (3권 시장 · 4권 눈 · 마지막 장 재)
+        private static readonly string[] GroundKeys = { "market", "snow", "ash" };
+        // 지역 장식 그림 (RegionProp.Id 와 같은 이름)
+        private static readonly string[] PropKeys = { "stall_market", "tent_festival" };
         private static readonly string[] SueKeys = { "npc_sue_0", "npc_sue_1" };
 
         // 봄 · 여름 · 가을 · 겨울 순서 (SeasonEventService 의 기념품 순서와 같다)
@@ -44,10 +50,30 @@ namespace Erth.Art {
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
             BubbleKey, NoticeKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
+            "enemy_boar_0", "boss_scale_0", "enemy_wraith_0", "boss_clown_0", "boss_king_0",
+            "npc_dori_0", "npc_dori_1", "npc_mori_0", "npc_mori_1", "npc_ruru_0", "npc_ruru_1",
+            "npc_pipi_0", "npc_pipi_1", "npc_dudu_0", "npc_dudu_1", "npc_byeol_0", "npc_byeol_1",
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
             "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1",
+            "tile_market", "tile_snow", "tile_ash", PropKeys[0], PropKeys[1], LanternLitKey, EmberKey,
             CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
         };
+
+        /// <summary>땅 종류("market" · "snow" · "ash")의 16도트 타일. 모르는 땅이거나 파일이 없으면 null — 부르는 쪽이 단색을 쓴다.</summary>
+        public static Sprite TileGround(string ground) {
+            return !string.IsNullOrEmpty(ground) && System.Array.IndexOf(GroundKeys, ground) >= 0 ? SpriteStore.Find("tile_" + ground) : null;
+        }
+
+        /// <summary>지역 장식 그림 (stall_market · tent_festival). 없으면 null.</summary>
+        public static Sprite Prop(string id) {
+            return !string.IsNullOrEmpty(id) && System.Array.IndexOf(PropKeys, id) >= 0 ? SpriteStore.Find(id) : null;
+        }
+
+        /// <summary>켠 등불 그림. 없으면 null — 가로등 그림을 쓴다.</summary>
+        public static Sprite LanternLit() => SpriteStore.Find(LanternLitKey);
+
+        /// <summary>마지막 장 불씨 그림. 없으면 null — 모닥불에 색을 입힌다.</summary>
+        public static Sprite Ember() => SpriteStore.Find(EmberKey);
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
 
@@ -95,7 +121,7 @@ namespace Erth.Art {
 
         public static Sprite Turtle() => SpriteStore.Find(TurtleKey);
 
-        // 시장 그림 (아직 없으면 null — 그리는 쪽이 기존 그림으로 대신한다). 파일이 생기면 Keys 에 더한다
+        // 3 · 4권 · 마지막 장 몬스터 · 보스 그림 (파일이 없으면 null — 그리는 쪽이 기존 그림으로 대신한다)
         public static Sprite Boar() => SpriteStore.Find("enemy_boar_0");
 
         public static Sprite ScaleBoss() => SpriteStore.Find("boss_scale_0");

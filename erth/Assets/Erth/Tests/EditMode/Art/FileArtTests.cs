@@ -178,5 +178,50 @@ namespace Erth.Tests.Art {
                 Assert.AreEqual(enemy.Id == "turtle" ? "water" : "", enemy.BulletArt, enemy.Id);
             }
         }
+
+        // ---------- 3권 · 4권 · 마지막 장 땅 · 장식 ----------
+        [TestCase("market")]
+        [TestCase("snow")]
+        [TestCase("ash")]
+        public void 땅_종류마다_타일_그림이_있다(string ground) {
+            Assert.IsNotNull(FileArt.TileGround(ground));
+        }
+
+        [Test]
+        public void 땅_타일은_종류마다_다르고_16도트_한_칸이다() {
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (var ground in new[] { "market", "snow", "ash" }) {
+                var tile = FileArt.TileGround(ground);
+                names.Add(tile.name);
+                Assert.AreEqual(16f, tile.rect.width, ground);
+                Assert.AreEqual(16f, tile.rect.height, ground);
+            }
+            Assert.AreEqual(3, names.Count);
+        }
+
+        [TestCase("")]
+        [TestCase(null)]
+        [TestCase("없는땅")]
+        public void 모르는_땅이면_타일_그림이_없다(string ground) {
+            Assert.IsNull(FileArt.TileGround(ground));
+        }
+
+        [Test]
+        public void 파일을_쓰지_않는_상태에서는_땅_장식_불씨_그림이_없다고_알려_준다() {
+            SpriteStore.PreferFiles = false;
+            Assert.IsNull(FileArt.TileGround("snow"));
+            Assert.IsNull(FileArt.Prop("stall_market"));
+            Assert.IsNull(FileArt.LanternLit());
+            Assert.IsNull(FileArt.Ember());
+        }
+
+        [Test]
+        public void 시장_가판과_축제_천막과_켠_등불과_불씨_그림이_있다() {
+            Assert.IsNotNull(FileArt.Prop("stall_market"));
+            Assert.IsNotNull(FileArt.Prop("tent_festival"));
+            Assert.IsNull(FileArt.Prop("없는장식"));
+            Assert.IsNotNull(FileArt.LanternLit());
+            Assert.IsNotNull(FileArt.Ember());
+        }
     }
 }
