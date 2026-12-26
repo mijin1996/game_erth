@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace Erth.UI {
-    /// <summary>기록 창의 재능 탭: 집중 재능을 고르는 선택 칸 목록 (집중 없음 + 재능 다섯). 씬에 "Talent Panel" 이 있으면 그것을 쓴다.</summary>
+    /// <summary>기록 창의 재능 탭: 주력 재능을 고르는 선택 칸 목록 (주력 없음 + 재능 다섯). 씬에 "Talent Panel" 이 있으면 그것을 쓴다.</summary>
     public sealed class TalentScreen {
         public const string PanelName = "Talent Panel";
         private const float CellWidth = 280f;
@@ -14,7 +14,7 @@ namespace Erth.UI {
         private const float FirstCellY = 62f;   // 가운데 기준 위쪽
 
         public GameObject Root { get; private set; }
-        public Button[] Cells { get; private set; }   // 0 = 집중 없음, 1.. = 재능
+        public Button[] Cells { get; private set; }   // 0 = 주력 없음, 1.. = 재능
         public Text Heading { get; private set; }
         public Text Summary { get; private set; }
 
@@ -41,24 +41,24 @@ namespace Erth.UI {
             return found != null ? found.GetComponent<T>() : null;
         }
 
-        /// <summary>칸 글자: 집중 없음 / 재능 이름 · 레벨 (집중 중이면 표시). 집중 재능은 경험이 두 배로 쌓인다.</summary>
+        /// <summary>칸 글자: 주력 없음 / 재능 이름 · 레벨 (주력이면 표시). 주력 재능은 경험을 2배로 받는다.</summary>
         public static string CellText(GrowthState state, int cell) {
             if (cell == 0) {
-                return state.Focus == GrowthState.NoFocus ? "집중 없음  ✓" : "집중 없음";
+                return state.Focus == GrowthState.NoFocus ? "주력 없음  ✓" : "주력 없음";
             }
             var id = (TalentId)(cell - 1);
-            string mark = state.Focus == (int)id ? "  ✓ 집중" : "";
+            string mark = state.Focus == (int)id ? "  ✓ 주력" : "";
             return $"{GrowthService.NameOf(id)}  Lv {GrowthService.TalentLevel(state, id)}{mark}";
         }
 
-        /// <summary>집중 칸 번호 (없음 = 0).</summary>
+        /// <summary>주력 칸 번호 (없음 = 0).</summary>
         public static int FocusCell(GrowthState state) {
             return state.Focus == GrowthState.NoFocus ? 0 : state.Focus + 1;
         }
 
         public void Show(GrowthState state) {
             Root.SetActive(true);
-            Summary.text = $"{GrowthService.LevelText(state)}\n집중한 재능은 경험이 두 배로 쌓여요";
+            Summary.text = "주력으로 고른 재능은 경험을 2배로 받아요";   // 레벨 · XP 는 화면 위 Lv 에 있다
             for (int i = 0; i < Cells.Length; i++) {
                 UiKit.SetButtonText(Cells[i], CellText(state, i));
                 UiKit.Highlight(Cells[i], i == FocusCell(state));

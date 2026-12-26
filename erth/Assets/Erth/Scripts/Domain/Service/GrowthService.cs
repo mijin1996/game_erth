@@ -96,7 +96,7 @@ namespace Erth.Domain.Service {
             return LevelFrom(state.ActionsOf(id), MAX_TALENT_LEVEL);
         }
 
-        /// <summary>행동 한 번을 센다. 집중한 재능은 2번으로 센다.</summary>
+        /// <summary>행동 한 번을 센다. 주력 재능은 2번으로 센다.</summary>
         public static TalentStep Record(GrowthState state, TalentId id) {
             int before = TalentLevel(state, id);
             int add = state.Focus == (int)id ? FOCUS_WEIGHT : 1;
@@ -112,7 +112,7 @@ namespace Erth.Domain.Service {
                 : Result<GrowthState, GrowthError>.Fail(GrowthError.UnknownTalent);
         }
 
-        /// <summary>버튼 하나로 고를 때의 다음 집중: 없음 → 검술 → … → 제작 → 없음.</summary>
+        /// <summary>버튼 하나로 고를 때의 다음 주력: 없음 → 검술 → … → 제작 → 없음.</summary>
         public static int NextFocus(GrowthState state) {
             return state.Focus + 1 >= GrowthState.TalentCount ? GrowthState.NoFocus : state.Focus + 1;
         }
@@ -153,7 +153,7 @@ namespace Erth.Domain.Service {
         }
 
         public static string FocusText(GrowthState state) {
-            return state.Focus == GrowthState.NoFocus ? "재능 집중: 없음" : "재능 집중: " + NameOf((TalentId)state.Focus);
+            return state.Focus == GrowthState.NoFocus ? "주력 재능: 없음" : "주력 재능: " + NameOf((TalentId)state.Focus);
         }
 
         // ---------- 효과 ----------

@@ -54,7 +54,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 재능_칸은_집중_없음과_재능_다섯이고_집중한_칸에_표시가_붙는다() {
+        public void 재능_칸은_주력_없음과_재능_다섯이고_주력인_칸에_표시가_붙는다() {
             var state = GrowthState.None;
             var focused = state.WithFocus((int)TalentId.Bow);
 
@@ -63,8 +63,25 @@ namespace Erth.Tests.UI {
             StringAssert.Contains("✓", TalentScreen.CellText(state, 0));
             StringAssert.DoesNotContain("✓", TalentScreen.CellText(focused, 0));
             StringAssert.Contains("궁술", TalentScreen.CellText(focused, (int)TalentId.Bow + 1));
-            StringAssert.Contains("집중", TalentScreen.CellText(focused, (int)TalentId.Bow + 1));
-            StringAssert.DoesNotContain("집중", TalentScreen.CellText(focused, (int)TalentId.Sword + 1));
+            StringAssert.Contains("주력", TalentScreen.CellText(focused, (int)TalentId.Bow + 1));
+            StringAssert.DoesNotContain("주력", TalentScreen.CellText(focused, (int)TalentId.Sword + 1));
+            Assert.AreEqual("주력 없음  ✓", TalentScreen.CellText(state, 0));
+        }
+
+        [Test]
+        public void 재능_탭에는_레벨_줄이_없고_주력_안내만_있다() {
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var screen = TalentScreen.Build(canvas.transform, MakeTab);
+
+                screen.Show(GrowthState.None);
+
+                Assert.AreEqual("주력으로 고른 재능은 경험을 2배로 받아요", screen.Summary.text);
+                StringAssert.DoesNotContain("XP", screen.Summary.text);
+                StringAssert.DoesNotContain("레벨", screen.Summary.text);
+            } finally {
+                Object.DestroyImmediate(canvas);
+            }
         }
 
         [Test]

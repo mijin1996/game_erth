@@ -117,7 +117,7 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 집중한_재능은_한_번이_두_번으로_센다() {
+        public void 주력_재능은_한_번이_두_번으로_센다() {
             var s = GrowthService.SelectFocus(GrowthState.None, (int)TalentId.Sword) is Result<GrowthState, GrowthError>.Success ok
                 ? ok.Data : null;
             Assert.IsNotNull(s);
@@ -131,7 +131,7 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 집중은_하나만_고르고_없음으로_되돌릴_수_있다() {
+        public void 주력은_하나만_고르고_없음으로_되돌릴_수_있다() {
             var s = ((Result<GrowthState, GrowthError>.Success)GrowthService.SelectFocus(GrowthState.None, 2)).Data;
             Assert.AreEqual(2, s.Focus);
             s = ((Result<GrowthState, GrowthError>.Success)GrowthService.SelectFocus(s, GrowthState.NoFocus)).Data;
@@ -149,7 +149,7 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 집중_순서는_없음_검술_궁술_마법_농사_제작_없음이다() {
+        public void 주력_순서는_없음_검술_궁술_마법_농사_제작_없음이다() {
             var s = GrowthState.None;
             var seen = new System.Collections.Generic.List<int>();
             for (int i = 0; i < 7; i++) {
@@ -190,12 +190,12 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 일시정지_글자는_레벨_재능_집중을_보여_준다() {
+        public void 일시정지_글자는_레벨_재능_주력을_보여_준다() {
             var s = GrowthState.None.WithXp(75).WithActions(TalentId.Sword, 20).WithFocus(0);
             Assert.AreEqual("레벨 3 · XP 15/60", GrowthService.LevelText(s));
             Assert.AreEqual("검술 2 · 궁술 1 · 마법 1 · 농사 1 · 제작 1", GrowthService.TalentText(s));
-            Assert.AreEqual("재능 집중: 검술", GrowthService.FocusText(s));
-            Assert.AreEqual("재능 집중: 없음", GrowthService.FocusText(GrowthState.None));
+            Assert.AreEqual("주력 재능: 검술", GrowthService.FocusText(s));
+            Assert.AreEqual("주력 재능: 없음", GrowthService.FocusText(GrowthState.None));
             Assert.AreEqual("레벨 20 (최대)", GrowthService.LevelText(GrowthState.None.WithXp(5000)));
         }
 

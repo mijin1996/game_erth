@@ -250,7 +250,7 @@ namespace Erth.UI {
 
         /// <summary>일시정지 창을 한 장으로 짠다 (씬에 저장된 옛 자리 · 옛 조각은 덮어쓰거나 숨긴다). 틀 · 요약 · 이야기책 카드는 없을 때만 더한다.</summary>
         private void ArrangePause(Game g) {
-            // 기록은 화면의 기록 버튼 · 키 B 로 열고, 조작·마법 도감 · 수집 도감 · 재능 집중 · 하루 · 목표 갈래는 기록 창으로 옮겼다 — 일시정지 창에서는 숨긴다
+            // 기록은 화면의 기록 버튼 · 키 B 로 열고, 조작·마법 도감 · 수집 도감 · 주력 재능 · 하루 · 목표 갈래는 기록 창으로 옮겼다 — 일시정지 창에서는 숨긴다
             foreach (var moved in new[] { codexButton, dexButton, talentButton, haruButton, branchButton }) {
                 if (moved != null) {
                     moved.gameObject.SetActive(false);
@@ -287,7 +287,7 @@ namespace Erth.UI {
                     CardButton.Apply(pair.Value, CardIconKey(pair.Key), chips[pair.Key]);
                 }
             }
-            RefreshTalent(g);   // 카드 그림이 만들어진 뒤에 집중 재능 그림과 자리를 나눈다
+            RefreshTalent(g);   // 카드 그림이 만들어진 뒤에 주력 재능 그림과 자리를 나눈다
             CardButton.Tint(titleButton, DangerBack, DangerText);
             UiKit.SetButtonText(resumeButton, "계속하기");
             for (int i = 0; i < slots.Count; i++) {
@@ -414,12 +414,12 @@ namespace Erth.UI {
             return true;
         }
 
-        /// <summary>일시정지의 재능 버튼(집중 재능 고르기)과 레벨 · 재능 요약. 없을 때만 더한다.</summary>
+        /// <summary>일시정지의 재능 버튼(주력 재능 고르기)과 레벨 · 재능 요약. 없을 때만 더한다.</summary>
         public bool EnsureTalentButton() {
             if (talentButton != null || pause == null) {
                 return false;
             }
-            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(180f, 30f), "재능 집중: 없음", null);
+            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(180f, 30f), "주력 재능: 없음", null);
             talentIcon = UiKit.Picture(talentButton.transform, "Focus Icon", new Vector2(0f, 0.5f), new Vector2(TalentIconInset, 0f), new Vector2(TalentIconSize, TalentIconSize), null);
             talentIcon.raycastTarget = false;
             talentIcon.gameObject.SetActive(false);
@@ -428,13 +428,13 @@ namespace Erth.UI {
 
         private void RefreshTalent(Game g) {
             UiKit.SetButtonText(talentButton, GrowthService.FocusText(g.Growth));
-            // 집중한 재능의 아이콘 (집중이 없거나 그림 파일이 없으면 숨긴다)
+            // 주력 재능의 아이콘 (주력이 없거나 그림 파일이 없으면 숨긴다)
             var icon = g.Growth.Focus == GrowthState.NoFocus ? null : FileArt.Talent((TalentId)g.Growth.Focus);
             talentIcon.sprite = icon;
             talentIcon.gameObject.SetActive(icon != null);
             var cardIcon = talentButton.transform.Find("Card Icon");
             if (cardIcon != null) {
-                cardIcon.gameObject.SetActive(icon == null);   // 집중한 재능 그림이 있으면 카드 그림 자리를 대신 쓴다
+                cardIcon.gameObject.SetActive(icon == null);   // 주력 재능 그림이 있으면 카드 그림 자리를 대신 쓴다
             }
         }
 

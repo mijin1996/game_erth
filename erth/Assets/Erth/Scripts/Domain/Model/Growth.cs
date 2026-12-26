@@ -9,7 +9,7 @@ namespace Erth.Domain.Model {
     public enum XpSource { AshSlime, SeasonMonster, Elite, Boss, Harvest, Fishing, Cook, Build }
 
     /// <summary>
-    /// 성장 상태 (불변): 누적 XP, 재능별 행동 횟수, 집중 재능(-1 = 없음).
+    /// 성장 상태 (불변): 누적 XP, 재능별 행동 횟수, 주력 재능(-1 = 없음).
     /// 레벨은 값으로 저장하지 않고 XP · 횟수에서 계산한다 (값이 어긋날 일이 없다).
     /// </summary>
     public sealed record GrowthState {
