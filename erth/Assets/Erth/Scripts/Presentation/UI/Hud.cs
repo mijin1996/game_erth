@@ -608,6 +608,24 @@ namespace Erth.UI {
             r.sizeDelta = size;
         }
 
+        public bool IsScheduleOpen => lvOpen;
+
+        // 일정(날짜 · 계절 · 오늘 할 일)은 달력 아이콘에서만 연다. Lv 칸은 레벨만 보이는 표시 전용 — 눌러도 아무 일 없다
+        public void BindCalendar() {
+            foreach (var graphic in lvToggle.GetComponentsInChildren<Graphic>(true)) {
+                graphic.raycastTarget = false;
+            }
+            var calendar = lvArrow.transform.parent.GetComponent<Button>();
+            if (calendar != null) {
+                calendar.onClick.AddListener(() => {
+                    if (Application.isPlaying) {   // 편집 화면(테스트)에서는 소리 오브젝트를 만들 수 없다
+                        Sfx.Click();
+                    }
+                    lvOpen = !lvOpen;
+                });
+            }
+        }
+
         // 실행 때 코드가 하는 일: 단추 잇기, 코드로 그리는 그림 끼우기, 처음엔 숨길 것 숨기기
         private void Bind() {
             questButton.onClick.AddListener(() => {
@@ -615,17 +633,7 @@ namespace Erth.UI {
                 questOpen = !questOpen;
             });
             questHome = ((RectTransform)questButton.transform).anchoredPosition;
-            lvToggle.onClick.AddListener(() => {
-                Sfx.Click();
-                lvOpen = !lvOpen;
-            });
-            var calendar = lvArrow.transform.parent.GetComponent<Button>();
-            if (calendar != null) {
-                calendar.onClick.AddListener(() => {
-                    Sfx.Click();
-                    lvOpen = !lvOpen;
-                });
-            }
+            BindCalendar();
             objectiveButton.onClick.AddListener(() => {
                 Sfx.Click();
                 // 열려 있으면 깃발이 닫는다

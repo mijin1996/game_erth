@@ -72,5 +72,35 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(canvas);
             }
         }
+
+        [Test]
+        public void Lv_칸은_누르거나_가리켜도_일정이_열리지_않고_달력_아이콘만_일정을_연다() {
+            var go = new GameObject("hud");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var hud = go.AddComponent<Hud>();
+                hud.canvas = canvas.AddComponent<Canvas>();
+                hud.CreateLayout(canvas.transform);
+                hud.EnsureParts();
+                var lvBefore = Rect(hud.lvToggle).anchoredPosition;
+                var calendarBefore = Rect(hud.lvArrow.transform.parent).anchoredPosition;
+
+                hud.BindCalendar();
+                Assert.IsFalse(hud.IsScheduleOpen, "Lv 칸은 표시 전용 — 클릭을 받지 않아 일정이 안 열린다");
+                foreach (var graphic in hud.lvToggle.GetComponentsInChildren<Graphic>(true)) {
+                    Assert.IsFalse(graphic.raycastTarget, graphic.name + " 은 클릭을 받지 않는다");
+                }
+
+                hud.lvArrow.transform.parent.GetComponent<Button>().onClick.Invoke();
+                Assert.IsTrue(hud.IsScheduleOpen, "달력 아이콘이 일정을 연다");
+                hud.lvArrow.transform.parent.GetComponent<Button>().onClick.Invoke();
+                Assert.IsFalse(hud.IsScheduleOpen, "다시 누르면 닫는다");
+                Assert.AreEqual(lvBefore, Rect(hud.lvToggle).anchoredPosition, "Lv 칸 자리 그대로");
+                Assert.AreEqual(calendarBefore, Rect(hud.lvArrow.transform.parent).anchoredPosition, "달력 자리 그대로");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
     }
 }
