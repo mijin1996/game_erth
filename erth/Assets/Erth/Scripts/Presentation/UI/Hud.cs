@@ -159,13 +159,25 @@ namespace Erth.UI {
                 UiKit.SetButtonText(objectiveButton, "");
                 flag = UiKit.Picture(face, "Flag", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), WorldArt.Flag());
                 flag.raycastTarget = false;
+                FaceLeft(flag);
                 return true;
             }
+            bool changed = FaceLeft(flag);
             if (flag.sprite == null) {
                 flag.sprite = WorldArt.Flag();
-                return true;
+                changed = true;
             }
-            return false;
+            return changed;
+        }
+
+        // 깃발 그림은 오른쪽을 향해 그려져 있어 그림만 좌우로 뒤집는다 (버튼 · 자리 · 크기는 그대로, 깃발 그림에는 자식이 없다)
+        private static bool FaceLeft(Image flag) {
+            var scale = flag.rectTransform.localScale;
+            if (scale.x < 0f) {
+                return false;
+            }
+            flag.rectTransform.localScale = new Vector3(-scale.x, scale.y, scale.z);
+            return true;
         }
 
         public bool EnsureObjectiveArrows() {
