@@ -8,5 +8,19 @@ namespace Erth.UI {
         public Image icon;
         public Text label;
         public Text level;
+        public Text ability;   // 이름 아래 능력 한 줄
+        public Button move;    // 이미 지은 건물 칸에만 보이는 작은 옮기기 표시
+
+        /// <summary>칸의 글을 채운다. 옮기기는 이미 지은 건물(레벨이나 개수가 있을 때)만 보인다.</summary>
+        public void Show(string name, string abilityText, string levelText, bool isBuilt) {
+            label.text = name;
+            level.text = levelText;
+            if (ability != null) {
+                ability.text = abilityText;
+            }
+            if (move != null) {
+                move.gameObject.SetActive(isBuilt);
+            }
+        }
     }
 }

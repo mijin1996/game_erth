@@ -928,8 +928,8 @@ namespace Erth.UI {
                         continue;
                     }
                     int lv = g.Village.LevelOf(def.Id);
-                    slot.label.text = def.Name;
-                    slot.level.text = def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "";
+                    bool isBuilt = def.IsDeco ? g.Village.Count(def.Id) > 0 : lv > 0;
+                    slot.Show(def.Name, def.Desc, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
                     bool on = i == g.Build.Index;
                     UiKit.Highlight(slot.GetComponent<Button>(), on);
                     if (on) {

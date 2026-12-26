@@ -131,6 +131,50 @@ namespace Erth.Village {
             Game.I.Hud.RefreshBuildBar();
         }
 
+        /// <summary>건설 막대의 건물 칸에서 옮기기: 그 종류의 건물 중 커서에 가장 가까운 것을 집어 든다. 들고 있으면 내려놓고 취소.</summary>
+        public void MoveBuilding(string id) {
+            if (owner == null) {
+                return;
+            }
+            var g = Game.I;
+            if (moving != null) {
+                moving = null;
+                g.Hud.RefreshBuildBar();
+                return;
+            }
+            var found = Nearest(g.Village.Buildings, id, targetX, targetY);
+            if (found == null) {
+                g.Hud.Toast("옮길 건물이 아직 없어요", ToastKind.Warn);
+                return;
+            }
+            moving = found;
+            targetX = found.X;
+            targetY = found.Y;
+            for (int i = 0; i < g.Data.Buildings.Count; i++) {
+                if (g.Data.Buildings[i].Id == id) {
+                    Select(i);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>같은 종류의 지은 건물 중 (x, y) 에 가장 가까운 것 (없으면 null).</summary>
+        public static PlacedBuilding Nearest(IReadOnlyList<PlacedBuilding> placed, string id, int x, int y) {
+            PlacedBuilding best = null;
+            int bestDistance = int.MaxValue;
+            foreach (var b in placed) {
+                if (b.Id != id) {
+                    continue;
+                }
+                int distance = (b.X - x) * (b.X - x) + (b.Y - y) * (b.Y - y);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = b;
+                }
+            }
+            return best;
+        }
+
         /// <summary>커서 아래 건물을 집어 든다. 들고 있으면 내려놓고 취소.</summary>
         public void ToggleMove() {
             if (owner == null) {

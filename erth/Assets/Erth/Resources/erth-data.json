@@ -903,7 +903,7 @@
             "interval": 0.0,
             "range": 0.0,
             "charm": 0,
-            "desc": "마법 피해 +1·최대 마나 +2 /Lv"
+            "desc": "마법 피해 +1 · 마나 +2/Lv"
         },
         {
             "id": "mill",
