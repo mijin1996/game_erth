@@ -206,6 +206,13 @@ namespace Erth.UI {
                 case "보리": return SoundBank.TalkBori;
                 case "모모": return SoundBank.TalkFire;
                 case "수호자": return SoundBank.TalkBoss;
+                case "수": return SoundBank.TalkSu;
+                case "도리": return SoundBank.TalkDori;
+                case "저울 도깨비": return SoundBank.TalkScale;
+                case "파도 거북": return SoundBank.TalkTurtle;
+                case "삐삐": return SoundBank.TalkPipi;
+                case "눈먼 광대": return SoundBank.TalkClown;
+                case "잿빛 왕": return SoundBank.TalkKing;
                 default: return SoundBank.TalkNarration;
             }
         }

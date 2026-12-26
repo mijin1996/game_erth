@@ -153,8 +153,11 @@ namespace Erth.Fx {
             if (lowPass == null) {
                 lowPass = music.gameObject.AddComponent<AudioLowPassFilter>();
             }
-            foreach (var name in SoundBank.Names) {
-                clips[name] = Pick(name);
+            foreach (var name in SoundBank.PlayableNames) {
+                var clip = Pick(name);
+                if (clip != null) {   // 파일 전용 소리는 파일이 없으면 빠진다 (무음)
+                    clips[name] = clip;
+                }
             }
             fieldMusic = fieldMusic != null ? fieldMusic : clips[SoundBank.FieldMusic];
             bossMusic = bossMusic != null ? bossMusic : clips[SoundBank.BossMusic];
@@ -228,6 +231,9 @@ namespace Erth.Fx {
             }
         }
 
+        /// <summary>이 이름의 소리가 재생기에 올라 있나.</summary>
+        public bool Knows(string id) => !string.IsNullOrEmpty(id) && clips.ContainsKey(NameOf(id));
+
         public void Play(string id, float pitch = 1f) {
             if (string.IsNullOrEmpty(id)) {
                 return;
@@ -241,15 +247,16 @@ namespace Erth.Fx {
                 return;
             }
             lastPlayed[name] = now;
+            float gain = SoundBank.GainOf(name);
             foreach (var v in voices) {
                 if (!v.isPlaying) {
                     v.pitch = pitch;
-                    v.PlayOneShot(clip);
+                    v.PlayOneShot(clip, gain);
                     return;
                 }
             }
             voices[0].pitch = pitch;
-            voices[0].PlayOneShot(clip);
+            voices[0].PlayOneShot(clip, gain);
         }
 
         private void Update() {

@@ -118,6 +118,7 @@ namespace Erth {
             }
             var result = RegionService.Travel(Data.Regions, regions, spec.Id, Phase, Invasion.IsActive || IsPracticing);
             if (result is Result<RegionState, TravelError>.Success ok) {
+                Sfx.Play(Erth.Fx.SoundBank.Boat);
                 MoveToRegion(ok.Data, spec.Landing, IsAway ? "섬으로 돌아왔어요" : spec.Name + "에 도착했어요");
             } else if (result is Result<RegionState, TravelError>.Failure fail) {
                 Hud.Toast(RegionService.Notice(fail.Error), ToastKind.Warn);
@@ -171,6 +172,7 @@ namespace Erth {
             RefreshTide();
             if (IsHighTide != wasHigh) {
                 tideWarned = false;
+                Sfx.Play(Erth.Fx.SoundBank.TideWave);
                 Hud.Toast(IsHighTide ? "밀물이에요 — 갯벌 길이 물에 잠겨요" : "썰물이에요 — 갯벌 길이 드러나요");
                 TideChanged?.Invoke();
             } else if (!tideWarned && TideSecondsLeft <= TideWarnOnce) {

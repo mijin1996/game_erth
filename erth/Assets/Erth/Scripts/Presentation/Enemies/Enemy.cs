@@ -175,7 +175,7 @@ namespace Erth.Enemies {
                     if ((shootTimer -= dt) <= 0f && d < Def.ShootRange) {
                         state = State.Charge;
                         stateTimer = Def.ChargeSeconds;
-                        g.Fx.Play("charge", Position, 0f, null, Palette);
+                        g.Fx.Play("charge", Position, 0f, null, Palette, ChargeSound(Def.Pattern));
                         if (Def.Pattern == BulletPattern.Lightning) {
                             SeaStrikes.Bolt(Position + Vector2.up * (4f * Map.Px), target.Position - Position, Def.ChargeSeconds);
                         } else if (Def.Pattern == BulletPattern.Charge) {
@@ -249,6 +249,13 @@ namespace Erth.Enemies {
             if (d < 24f) {
                 target.TakeDamage(Def.ContactDamage, Position);
             }
+        }
+
+        // 번개 도깨비불 · 갑옷 멧돼지는 전용 예고음, 나머지는 이펙트 기본음(charge)
+        private static string ChargeSound(BulletPattern pattern) {
+            return pattern == BulletPattern.Lightning ? Erth.Fx.SoundBank.ThunderWarn
+                : pattern == BulletPattern.Charge ? Erth.Fx.SoundBank.ChargeWarn
+                : null;
         }
 
         private const string WraithId = "wraith";
@@ -326,7 +333,7 @@ namespace Erth.Enemies {
             if (state == State.Idle) {
                 state = State.Fight;
                 shootTimer = 1.2f;
-                g.Fx.Play("boss", Position);
+                g.Fx.Play("boss", Position, 0f, null, 0, Erth.Fx.SoundBank.ClownLaugh);
                 ShuffleFigures(g);
             }
             bool rage = Hp < Def.Hp / 2;
@@ -538,6 +545,9 @@ namespace Erth.Enemies {
             g.OnEnemyDefeated(Def, IsBoss, IsGolden, lastCredit);
             if (IsBoss) {
                 g.Fx.Play("bossdie", Position);
+                if (Def.IsFestivalBoss) {
+                    g.Sfx.Play(Erth.Fx.SoundBank.Firework);   // 축제 보스를 정화하면 폭죽
+                }
                 if (Def.IsRegionBoss) {
                     g.OnRegionBossDefeated(Def.Id);
                 } else {

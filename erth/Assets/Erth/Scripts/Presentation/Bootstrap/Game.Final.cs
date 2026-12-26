@@ -113,6 +113,7 @@ namespace Erth {
                     waveSpawned = 0;
                     waveTimer = 2f;
                     ember = EmberService.Start(Data.Finale);
+                    Sfx.Play(Erth.Fx.SoundBank.EmberGlow);   // 웨이브를 막아 낸 불씨
                     Hud.Toast($"웨이브 {waveIndex + 1}/{Data.Finale.Waves.Count}");
                 }
             }
@@ -273,6 +274,7 @@ namespace Erth {
         /// <summary>잿빛 왕을 정화한 뒤: 대사가 끝나면 섬으로 돌아와 엔딩 화면, 그 뒤로 계속 플레이한다.</summary>
         private void PlayEnding() {
             Achieve(AchievementIds.Ending);
+            Sfx.Play(Erth.Fx.SoundBank.EmberGlow);   // 불씨를 나눠 주는 엔딩
             ResetFinal();
             MoveToRegion(regions.MoveTo(RegionState.HomeId), Data.Regions.Home.Landing, "섬으로 돌아왔어요");
             Save();

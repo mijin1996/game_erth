@@ -91,6 +91,7 @@ namespace Erth.Combat {
 
         /// <summary>origin 에서 dir(좌우)으로 밀려가는 파도. 밀려가는 동안 땅에 있으면 맞는다.</summary>
         public static void Wave(Vector2 origin, Vector2 dir, float speedUnits) {
+            Game.I?.Sfx.Play(Erth.Fx.SoundBank.TideWave);
             var s = Create("SeaWave", Kind.Wave, origin);
             s.dir = new Vector2(Mathf.Sign(dir.x), 0f);
             s.speed = speedUnits;
@@ -178,7 +179,7 @@ namespace Erth.Combat {
                 } else {
                     Fit(BoltHalfWidth * 2f, new Color(1f, 0.97f, 0.55f, 0.95f));
                 }
-                g.Fx.Play("explode", origin + dir * 2f);
+                g.Fx.Play("explode", origin + dir * 2f, 0f, null, 0, "thunder");   // 번개가 떨어지는 순간
                 g.Cam.Shake(0.06f);
                 for (int i = 0; i < g.Players.Length; i++) {
                     var p = g.Players[i];
