@@ -91,5 +91,20 @@ namespace Erth.Tests.Domain {
             var lines = html.Substring(open, close - open);
             Assert.AreEqual(3, System.Text.RegularExpressions.Regex.Matches(lines, "\"speaker\"").Count);
         }
+
+        [Test]
+        public void 화살표_기본_크기는_작다() {
+            Assert.LessOrEqual(Erth.UI.FirstMinutesHud.DefaultArrowSize.x, 24f);
+            Assert.LessOrEqual(Erth.UI.FirstMinutesHud.DefaultArrowSize.y, 24f);
+            Assert.Greater(Erth.UI.FirstMinutesHud.DefaultArrowSize.x, 0f);
+        }
+
+        [Test]
+        public void 화살표는_말풍선과_말_걸기_글자보다_위에_놓인다() {
+            float marker = 1.3f;
+            float top = Erth.Story.Npc.BubbleTop(marker);
+            Assert.Greater(top, marker + Erth.Story.Npc.BubbleLift);
+            Assert.Greater(top, marker + Erth.Story.Npc.PromptLift);
+        }
     }
 }

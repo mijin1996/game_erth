@@ -161,18 +161,20 @@ namespace Erth {
         }
 
         /// <summary>화살표가 가리킬 월드 자리. 없으면 null.</summary>
+        private const float PlaceRise = 1.2f;   // 말풍선이 없는 곳(집 · 모닥불)은 이만큼 위를 가리킨다 (칸)
+
         public Vector2? GuideTargetPosition(GuideTarget target) {
             switch (target) {
-                case GuideTarget.Grandma: return Director.GrandmaPosition;
-                case GuideTarget.Ruin: return Map.Tile(Data.World.Ruin.X, Data.World.Ruin.Y);
-                case GuideTarget.Campfire: return Map.Fire;
+                case GuideTarget.Grandma: return Director.GrandmaMarkTop;
+                case GuideTarget.Ruin: return Director.HaruMarkTop;
+                case GuideTarget.Campfire: return Map.Fire + Vector2.up * PlaceRise;
                 case GuideTarget.Home:
                     var house = Village.Find(HouseId);
                     if (house == null) {
-                        return Map.Fire;
+                        return Map.Fire + Vector2.up * PlaceRise;
                     }
                     int size = Data.FindBuilding(HouseId).Size;
-                    return Map.Tile(house.X, house.Y + size) + new Vector2(size / 2f, -0.3f);
+                    return Map.Tile(house.X, house.Y + size) + new Vector2(size / 2f, -0.3f + PlaceRise);
                 default: return null;
             }
         }

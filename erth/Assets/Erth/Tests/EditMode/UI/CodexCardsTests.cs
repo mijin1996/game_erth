@@ -15,13 +15,16 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 아무것도_얻지_않으면_모든_칸이_실루엣이고_단서가_한_줄_있다() {
+        public void 아무것도_얻지_않으면_모든_칸이_자물쇠이고_조건이_한_줄_있다() {
             var cards = CodexCards.Collection(0, 0);
 
             foreach (var card in cards) {
-                Assert.IsFalse(card.IsFound, card.Title);
-                Assert.IsNotEmpty(card.Line, card.Title);
-                StringAssert.DoesNotContain("?", card.Title + card.Line);
+                Assert.IsFalse(card.IsFound, card.Line);
+                Assert.IsTrue(card.IsLocked, card.Line);
+                Assert.IsEmpty(card.Title, "이름은 가린다");
+                Assert.IsNotEmpty(card.Line);
+                StringAssert.DoesNotContain("?", card.Line);
+                StringAssert.DoesNotContain("아직", card.Line);
             }
         }
 
@@ -123,10 +126,14 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 수집_도감의_못_얻은_칸은_자물쇠가_아니라_실루엣_그대로다() {
-            foreach (var card in CodexCards.Collection(0, 0)) {
-                Assert.IsFalse(card.IsLocked, card.Line);
-            }
+        public void 수집_도감의_얻은_칸은_잠기지_않고_이름과_조건이_그대로다() {
+            var cards = CodexCards.Collection(1 << (int)ItemId.Strawberry, 1);
+
+            var strawberry = cards.First(c => c.Item == ItemId.Strawberry);
+            Assert.IsFalse(strawberry.IsLocked);
+            Assert.AreEqual(CodexCards.ClueOf(ItemId.Strawberry), strawberry.Line);
+            Assert.IsFalse(cards.First(c => c.Item == null).IsLocked, "얻은 행사 기념(첫 계절)");
+            Assert.AreEqual(cards.Count - 2, cards.Count(c => c.IsLocked), "얻은 두 칸만 열려 있다");
         }
 
         [Test]

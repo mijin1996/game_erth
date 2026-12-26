@@ -61,6 +61,10 @@ namespace Erth.Story {
         public const float BubbleLift = 0.5f;
         public const float PromptLift = 0.7f;   // 머리 기준 높이 위 (칸) — 말풍선 자리 위쪽
         public const string PromptText = "말 걸기";
+        public const float PromptClearance = 0.4f;   // 말 걸기 글자 높이만큼 더 위 (칸)
+
+        /// <summary>머리 위 표시(말풍선 · 말 걸기 글자)의 꼭대기 높이. 안내 화살표는 이보다 위에 놓는다.</summary>
+        public static float BubbleTop(float markerHeight) => markerHeight + PromptLift + PromptClearance;
         public const int BobSteps = 3;
         private const float BobSpeed = 5f;
 

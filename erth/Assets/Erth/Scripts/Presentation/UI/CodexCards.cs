@@ -4,14 +4,14 @@ using Erth.Domain.Model;
 using Erth.Domain.Service;
 
 namespace Erth.UI {
-    /// <summary>도감 카드 한 칸의 내용 (그리는 일은 CodexGrid). 못 찾은 칸은 이름 대신 "아직"과 단서 한 줄, 못 연 마법 칸은 자물쇠와 조건 한 줄.</summary>
+    /// <summary>도감 카드 한 칸의 내용 (그리는 일은 CodexGrid). 못 얻은 칸(수집 · 마법)은 이름을 가리고 자물쇠와 얻는 조건 한 줄.</summary>
     public sealed class CodexCard {
         public string Title, Line;
         public bool IsFound;
         public ItemId? Item;           // 그림이 있는 물건 (행사 기념 · 마법은 없음)
         public string AccentHex = "#e8c060";   // 그림이 없는 칸의 색
         public bool HasIcon = true;
-        public bool IsLocked;          // 아직 못 연 마법 칸 — 자물쇠 + 열리는 조건 (이름은 가린다)
+        public bool IsLocked;          // 못 연 칸 — 자물쇠 + 열리는 조건 (이름은 가린다)
     }
 
     /// <summary>조작 카드: 키 조각 글자 + 한 줄 설명.</summary>
@@ -27,7 +27,6 @@ namespace Erth.UI {
     /// <summary>도감에 올릴 카드 목록. 규칙은 Domain 서비스에서 가져오고 여기서는 모양만 정한다.</summary>
     public static class CodexCards {
         private static readonly string[] Seasons = { "봄", "여름", "가을", "겨울" };
-        private const string UnknownTitle = "아직";
         private const string KeepsakeAccent = "#e8c060";
         private const int KeepsakeCount = 4;
 
@@ -50,18 +49,20 @@ namespace Erth.UI {
             for (var id = ItemId.Strawberry; id <= ItemId.Seafish; id++) {
                 bool has = LivingService.Has(found, id);
                 cards.Add(new CodexCard {
-                    Title = has ? LifeService.NameOf(id) : UnknownTitle,
+                    Title = has ? LifeService.NameOf(id) : "",
                     Line = ClueOf(id),   // 얻은 뒤에도 어디서 얻는지 남겨 둔다
                     IsFound = has,
+                    IsLocked = !has,
                     Item = id,
                 });
             }
             for (int season = 0; season < KeepsakeCount; season++) {
                 bool has = SeasonEventService.Has(keepsakes, season);
                 cards.Add(new CodexCard {
-                    Title = has ? SeasonEventService.KeepsakeName(season) : UnknownTitle,
+                    Title = has ? SeasonEventService.KeepsakeName(season) : "",
                     Line = $"{SeasonEventService.EventName(season)} · {Seasons[season]}",
                     IsFound = has,
+                    IsLocked = !has,
                     AccentHex = KeepsakeAccent,
                 });
             }
