@@ -156,10 +156,11 @@ namespace Erth.Fx {
         }
 
         // ---------- 이름으로 부르는 이펙트 (웹과 같은 목록) ----------
-        public void Play(string id, Vector2 pos, float angleDeg = 0f, string text = null, int palette = 0) {
+        /// <param name="sound">이펙트 이름과 다른 소리를 내고 싶을 때 (비우면 이펙트 이름의 소리).</param>
+        public void Play(string id, Vector2 pos, float angleDeg = 0f, string text = null, int palette = 0, string sound = null) {
             var g = Game.I;
             var cam = g.Cam;
-            g.Sfx.Play(id);
+            g.Sfx.Play(sound ?? id);
             switch (id) {
                 case "spawn":
                     Ring(pos, 16f, 0.5f, CPurple, 2f);

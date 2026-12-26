@@ -39,15 +39,50 @@ namespace Erth.Fx {
         public const string TalkFire = "talk_fire";
         public const string TalkBoss = "talk_boss";
         public const string TalkNarration = "talk_narr";
+        // 2~4권 · 마지막 장: 레시피 없이 파일(Resources/Audio)만 있는 소리
+        public const string TalkSu = "talk_su";
+        public const string TalkDori = "talk_dori";
+        public const string TalkScale = "talk_scale";
+        public const string TalkTurtle = "talk_turtle";
+        public const string TalkPipi = "talk_pipi";
+        public const string TalkClown = "talk_clown";
+        public const string TalkKing = "talk_king";
+        public const string TideWave = "wave";
+        public const string Boat = "boat";
+        public const string ThunderWarn = "thunder_warn";
+        public const string ChargeWarn = "charge_warn";
+        public const string Firework = "firework";
+        public const string ClownLaugh = "clown_laugh";
+        public const string Cannon = "cannon";
+        public const string EmberGlow = "ember";
+
+        /// <summary>레시피 없이 파일만 있는 소리 (파일이 없으면 무음).</summary>
+        public static readonly string[] FileOnlyNames = {
+            TalkSu, TalkDori, TalkScale, TalkTurtle, TalkPipi, TalkClown, TalkKing,
+            TideWave, Boat, ThunderWarn, ChargeWarn, Firework, ClownLaugh, Cannon, EmberGlow
+        };
+
+        // 파일이 다른 소리보다 튀는 것은 재생할 때 -3dB 로 줄인다
+        private const float LoudSoundGain = 0.708f;
+        private static readonly Dictionary<string, float> Gains = new Dictionary<string, float> {
+            { ChargeWarn, LoudSoundGain }, { Firework, LoudSoundGain }, { Cannon, LoudSoundGain }
+        };
 
         private static readonly Dictionary<string, Func<AudioClip>> Recipes = BuildRecipes();
 
+        /// <summary>합성 레시피가 있는 소리 이름 (굽기 · 씬 칸 채우기가 쓴다).</summary>
         public static IReadOnlyCollection<string> Names => Recipes.Keys;
 
-        /// <summary>파일이 있으면 파일, 없으면 합성. 모르는 이름은 null.</summary>
+        /// <summary>재생기가 아는 모든 소리: 레시피 + 파일만 있는 소리.</summary>
+        public static IEnumerable<string> PlayableNames => System.Linq.Enumerable.Concat(Recipes.Keys, FileOnlyNames);
+
+        /// <summary>소리별 재생 크기 배율 (기본 1).</summary>
+        public static float GainOf(string name) => Gains.TryGetValue(name, out var g) ? g : 1f;
+
+        /// <summary>파일이 있으면 파일, 없으면 합성. 레시피 없는 파일 전용 이름은 파일만. 모르는 이름은 null.</summary>
         public static AudioClip Load(string name) {
             if (!Recipes.ContainsKey(name)) {
-                return null;
+                return System.Array.IndexOf(FileOnlyNames, name) >= 0 ? Resources.Load<AudioClip>(Folder + "/" + name) : null;
             }
             var file = Resources.Load<AudioClip>(Folder + "/" + name);
             return file != null ? file : Synthesize(name);
