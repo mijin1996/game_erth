@@ -5,21 +5,35 @@ using UnityEngine;
 
 namespace Erth.Tests.UI {
     public class PauseLayoutTests {
-        private static readonly string[] AllKeys = { "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
+        private static readonly string[] AllKeys = { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
 
         private static Rect RectOf(PauseLayout.Slot s) {
             return new Rect(s.pos - s.size * 0.5f, s.size);
         }
 
+        private static Rect Window() {
+            return new Rect(-PauseLayout.WindowSize * 0.5f, PauseLayout.WindowSize);
+        }
+
         [Test]
-        public void 모든_카드가_기준_화면_안에_들어가고_서로_겹치지_않는다() {
-            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+        public void 창은_기준_화면_가운데에_들어가고_안_틀은_바깥_틀_안이다() {
             var screen = new Rect(-PauseLayout.HalfWidth, -PauseLayout.HalfHeight, PauseLayout.HalfWidth * 2f, PauseLayout.HalfHeight * 2f);
+            var inner = new Rect(-PauseLayout.InnerSize * 0.5f, PauseLayout.InnerSize);
+
+            Assert.IsTrue(screen.Contains(Window().min) && screen.Contains(Window().max));
+            Assert.IsTrue(Window().Contains(inner.min) && Window().Contains(inner.max));
+            Assert.Greater(PauseLayout.InnerSize.x, PauseLayout.ContentWidth);
+        }
+
+        [Test]
+        public void 모든_카드가_안_틀_안에_들어가고_서로_겹치지_않는다() {
+            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+            var inner = new Rect(-PauseLayout.InnerSize * 0.5f, PauseLayout.InnerSize);
 
             Assert.AreEqual(AllKeys.Length, slots.Count);
             for (int i = 0; i < slots.Count; i++) {
                 var a = RectOf(slots[i]);
-                Assert.IsTrue(screen.Contains(a.min) && screen.Contains(a.max), slots[i].key + " 가 화면 밖");
+                Assert.IsTrue(inner.Contains(a.min) && inner.Contains(a.max), slots[i].key + " 가 창 밖");
                 for (int j = i + 1; j < slots.Count; j++) {
                     Assert.IsFalse(a.Overlaps(RectOf(slots[j])), slots[i].key + " 와 " + slots[j].key + " 가 겹침");
                 }
@@ -27,51 +41,87 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 없는_카드는_자리를_비우지_않고_위로_당겨_채운다() {
-            var few = PauseLayout.Cards(new HashSet<string> { "Codex", "Settings", "Title" });
+        public void 격자_카드는_모두_같은_폭_같은_높이이고_두_열로_가지런하다() {
+            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+            var grid = slots.FindAll(s => s.key != "Resume" && s.key != "Title");
+            var xs = new HashSet<float>();
 
-            Assert.AreEqual(3, few.Count);
-            Assert.AreEqual(few[0].pos.y, few[1].pos.y, 0.001f);   // 첫 줄에 둘
-            Assert.Less(few[2].pos.y, few[0].pos.y);
+            Assert.AreEqual(8, grid.Count);
+            foreach (var s in grid) {
+                Assert.AreEqual(grid[0].size, s.size);
+                xs.Add(s.pos.x);
+            }
+            Assert.AreEqual(2, xs.Count);
+            Assert.AreEqual(grid[0].pos.y, grid[1].pos.y, 0.001f);
+            Assert.AreEqual(PauseLayout.ContentWidth, grid[0].size.x * 2f + (grid[1].pos.x - grid[0].pos.x - grid[0].size.x), 0.001f);   // 두 열이 내용 폭을 꽉 채운다
         }
 
         [Test]
-        public void 카드_영역은_이야기_카드와_겹치지_않는다() {
-            var book = new Rect(PauseLayout.BookCenter - PauseLayout.BookSize * 0.5f, PauseLayout.BookSize);
+        public void 계속하기는_가장_크고_맨_위_타이틀은_맨_아래_한_줄이다() {
+            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+            var resume = slots.Find(s => s.key == "Resume");
+            var title = slots.Find(s => s.key == "Title");
 
+            foreach (var s in slots) {
+                if (s.key != "Resume") {
+                    Assert.Less(s.size.x * s.size.y, resume.size.x * resume.size.y, s.key);
+                    Assert.Less(s.pos.y, resume.pos.y, s.key);
+                }
+                if (s.key != "Title") {
+                    Assert.Greater(s.pos.y, title.pos.y, s.key);
+                }
+            }
+            Assert.AreEqual(PauseLayout.ContentWidth, title.size.x);
+            Assert.AreEqual(0f, title.pos.x);
+            Assert.Greater(slots.Find(s => s.key == "Talent").pos.y - title.pos.y, title.size.y);   // 격자와 떨어져 따로 한 줄
+        }
+
+        [Test]
+        public void 없는_카드는_자리를_비우지_않고_위로_당겨_채운다() {
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Codex", "Settings", "Title" });
+
+            Assert.AreEqual(4, few.Count);
+            var codex = few.Find(s => s.key == "Codex");
+            var settings = few.Find(s => s.key == "Settings");
+            Assert.AreEqual(codex.pos.y, settings.pos.y, 0.001f);   // 첫 줄에 둘
+            Assert.Less(few.Find(s => s.key == "Title").pos.y, codex.pos.y);
+        }
+
+        [Test]
+        public void 제목_구분선_요약_줄도_안_틀_안에서_카드와_겹치지_않는다() {
+            var inner = new Rect(-PauseLayout.InnerSize * 0.5f, PauseLayout.InnerSize);
+            var summary = new Rect(PauseLayout.SummaryPos - PauseLayout.SummarySize * 0.5f, PauseLayout.SummarySize);
+            var title = new Rect(PauseLayout.TitlePos - PauseLayout.TitleSize * 0.5f, PauseLayout.TitleSize);
+
+            Assert.IsTrue(inner.Contains(summary.min) && inner.Contains(summary.max));
+            Assert.IsTrue(inner.Contains(title.min) && inner.Contains(title.max));
+            Assert.Greater(title.yMin, PauseLayout.DividerY);
             foreach (var s in PauseLayout.Cards(new HashSet<string>(AllKeys))) {
-                Assert.IsFalse(book.Overlaps(RectOf(s)), s.key);
+                Assert.IsFalse(summary.Overlaps(RectOf(s)), s.key);
+                Assert.IsFalse(title.Overlaps(RectOf(s)), s.key);
+                Assert.Less(RectOf(s).yMax, PauseLayout.DividerY, s.key);   // 카드는 구분선 아래
             }
         }
 
         [Test]
-        public void 이야기_요약은_지금_목표와_진행을_한눈에_보인다() {
-            var text = PauseLayout.Summary(3, 8, "나무 10개 모으기", 42, 5, 2);
+        public void 요약_한_줄은_레벨_계절_날짜_시각이다() {
+            var line = PauseLayout.Status("레벨 1 · XP 8/20", "봄", 3, 6, 5);
 
-            StringAssert.Contains("3/8", text);
-            StringAssert.Contains("나무 10개 모으기", text);
-            StringAssert.Contains("42%", text);
-        }
-
-        [Test]
-        public void 이야기를_다_마쳤으면_목표_줄_대신_끝을_알린다() {
-            var text = PauseLayout.Summary(8, 8, "", 100, 0, 0);
-
-            StringAssert.Contains("8/8", text);
-            StringAssert.Contains("다 읽었어요", text);
+            Assert.AreEqual("레벨 1 · XP 8/20  ·  봄 3일 · 06:05", line);
         }
 
         [Test]
         public void 방향키는_같은_줄_다음_칸_또는_바로_위아래로_옮긴다() {
             var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
-            // 0 Book · 1 Codex / 2 Settings · 3 Dex / 4 Photo · 5 Branch / 6 Haru / 7 Talent / 8 Title
-            Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.right));
-            Assert.AreEqual(2, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
-            Assert.AreEqual(0, PauseLayout.Neighbor(slots, 2, Vector2Int.up));
+            // 0 Resume / 1 Book · 2 Codex / 3 Settings · 4 Dex / 5 Photo · 6 Branch / 7 Haru · 8 Talent / 9 Title
+            Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
+            Assert.AreEqual(0, PauseLayout.Neighbor(slots, 1, Vector2Int.up));
+            Assert.AreEqual(2, PauseLayout.Neighbor(slots, 1, Vector2Int.right));
             Assert.AreEqual(3, PauseLayout.Neighbor(slots, 1, Vector2Int.down));
-            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 0, Vector2Int.left));
-            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 8, Vector2Int.down));
-            Assert.AreEqual(7, PauseLayout.Neighbor(slots, 8, Vector2Int.up));
+            Assert.AreEqual(4, PauseLayout.Neighbor(slots, 2, Vector2Int.down));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 1, Vector2Int.left));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 9, Vector2Int.down));
+            Assert.AreEqual(7, PauseLayout.Neighbor(slots, 9, Vector2Int.up));   // 같은 거리면 앞쪽 카드
         }
 
         [Test]
@@ -95,29 +145,12 @@ namespace Erth.Tests.UI {
             }
         }
 
-        [Test]
-        public void 이야기_쪽은_카드가_되고_끝낸_쪽은_끝났다고_적힌다() {
-            var cards = CodexCards.StoryPages(new[] {
-                ("꽃밭 가꾸기", "꽃밭 3개 심기", true),
-                ("마을 키우기", "집 짓기", false)
-            });
-
-            Assert.AreEqual(2, cards.Count);
-            Assert.AreEqual("꽃밭 가꾸기", cards[0].Title);
-            Assert.IsTrue(cards[0].IsFound);
-            Assert.AreEqual("끝냈어요", cards[0].Line);
-            Assert.IsFalse(cards[1].IsFound);
-            Assert.AreEqual("집 짓기", cards[1].Line);
-            Assert.IsFalse(cards[1].HasIcon);
-        }
-
         [TestCase(0, 3, 1)]
         [TestCase(1, 3, 2)]
-        [TestCase(2, 3, 3)]
-        [TestCase(3, 3, 0)]
+        [TestCase(2, 3, 0)]
+        [TestCase(0, 1, 0)]
         [TestCase(0, 0, 0)]
-        public void 이야기책_카드는_요약_다음_각_권을_돌고_다시_요약이다(int groupIndex, int groupCount, int next) {
-            // 번호: 0 은 요약, 1~ 은 각 권 (groupCount 는 권 수, 요약 포함 안 함)
+        public void 권_바꾸기는_각_권을_돌고_처음으로_돌아온다(int groupIndex, int groupCount, int next) {
             Assert.AreEqual(next, PauseLayout.NextBookGroup(groupIndex, groupCount));
         }
 

@@ -200,6 +200,13 @@ namespace Erth.Tests {
         }
 
         [Test]
+        public void 다음_레벨까지의_경험치는_지금_레벨_안에서_센다() {
+            Assert.AreEqual((8, 20), GrowthService.XpProgress(GrowthState.None.WithXp(8)));
+            Assert.AreEqual((15, 60), GrowthService.XpProgress(GrowthState.None.WithXp(75)));
+            Assert.AreEqual((0, 0), GrowthService.XpProgress(GrowthState.None.WithXp(5000)));   // 최대 레벨은 막대를 가득
+        }
+
+        [Test]
         public void 저장에서_읽은_값은_범위를_고친다() {
             var s = GrowthState.Restore(-5, new[] { 3, -1, 7 }, 9);
             Assert.AreEqual(0, s.Xp);

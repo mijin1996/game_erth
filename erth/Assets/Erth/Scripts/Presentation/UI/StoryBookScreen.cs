@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using Erth.Art;
+using Erth.Domain.Model;
+using Erth.Domain.Service;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Erth.UI {
+    /// <summary>이야기책 창에 채울 값 — 글을 이어 붙이지 않고 구역마다 따로 건넨다.</summary>
+    public sealed class StoryBookView {
+        public string groupName = "";
+        public bool canSwitch;
+        public readonly List<(string title, bool done)> pages = new List<(string, bool)>();
+        public string nowTitle = "", nowLine = "";
+        public bool allDone;
+        public readonly int[] talentLevels = new int[GrowthState.TalentCount];
+        public string levelText = "";
+        public int xpInto, xpNeed;
+        public string footer = "", zones = "";
+    }
+
+    /// <summary>
+    /// 이야기책 창 — 바깥 틀 + 안 틀 안에 쪽 제목 · 이야기 진행 · 지금 할 일 · 능력치 칸 · XP 막대.
+    /// 칸 나누기는 StoryBookLayout, 이 클래스는 그리기만 한다. 열 때마다 칸을 다시 채운다.
+    /// </summary>
+    public sealed class StoryBookScreen {
+        private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color DoneBack = new Color(0.17f, 0.31f, 0.24f, 1f);
+        private static readonly Color NowBack = new Color(0.24f, 0.2f, 0.12f, 1f);
+        private static readonly Color BarBack = new Color(0.07f, 0.08f, 0.14f, 1f);
+        private static readonly Color StatChip = new Color(0.48f, 0.84f, 0.76f, 1f);
+
+        private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
+
+        public GameObject Root { get; private set; }
+        public Button CloseButton { get; private set; }
+        public Button SwitchButton { get; private set; }
+        public bool IsOpen => Root != null && Root.activeSelf;
+
+        private Text title, progressLabel, progressCount, nowTitle, nowLine, levelLabel, footer, zones;
+        private RectTransform progressFill, xpFill;
+        private RectTransform pageRow, statRow;
+
+        public static StoryBookScreen Build(Transform canvasT, Func<Transform, string, Vector2, Vector2, string, Button> makeButton) {
+            var screen = new StoryBookScreen();
+            screen.Create(canvasT, makeButton);
+            return screen;
+        }
+
+        private void Create(Transform canvasT, Func<Transform, string, Vector2, Vector2, string, Button> makeButton) {
+            Root = UiKit.Fill(canvasT, "Story Book Panel", new Color(0.06f, 0.06f, 0.1f, 0.85f)).gameObject;
+            var t = Root.transform;
+            UiKit.Box(t, "Window Frame", Center, Vector2.zero, StoryBookLayout.WindowSize, Pal.Hex("#7a4a2a")).raycastTarget = false;
+            UiKit.Box(t, "Window Inner", Center, Vector2.zero, StoryBookLayout.InnerSize, Pal.Hex("#1b1e36")).raycastTarget = false;
+            title = Line(t, "Title", StoryBookLayout.TitlePos, StoryBookLayout.TitleSize, 18, TextAnchor.MiddleCenter, UiKit.Gold, "할머니의 이야기책");
+            UiKit.SetOutline(title, true);
+            Divider(t, StoryBookLayout.DividerY);
+
+            progressLabel = Line(t, "Progress Label", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleLeft, UiKit.Paper, "이야기 진행");
+            progressCount = Line(t, "Progress Count", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleRight, UiKit.Gold, "");
+            pageRow = UiKit.Area(t, "Pages", Center, StoryBookLayout.PageRowPos, Vector2.zero);
+            progressFill = Bar(t, "Progress Bar", StoryBookLayout.ProgressBarPos, new Color(0.65f, 0.94f, 0.44f, 1f));
+
+            var now = UiKit.Box(t, "Now Card", Center, StoryBookLayout.NowPos, StoryBookLayout.NowSize, NowBack);
+            now.raycastTarget = false;
+            Edge(now.rectTransform);
+            nowTitle = Line(now.transform, "Now Title", new Vector2(0f, 12f), new Vector2(StoryBookLayout.NowSize.x - 20f, 16f), 13, TextAnchor.MiddleCenter, UiKit.Gold, "");
+            nowLine = Line(now.transform, "Now Line", new Vector2(0f, -8f), new Vector2(StoryBookLayout.NowSize.x - 20f, 26f), 11, TextAnchor.UpperCenter, UiKit.Paper, "");
+
+            statRow = UiKit.Area(t, "Stats", Center, StoryBookLayout.StatRowPos, Vector2.zero);
+            levelLabel = Line(t, "Level Label", StoryBookLayout.XpLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            xpFill = Bar(t, "Xp Bar", StoryBookLayout.XpBarPos, new Color(0.37f, 0.71f, 0.91f, 1f));
+            footer = Line(t, "Footer", StoryBookLayout.FooterPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            zones = Line(t, "Zones", StoryBookLayout.ZonesPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
+
+            CloseButton = makeButton(t, "Close", StoryBookLayout.ClosePos, StoryBookLayout.CloseSize, "X");
+            SwitchButton = makeButton(t, "Switch", StoryBookLayout.SwitchPos, StoryBookLayout.SwitchSize, "");
+            CardButton.ApplyPlain(SwitchButton);
+            Root.SetActive(false);
+        }
+
+        /// <summary>값을 칸마다 채운다 (열 때마다 부른다).</summary>
+        public void Show(StoryBookView view) {
+            title.text = "할머니의 이야기책";
+            progressLabel.text = "이야기 진행  ·  " + view.groupName;
+            int done = view.pages.FindAll(p => p.done).Count;
+            progressCount.text = $"{done}/{view.pages.Count}";
+            SetFill(progressFill, StoryBookLayout.Fill(done, view.pages.Count));
+            FillPages(view);
+
+            nowTitle.text = view.allDone ? "이야기를 다 읽었어요" : "지금 할 일  ·  " + view.nowTitle;
+            nowLine.text = view.allDone ? "" : view.nowLine;
+            FillStats(view);
+            levelLabel.text = view.levelText;
+            SetFill(xpFill, view.xpNeed <= 0 ? 1f : StoryBookLayout.Fill(view.xpInto, view.xpNeed));
+            footer.text = view.footer;
+            zones.text = view.zones;
+            zones.gameObject.SetActive(!string.IsNullOrEmpty(view.zones));
+
+            SwitchButton.gameObject.SetActive(view.canSwitch);
+            if (view.canSwitch) {
+                UiKit.SetButtonText(SwitchButton, "권 바꾸기 ▶");
+                SwitchButton.GetComponentInChildren<Text>().fontSize = 11;
+            }
+        }
+
+        public void Open() {
+            Root.SetActive(true);
+        }
+
+        public void Close() {
+            Root.SetActive(false);
+        }
+
+        private void FillPages(StoryBookView view) {
+            Clear(pageRow);
+            var cells = StoryBookLayout.PageCells(view.pages.Count);
+            bool nowMarked = false;
+            for (int i = 0; i < cells.Count; i++) {
+                bool done = view.pages[i].done;
+                bool isNow = !done && !nowMarked;
+                nowMarked |= isNow;
+                var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, done ? DoneBack : isNow ? NowBack : Back);
+                card.raycastTarget = false;
+                if (isNow) {
+                    Edge(card.rectTransform);
+                }
+                var mark = done ? "✓" : (i + 1).ToString();
+                var number = Line(card.transform, "Number", new Vector2(0f, cells[i].size.y * 0.5f - 11f), new Vector2(cells[i].size.x, 16f), 14, TextAnchor.MiddleCenter,
+                    done ? UiKit.Good : isNow ? UiKit.Gold : UiKit.Paper, mark);
+                UiKit.SetOutline(number, false);
+                Line(card.transform, "Name", new Vector2(0f, -8f), new Vector2(cells[i].size.x - 8f, cells[i].size.y - 24f), 10, TextAnchor.UpperCenter, UiKit.Paper, view.pages[i].title);
+            }
+        }
+
+        private void FillStats(StoryBookView view) {
+            Clear(statRow);
+            var cells = StoryBookLayout.StatCells();
+            for (int i = 0; i < cells.Count; i++) {
+                var card = UiKit.Box(statRow, "Stat " + i, Center, cells[i].pos - StoryBookLayout.StatRowPos, cells[i].size, Back);
+                card.raycastTarget = false;
+                var id = (TalentId)i;
+                var sprite = FileArt.Talent(id);
+                var icon = UiKit.Picture(card.transform, "Icon", Center, new Vector2(-cells[i].size.x * 0.5f + 16f, 6f), new Vector2(16f, 16f), sprite);
+                icon.raycastTarget = false;
+                if (sprite == null) {
+                    icon.sprite = WorldArt.Pixel();
+                    icon.color = StatChip;
+                    icon.rectTransform.sizeDelta = new Vector2(8f, 8f);
+                }
+                var level = Line(card.transform, "Level", new Vector2(8f, 6f), new Vector2(cells[i].size.x - 32f, 20f), 16, TextAnchor.MiddleCenter, UiKit.Paper, view.talentLevels[i].ToString());
+                UiKit.SetOutline(level, false);
+                Line(card.transform, "Name", new Vector2(0f, -12f), new Vector2(cells[i].size.x, 14f), 10, TextAnchor.MiddleCenter, UiKit.Gold, GrowthService.NameOf(id));
+            }
+        }
+
+        private static void Clear(RectTransform row) {
+            for (int i = row.childCount - 1; i >= 0; i--) {
+                UnityEngine.Object.Destroy(row.GetChild(i).gameObject);
+            }
+        }
+
+        private static Text Line(Transform parent, string name, Vector2 pos, Vector2 size, int fontSize, TextAnchor align, Color color, string text) {
+            var label = UiKit.Label(parent, name, Center, pos, size, fontSize, align, color, text);
+            UiKit.SetOutline(label, false);
+            return label;
+        }
+
+        private static void Divider(Transform parent, float y) {
+            UiKit.Line(parent, "Divider", new Vector2(0f, y), new Vector2(StoryBookLayout.ContentWidth, 2f), Pal.Hex("#3a3d5c"));
+        }
+
+        // 막대: 어두운 바탕 위에 왼쪽부터 채우는 색 조각
+        private static RectTransform Bar(Transform parent, string name, Vector2 pos, Color fill) {
+            var back = UiKit.Box(parent, name, Center, pos, StoryBookLayout.BarSize, BarBack);
+            back.raycastTarget = false;
+            var bar = UiKit.Fill(back.transform, "Fill", fill);
+            bar.raycastTarget = false;
+            return bar.rectTransform;
+        }
+
+        private static void SetFill(RectTransform fill, float amount) {
+            fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
+        }
+
+        // 지금 칸을 알리는 금색 테두리 (네 변)
+        private static void Edge(RectTransform card) {
+            var gold = new Color(1f, 0.82f, 0.25f, 1f);
+            var sides = new[] { (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -2f), Vector2.zero), (new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f)),
+                (new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(2f, 0f)), (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-2f, 0f), Vector2.zero) };
+            foreach (var (min, max, offMin, offMax) in sides) {
+                var edge = UiKit.Fill(card, "Edge", gold);
+                edge.raycastTarget = false;
+                edge.rectTransform.anchorMin = min;
+                edge.rectTransform.anchorMax = max;
+                edge.rectTransform.offsetMin = offMin;
+                edge.rectTransform.offsetMax = offMax;
+            }
+        }
+    }
+}

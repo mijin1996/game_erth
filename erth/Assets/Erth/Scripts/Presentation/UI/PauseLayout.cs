@@ -3,27 +3,34 @@ using UnityEngine;
 
 namespace Erth.UI {
     /// <summary>
-    /// 일시정지 창의 칸 나누기 — 왼쪽 이야기 카드, 오른쪽 두 줄 카드 격자.
+    /// 일시정지 창의 칸 나누기 — 가운데 한 장의 창(바깥 틀 + 안 틀), 위에서 아래로 제목 → 계속하기 → 요약 → 두 줄 카드 격자 → 맨 아래 타이틀.
     /// 기준 화면(640×360, 가운데 기준) 안에서 계산해 좁은 창에서도 Expand 가 통째로 줄여 준다.
     /// </summary>
     public static class PauseLayout {
         public const float HalfWidth = 320f;
         public const float HalfHeight = 180f;
 
-        public static readonly Vector2 BookCenter = new Vector2(-150f, 0f);
-        public static readonly Vector2 BookSize = new Vector2(276f, 190f);
-        public static readonly Vector2 GrowthPos = new Vector2(-150f, -114f);
+        public static readonly Vector2 WindowSize = new Vector2(400f, 300f);
+        public static readonly Vector2 InnerSize = new Vector2(388f, 288f);
+        public const float ContentWidth = 372f;
 
-        private const float CardWidth = 136f;
+        public static readonly Vector2 TitlePos = new Vector2(0f, 130f);
+        public static readonly Vector2 TitleSize = new Vector2(ContentWidth, 24f);
+        public const float DividerY = 114f;
+        public static readonly Vector2 SummaryPos = new Vector2(0f, 64f);
+        public static readonly Vector2 SummarySize = new Vector2(ContentWidth, 14f);
+
+        private const float ResumeHeight = 34f;
+        private const float ResumeY = 90f;
         private const float CardHeight = 30f;
-        private const float GapX = 8f;
+        private const float GapX = 6f;
         private const float GapY = 6f;
-        private const float GridTop = 78f;
-        private const float GridCenterX = 150f;
+        private const float GridTop = 52f;
+        private const float TitleCardY = -122f;
+        private const float CardWidth = (ContentWidth - GapX) * 0.5f;
 
-        /// <summary>격자에 놓는 차례. 넓은 카드는 한 줄을 다 쓴다.</summary>
-        private static readonly string[] Order = { "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
-        private static readonly HashSet<string> Wide = new HashSet<string> { "Talent", "Title" };
+        /// <summary>격자에 놓는 차례 (계속하기 · 타이틀은 따로 맨 위 · 맨 아래).</summary>
+        private static readonly string[] Order = { "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent" };
 
         public readonly struct Slot {
             public readonly string key;
@@ -37,24 +44,19 @@ namespace Erth.UI {
             }
         }
 
+        /// <summary>보이는 카드의 자리 — 위에서 아래 차례로 계속하기, 격자 카드들, 타이틀.</summary>
         public static List<Slot> Cards(ISet<string> visible) {
             var result = new List<Slot>();
+            if (visible.Contains("Resume")) {
+                result.Add(new Slot("Resume", new Vector2(0f, ResumeY), new Vector2(ContentWidth, ResumeHeight)));
+            }
             float y = GridTop - CardHeight * 0.5f;
             int column = 0;
             foreach (var key in Order) {
                 if (!visible.Contains(key)) {
                     continue;
                 }
-                if (Wide.Contains(key)) {
-                    if (column != 0) {
-                        column = 0;
-                        y -= CardHeight + GapY;
-                    }
-                    result.Add(new Slot(key, new Vector2(GridCenterX, y), new Vector2(CardWidth * 2f + GapX, CardHeight)));
-                    y -= CardHeight + GapY;
-                    continue;
-                }
-                float x = GridCenterX + (column == 0 ? -1f : 1f) * (CardWidth + GapX) * 0.5f;
+                float x = (column == 0 ? -1f : 1f) * (CardWidth + GapX) * 0.5f;
                 result.Add(new Slot(key, new Vector2(x, y), new Vector2(CardWidth, CardHeight)));
                 column++;
                 if (column == 2) {
@@ -62,10 +64,13 @@ namespace Erth.UI {
                     y -= CardHeight + GapY;
                 }
             }
+            if (visible.Contains("Title")) {
+                result.Add(new Slot("Title", new Vector2(0f, TitleCardY), new Vector2(ContentWidth, CardHeight)));
+            }
             return result;
         }
 
-        /// <summary>방향키로 옮길 다음 카드 번호 (dir: 위 · 아래 · 왼 · 오른). 그 방향에 없으면 -1. 줄이 같은 카드를 먼저, 없으면 가까운 줄로.</summary>
+        /// <summary>방향키로 옮길 다음 카드 번호 (dir: 위 · 아래 · 왼 · 오른). 그 방향에 없으면 -1. 같은 줄을 먼저.</summary>
         public static int Neighbor(IList<Slot> slots, int from, Vector2Int dir) {
             int best = -1;
             float bestScore = float.MaxValue;
@@ -80,7 +85,8 @@ namespace Erth.UI {
                     continue;
                 }
                 float across = Mathf.Abs(d.x * dir.y) + Mathf.Abs(d.y * dir.x);
-                float score = across * 4f + along;   // 옆으로 벗어난 것은 크게 벌점
+                // 위 · 아래는 가까운 줄이 먼저(넓은 카드에서도 바로 옆 줄로), 왼 · 오른은 옆으로 벗어난 것에 큰 벌점
+                float score = dir.y != 0 ? along * 1000f + across : across * 4f + along;
                 if (score < bestScore) {
                     bestScore = score;
                     best = i;
@@ -89,27 +95,14 @@ namespace Erth.UI {
             return best;
         }
 
-        /// <summary>이야기책 카드를 누를 때 다음 화면 — 0 요약 → 1.. 각 권(groupCount 권) → 다시 요약.</summary>
+        /// <summary>이야기책의 권 바꾸기 — 0 숲의 이야기 → 열린 각 권 → 다시 처음.</summary>
         public static int NextBookGroup(int current, int groupCount) {
-            return current >= groupCount ? 0 : current + 1;
+            return groupCount <= 0 ? 0 : (current + 1) % groupCount;
         }
 
-        /// <summary>이야기 카드 첫 화면 — 글 나열 대신 진행 · 지금 목표 · 세상의 색.</summary>
-        public static string Summary(int donePages, int totalPages, string objective, int colorPercent, int charm, int combos, string zones = "") {
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine("할머니의 이야기책");
-            sb.AppendLine($"이야기  {donePages}/{totalPages}");
-            sb.AppendLine();
-            sb.AppendLine(donePages >= totalPages ? "이야기를 다 읽었어요" : "지금 할 일");
-            if (donePages < totalPages) {
-                sb.AppendLine(objective);
-            }
-            sb.AppendLine();
-            if (!string.IsNullOrEmpty(zones)) {
-                sb.AppendLine(zones);
-            }
-            sb.Append($"세상의 색 {colorPercent}%  ·  매력 {charm}  ·  조합 {combos}회");
-            return sb.ToString();
+        /// <summary>요약 한 줄 — 레벨 · XP, 계절 날짜, 시각.</summary>
+        public static string Status(string levelText, string season, int dayOfSeason, int hour, int minute) {
+            return $"{levelText}  ·  {season} {dayOfSeason}일 · {hour:00}:{minute:00}";
         }
     }
 }
