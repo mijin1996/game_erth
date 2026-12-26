@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Erth.UI {
     /// <summary>
-    /// 일시정지 창의 칸 나누기 — 가운데 한 장의 창(바깥 틀 + 안 틀), 위에서 아래로 제목 → 계속하기 → 요약 → 두 줄 카드 격자 → 맨 아래 타이틀.
+    /// 일시정지 창의 칸 나누기 — 가운데 한 장의 창(바깥 틀 + 안 틀), 위에서 아래로 제목 → 계속하기 → 요약 → 설정 · 사진 모드 격자 → 맨 아래 타이틀.
     /// 기준 화면(640×360, 가운데 기준) 안에서 계산해 좁은 창에서도 Expand 가 통째로 줄여 준다.
     /// </summary>
     public static class PauseLayout {
@@ -29,7 +29,7 @@ namespace Erth.UI {
         private const float CardWidth = (ContentWidth - GapX) * 0.5f;
 
         /// <summary>격자에 놓는 차례 (계속하기 · 타이틀은 따로 맨 위 · 맨 아래).</summary>
-        private static readonly string[] Order = { "Book", "Settings", "Photo" };
+        private static readonly string[] Order = { "Settings", "Photo" };
 
         public readonly struct Slot {
             public readonly string key;

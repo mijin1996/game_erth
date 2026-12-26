@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Erth.Tests.UI {
     public class PauseLayoutTests {
-        private static readonly string[] AllKeys = { "Resume", "Book", "Settings", "Photo", "Title" };
+        private static readonly string[] AllKeys = { "Resume", "Settings", "Photo", "Title" };
 
         private static Rect RectOf(PauseLayout.Slot s) {
             return new Rect(s.pos - s.size * 0.5f, s.size);
@@ -46,7 +46,7 @@ namespace Erth.Tests.UI {
             var grid = slots.FindAll(s => s.key != "Resume" && s.key != "Title");
             var xs = new HashSet<float>();
 
-            Assert.AreEqual(3, grid.Count);
+            Assert.AreEqual(2, grid.Count);
             foreach (var s in grid) {
                 Assert.AreEqual(grid[0].size, s.size);
                 xs.Add(s.pos.x);
@@ -78,13 +78,13 @@ namespace Erth.Tests.UI {
 
         [Test]
         public void 없는_카드는_자리를_비우지_않고_위로_당겨_채운다() {
-            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Settings", "Title" });
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Photo", "Settings", "Title" });
 
             Assert.AreEqual(4, few.Count);
-            var codex = few.Find(s => s.key == "Book");
+            var photo = few.Find(s => s.key == "Photo");
             var settings = few.Find(s => s.key == "Settings");
-            Assert.AreEqual(codex.pos.y, settings.pos.y, 0.001f);   // 첫 줄에 둘
-            Assert.Less(few.Find(s => s.key == "Title").pos.y, codex.pos.y);
+            Assert.AreEqual(photo.pos.y, settings.pos.y, 0.001f);   // 첫 줄에 둘
+            Assert.Less(few.Find(s => s.key == "Title").pos.y, photo.pos.y);
         }
 
         [Test]
@@ -113,15 +113,16 @@ namespace Erth.Tests.UI {
         [Test]
         public void 방향키는_같은_줄_다음_칸_또는_바로_위아래로_옮긴다() {
             var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
-            // 0 Resume / 1 Book · 2 Settings / 3 Photo / 4 Title
+            // 0 Resume / 1 Settings · 2 Photo / 3 Title
             Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
             Assert.AreEqual(0, PauseLayout.Neighbor(slots, 1, Vector2Int.up));
             Assert.AreEqual(2, PauseLayout.Neighbor(slots, 1, Vector2Int.right));
+            Assert.AreEqual(1, PauseLayout.Neighbor(slots, 2, Vector2Int.left));
             Assert.AreEqual(3, PauseLayout.Neighbor(slots, 1, Vector2Int.down));
             Assert.AreEqual(3, PauseLayout.Neighbor(slots, 2, Vector2Int.down));
             Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 1, Vector2Int.left));
-            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 4, Vector2Int.down));
-            Assert.AreEqual(3, PauseLayout.Neighbor(slots, 4, Vector2Int.up));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 3, Vector2Int.down));
+            Assert.AreEqual(1, PauseLayout.Neighbor(slots, 3, Vector2Int.up));
         }
 
         [Test]
@@ -191,7 +192,7 @@ namespace Erth.Tests.UI {
 
         [Test]
         public void 카드가_적으면_창이_줄고_타이틀이_마지막_줄_바로_아래에_붙고_가운데에_놓인다() {
-            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Settings", "Title" });
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Title" });
             var all = PauseLayout.Cards(new HashSet<string>(AllKeys));
 
             var fewFrame = PauseLayout.FrameFor(few);
@@ -199,8 +200,8 @@ namespace Erth.Tests.UI {
 
             Assert.Less(fewFrame.outer.y, allFrame.outer.y, "카드가 적으면 창이 낮다");
             Assert.LessOrEqual(allFrame.outer.y, PauseLayout.WindowSize.y, "다 보여도 기본 높이를 넘지 않는다");
-            var title = few.Find(s => s.key == "Title");
-            var lastRow = few.FindAll(s => s.key != "Resume" && s.key != "Title");
+            var title = all.Find(s => s.key == "Title");
+            var lastRow = all.FindAll(s => s.key != "Resume" && s.key != "Title");
             float lowestRowBottom = float.MaxValue;
             foreach (var s in lastRow) {
                 lowestRowBottom = Mathf.Min(lowestRowBottom, s.pos.y - s.size.y * 0.5f);
@@ -222,7 +223,8 @@ namespace Erth.Tests.UI {
         public void 옛_카드_이름을_다_켜도_일시정지_창은_카드_다섯_개_이하다() {
             var all = new HashSet<string> { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
 
-            Assert.LessOrEqual(PauseLayout.Cards(all).Count, 5);
+            Assert.LessOrEqual(PauseLayout.Cards(all).Count, 4, "계속하기 · 설정 · 사진 모드 · 타이틀");
+            Assert.IsFalse(PauseLayout.Cards(all).Exists(s => s.key == "Book"), "기록은 일시정지 창이 아니라 화면 단추로 연다");
         }
     }
 }

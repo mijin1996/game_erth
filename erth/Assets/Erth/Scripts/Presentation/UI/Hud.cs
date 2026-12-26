@@ -47,6 +47,12 @@ namespace Erth.UI {
         public Button objectivePrev, objectiveNext;
         [Header("설정 (PC · 오른쪽 아래 — 일시정지 메뉴)")]
         public Button settingsButton;
+        [Header("기록 (설정 버튼 바로 왼쪽 — 기록 창을 게임 중에 연다)")]
+        public Button recordButton;
+        public const string RecordButtonName = "Record Button";
+        public const string RecordIconName = "Record Icon";
+        public const float RecordGap = 4f;
+        private const float RecordIconSize = 13f;
         [Header("오늘의 의뢰 메시지 아이콘")]
         public Button questButton;
         public Text questCount;
@@ -101,6 +107,7 @@ namespace Erth.UI {
             EnsureGear();
             EnsureObjectiveArrows();
             EnsureSmallMarks();
+            EnsureRecordButton();
             EnsureLvArrow();
             EnsureGroups();
         }
@@ -135,6 +142,7 @@ namespace Erth.UI {
             EnsureGear();
             EnsureObjectiveArrows();
             EnsureSmallMarks();
+            EnsureRecordButton();
             EnsureLvArrow();
             PlaceObjective();   // 묶음으로 옮기면 기준점이 바뀌어 '안 옮긴 창'을 못 알아보니, 먼저 ! 자리에 둔다
             EnsureGroups();
@@ -150,6 +158,35 @@ namespace Erth.UI {
             ((RectTransform)face).sizeDelta = new Vector2(22f, 20f);
             UiKit.Picture(face, "Gear", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), WorldArt.Gear());
             return true;
+        }
+
+        /// <summary>
+        /// 기록 창을 여는 버튼 — 설정 버튼 바로 왼쪽, 같은 크기, 책 그림. 씬에 "Record Button" 이 있으면 그것을 쓰고 위치 · 크기는 덮어쓰지 않는다.
+        /// 새로 만들었으면 true.
+        /// </summary>
+        public bool EnsureRecordButton() {
+            if (settingsButton == null) {
+                return false;
+            }
+            var parent = settingsButton.transform.parent;
+            if (recordButton == null) {
+                var found = parent.Find(RecordButtonName);
+                recordButton = found != null ? found.GetComponent<Button>() : null;
+            }
+            bool created = recordButton == null;
+            if (created) {
+                var settings = (RectTransform)settingsButton.transform;
+                var size = settings.sizeDelta;
+                recordButton = UiKit.MakeButton(parent, RecordButtonName, settings.anchorMin,
+                    settings.anchoredPosition - new Vector2(size.x + RecordGap, 0f), size, "", null);
+            }
+            if (Deep(recordButton.transform, RecordIconName) == null) {
+                UiKit.SetButtonText(recordButton, "");
+                var sprite = SpriteStore.Find("ui_card_book");
+                var icon = UiKit.Picture(recordButton.transform, RecordIconName, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RecordIconSize, RecordIconSize), sprite != null ? sprite : WorldArt.Pixel());
+                icon.raycastTarget = false;
+            }
+            return created;
         }
 
         // 목표 버튼은 ! 글자 대신 깃발 그림
@@ -653,6 +690,10 @@ namespace Erth.UI {
                 Sfx.Click();
                 Game.I.Overlays.TogglePause();
             });
+            recordButton.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.Overlays.TryOpenRecord();
+            });
             requestRect = requestBox.GetComponent<RectTransform>();
             RememberPanelHomes();   // 하이어라키에 놓인 자리
             lvPanel.SetActive(false);
@@ -989,7 +1030,9 @@ namespace Erth.UI {
             UpdateToast();
             UpdateWarn();
             // 터치 화면에는 일시정지 버튼이 따로 있고, 건설 중에는 아래를 건설 막대가 쓴다
-            settingsButton.gameObject.SetActive(!g.TouchControls.Enabled && !g.Build.IsOpen);
+            bool showCorner = !g.TouchControls.Enabled && !g.Build.IsOpen;
+            settingsButton.gameObject.SetActive(showCorner);
+            recordButton.gameObject.SetActive(showCorner);
         }
 
         // 침공 예고 · 침공 중에는 시각이 보여야 해서 저절로 펼친다

@@ -13,7 +13,7 @@ namespace Erth.UI {
         private RecordTabs recordTabs;
         private TalentScreen talentScreen;
         private RecordTab recordTab;
-        private bool recordFromPause, recordSwitching, recordWired;
+        private bool recordSwitching, recordWired;
         private readonly object recordPauseKey = new object();   // 게임 중에 B 로 열었을 때의 멈춤 표
 
         private GoalScreen goalScreen;
@@ -102,21 +102,24 @@ namespace Erth.UI {
             }
         }
 
-        /// <summary>일시정지 창의 '기록' 카드: 일시정지 창을 가리고 기록 창을 연다. 닫으면 일시정지로 돌아온다.</summary>
-        private void OpenRecordFromPause() {
-            recordFromPause = true;
-            pause.SetActive(false);
-            BeginRecord();
+        /// <summary>기록을 열 수 있는 때 — 게임이 돌아가는 중이고, 일시정지 · 대화 · 건설 · 가림 창이 없을 때.</summary>
+        public static bool CanOpenRecordFrom(bool isRunning, bool isPaused, bool hasBlocker) {
+            return isRunning && !isPaused && !hasBlocker;
         }
 
-        private void TryOpenRecordFromGame() {
+        /// <summary>화면의 기록 버튼 · 키 B: 게임을 멈추고 기록 창을 바로 연다. 열었으면 true.</summary>
+        public bool TryOpenRecord() {
             var g = Game.I;
-            if (g == null || !g.Running || g.Paused || g.Dialogue.IsOpen || g.Build.IsOpen || IsCoveringScreenOpen || (photo != null && photo.IsOpen)) {
-                return;
+            if (g == null || IsRecordOpen) {
+                return false;
             }
-            recordFromPause = false;
+            bool hasBlocker = g.Dialogue.IsOpen || g.Build.IsOpen || IsCoveringScreenOpen || (photo != null && photo.IsOpen);
+            if (!CanOpenRecordFrom(g.Running, g.Paused, hasBlocker)) {
+                return false;
+            }
             g.RequestPause(recordPauseKey);
             BeginRecord();
+            return true;
         }
 
         private void BeginRecord() {
@@ -209,7 +212,7 @@ namespace Erth.UI {
             }
         }
 
-        /// <summary>기록 창을 닫고 원래 화면(일시정지 창 또는 게임)으로 돌아간다.</summary>
+        /// <summary>기록 창을 닫고 게임으로 돌아간다.</summary>
         public void CloseRecord() {
             if (!IsRecordOpen) {
                 return;
@@ -218,12 +221,7 @@ namespace Erth.UI {
             IsRecordOpen = false;
             HideRecordContent(g);
             recordTabs.Hide();
-            if (recordFromPause) {
-                Open(pause);
-                UiKit.Select(bookButton);   // 나온 자리(기록 카드)에 선택을 돌려둔다
-            } else {
-                g.ReleasePause(recordPauseKey);
-            }
+            g.ReleasePause(recordPauseKey);
         }
 
         // 키 B 로 열고 닫기, 열려 있는 동안 ← → · 패드 LB / RB 로 탭 옮기기
@@ -233,7 +231,7 @@ namespace Erth.UI {
                 if (IsRecordOpen) {
                     CloseRecord();
                 } else {
-                    TryOpenRecordFromGame();
+                    TryOpenRecord();
                 }
                 return;
             }

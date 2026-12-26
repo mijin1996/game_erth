@@ -33,6 +33,15 @@ namespace Erth.EditorTools {
                 changed |= PlaceStoryBook(overlays);
                 changed |= overlays.BakeLayouts();   // 끝 창 · 설정 창의 자리를 씬에 굽는다 (한 번 구우면 이후 열 때 덮어쓰지 않는다)
             }
+            if (hud != null && hud.EnsureRecordButton()) {
+                changed = true;   // 화면 오른쪽 아래, 설정 버튼 바로 왼쪽 (이미 있으면 그대로)
+            }
+            foreach (var root in scene.GetRootGameObjects()) {
+                var touch = root.GetComponentInChildren<TouchControls>(true);
+                if (touch != null && touch.EnsureRecordButton()) {
+                    changed = true;
+                }
+            }
             if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
                 hud.EnsureWarn();
                 changed = true;

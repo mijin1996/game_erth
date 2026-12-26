@@ -148,7 +148,6 @@ namespace Erth.UI {
         }
 
         private int bookGroup;
-        private Button bookButton;
         private StoryBookScreen storyBook;
         private Text statusLine;
 
@@ -194,8 +193,6 @@ namespace Erth.UI {
                 return;
             }
             storyBook.Close();
-            Open(pause);
-            UiKit.Select(bookButton);
         }
 
         private void ShowBook(Game g) {
@@ -253,24 +250,20 @@ namespace Erth.UI {
 
         /// <summary>일시정지 창을 한 장으로 짠다 (씬에 저장된 옛 자리 · 옛 조각은 덮어쓰거나 숨긴다). 틀 · 요약 · 이야기책 카드는 없을 때만 더한다.</summary>
         private void ArrangePause(Game g) {
-            if (bookButton == null) {
-                bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "기록", null);
-                bookButton.onClick.AddListener(() => {
-                    playClick();
-                    OpenRecordFromPause();
-                });
-            }
-            // 조작·마법 도감 · 수집 도감 · 재능 집중은 기록 창의 탭으로 옮겼다 — 일시정지 창에서는 숨긴다
+            // 기록은 화면의 기록 버튼 · 키 B 로 열고, 조작·마법 도감 · 수집 도감 · 재능 집중 · 하루 · 목표 갈래는 기록 창으로 옮겼다 — 일시정지 창에서는 숨긴다
             foreach (var moved in new[] { codexButton, dexButton, talentButton, haruButton, branchButton }) {
                 if (moved != null) {
                     moved.gameObject.SetActive(false);
                 }
             }
+            var oldBook = pause.transform.Find("Story Book");   // 옛 씬에 남은 기록 카드
+            if (oldBook != null) {
+                oldBook.gameObject.SetActive(false);
+            }
             EnsurePauseWindow();
             statusLine.text = StatusText(g);
-            UiKit.SetButtonText(bookButton, "기록");
             var cards = new Dictionary<string, Button> {
-                { "Resume", resumeButton }, { "Book", bookButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
+                { "Resume", resumeButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
                 { "Photo", photoButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
             };
             var visible = new HashSet<string>();
@@ -281,7 +274,7 @@ namespace Erth.UI {
             }
             var slots = PauseLayout.Cards(visible);
             var chips = new Dictionary<string, Color> {
-                { "Book", Pal.Hex("#b45fb4") }, { "Codex", Pal.Hex("#5fb4e8") }, { "Settings", Pal.Hex("#c8c8d8") }, { "Dex", Pal.Hex("#a7f070") },
+                { "Codex", Pal.Hex("#5fb4e8") }, { "Settings", Pal.Hex("#c8c8d8") }, { "Dex", Pal.Hex("#a7f070") },
                 { "Photo", Pal.Hex("#f4a261") }, { "Branch", Pal.Hex("#ffd23f") }, { "Haru", Pal.Hex("#ff8fa3") }, { "Talent", Pal.Hex("#7ad7c1") }, { "Title", Pal.Hex("#e8432f") }
             };
             foreach (var pair in cards) {

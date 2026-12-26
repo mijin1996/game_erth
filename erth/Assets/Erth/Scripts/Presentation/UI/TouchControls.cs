@@ -17,6 +17,9 @@ namespace Erth.UI {
         [Header("화면 조각 (하이어라키에서 고치기)")]
         public Canvas canvas;
         public Button pauseButton;
+        public Button recordButton;
+        public const string RecordButtonName = "Record Button";
+        private const float RecordGap = 6f;
 
         private Canvas stickCanvas;
         private bool bound;
@@ -57,11 +60,35 @@ namespace Erth.UI {
             pauseButton = UiKit.MakeButton(t, "Pause Button", new Vector2(1f, 1f), new Vector2(-6f, -52f), new Vector2(60f, 42f), "일시정지", null);
             pauseButton.GetComponentInChildren<Text>().fontSize = 10;
             UiKit.Ghost(pauseButton);
+            EnsureRecordButton();
+        }
+
+        /// <summary>일시정지 버튼 바로 왼쪽의 기록 버튼 (같은 크기, 같은 줄 — 막대 · 조이스틱 · 공격 버튼과 안 겹친다). 씬에 있으면 그대로 쓴다. 새로 만들었으면 true.</summary>
+        public bool EnsureRecordButton() {
+            if (pauseButton == null) {
+                return false;
+            }
+            var parent = pauseButton.transform.parent;
+            if (recordButton == null) {
+                var found = parent.Find(RecordButtonName);
+                recordButton = found != null ? found.GetComponent<Button>() : null;
+            }
+            if (recordButton != null) {
+                return false;
+            }
+            var pause = (RectTransform)pauseButton.transform;
+            recordButton = UiKit.MakeButton(parent, RecordButtonName, pause.anchorMin,
+                pause.anchoredPosition - new Vector2(pause.sizeDelta.x + RecordGap, 0f), pause.sizeDelta, "기록", null);
+            recordButton.GetComponentInChildren<Text>().fontSize = 10;
+            UiKit.Ghost(recordButton);
+            return true;
         }
 
         // 실행 때 코드가 하는 일: 일시정지 단추 잇기, 씬의 조이스틱을 기기 UI 크기에 맞추기
         private void Bind() {
             pauseButton.onClick.AddListener(() => Game.I.Overlays.TogglePause());
+            EnsureRecordButton();
+            recordButton.onClick.AddListener(() => Game.I.Overlays.TryOpenRecord());
             FitDevice(canvas);
             if (joystick != null) {
                 stickCanvas = joystick.GetComponentInParent<Canvas>(true);

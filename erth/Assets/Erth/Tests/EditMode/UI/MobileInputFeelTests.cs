@@ -24,6 +24,15 @@ namespace Erth.Tests.UI {
             foreach (var r in buttons.Append((RectTransform)touch.pauseButton.transform)) {
                 Assert.GreaterOrEqual(Mathf.Min(r.sizeDelta.x, r.sizeDelta.y), MinTouchSize, r.name);
             }
+            if (touch.recordButton != null) {
+                var record = (RectTransform)touch.recordButton.transform;
+                var pause = (RectTransform)touch.pauseButton.transform;
+                Assert.GreaterOrEqual(Mathf.Min(record.sizeDelta.x, record.sizeDelta.y), MinTouchSize, "기록 버튼 크기");
+                Assert.IsFalse(ScreenRect(record).Overlaps(ScreenRect(pause)), "기록 / 일시정지");
+                foreach (var b in buttons) {
+                    Assert.IsFalse(ScreenRect(record).Overlaps(ScreenRect(b)), "기록 / " + b.name);
+                }
+            }
             for (int i = 0; i < buttons.Count; i++) {
                 for (int j = i + 1; j < buttons.Count; j++) {
                     Assert.IsFalse(ScreenRect(buttons[i]).Overlaps(ScreenRect(buttons[j])), buttons[i].name + " / " + buttons[j].name);
@@ -41,6 +50,27 @@ namespace Erth.Tests.UI {
                 touch.CreateLayout(canvas.transform);
 
                 AssertTouchSizes(touch);
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 터치_화면의_기록_버튼은_일시정지_버튼_왼쪽_같은_줄에_있다() {
+            var go = new GameObject("touch");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var touch = go.AddComponent<TouchControls>();
+                touch.canvas = canvas.AddComponent<Canvas>();
+                touch.CreateLayout(canvas.transform);
+
+                var record = (RectTransform)touch.recordButton.transform;
+                var pause = (RectTransform)touch.pauseButton.transform;
+                Assert.AreEqual(TouchControls.RecordButtonName, record.name);
+                Assert.AreEqual(pause.anchoredPosition.y, record.anchoredPosition.y, 0.001f);
+                Assert.Less(record.anchoredPosition.x, pause.anchoredPosition.x - pause.sizeDelta.x + 0.001f, "일시정지 버튼 왼쪽");
+                Assert.IsFalse(touch.EnsureRecordButton(), "두 번 만들지 않는다");
             } finally {
                 Object.DestroyImmediate(go);
                 Object.DestroyImmediate(canvas);

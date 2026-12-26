@@ -1,6 +1,8 @@
+using System.Linq;
 using Erth.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Erth.Tests.UI {
     public class HudLayoutTests {
@@ -239,6 +241,68 @@ namespace Erth.Tests.UI {
             }
         }
     
+        private static (GameObject go, GameObject canvas, Hud hud) MakeHud() {
+            var go = new GameObject("hud");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            var hud = go.AddComponent<Hud>();
+            hud.canvas = canvas.AddComponent<Canvas>();
+            hud.CreateLayout(canvas.transform);
+            return (go, canvas, hud);
+        }
+
+        [Test]
+        public void 기록_버튼은_설정_버튼_바로_왼쪽에_같은_크기로_있고_책_그림이_있다() {
+            var (go, canvas, hud) = MakeHud();
+            try {
+                Assert.IsNotNull(hud.recordButton);
+                Assert.AreEqual(Hud.RecordButtonName, hud.recordButton.name);
+                var record = (RectTransform)hud.recordButton.transform;
+                var settings = (RectTransform)hud.settingsButton.transform;
+                Assert.AreEqual(settings.anchorMin, record.anchorMin);
+                Assert.AreEqual(settings.sizeDelta, record.sizeDelta);
+                Assert.AreEqual(settings.anchoredPosition.y, record.anchoredPosition.y, 0.001f);
+                float gap = settings.anchoredPosition.x - record.anchoredPosition.x - record.sizeDelta.x;   // 오른쪽 기준 앵커: 왼쪽일수록 더 음수
+                Assert.AreEqual(Hud.RecordGap, gap, 0.001f, "두 버튼 사이 틈");
+                Assert.IsNotNull(record.Find(Hud.RecordIconName), "책 그림");
+                Assert.IsFalse(hud.EnsureRecordButton(), "두 번 만들지 않는다");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 씬에_놓은_기록_버튼은_위치와_크기를_덮어쓰지_않는다() {
+            var (go, canvas, hud) = MakeHud();
+            try {
+                var record = (RectTransform)hud.recordButton.transform;
+                record.anchoredPosition = new Vector2(-99f, 77f);
+                record.sizeDelta = new Vector2(30f, 25f);
+                var first = hud.recordButton;
+                hud.recordButton = null;   // 실행 때 필드가 비어도 이름으로 찾아 쓴다
+
+                bool created = hud.EnsureRecordButton();
+                hud.EnsureParts();
+
+                Assert.IsFalse(created);
+                Assert.AreSame(first, hud.recordButton);
+                Assert.AreEqual(new Vector2(-99f, 77f), record.anchoredPosition);
+                Assert.AreEqual(new Vector2(30f, 25f), record.sizeDelta);
+                Assert.AreEqual(1, canvas.transform.GetComponentsInChildren<Button>(true).Count(b => b.name == Hud.RecordButtonName));
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 기록_버튼은_일시정지_창을_거치지_않고_게임_중에_바로_연다() {
+            Assert.IsFalse(Overlays.CanOpenRecordFrom(isRunning: false, isPaused: false, hasBlocker: false));
+            Assert.IsFalse(Overlays.CanOpenRecordFrom(isRunning: true, isPaused: true, hasBlocker: false), "일시정지 중에는 안 연다");
+            Assert.IsFalse(Overlays.CanOpenRecordFrom(isRunning: true, isPaused: false, hasBlocker: true), "대화 · 건설 · 가림 창 중에는 안 연다");
+            Assert.IsTrue(Overlays.CanOpenRecordFrom(isRunning: true, isPaused: false, hasBlocker: false));
+        }
+
         [Test]
         public void 편지는_의뢰가_없어도_보이되_어둡다() {
             Assert.AreEqual(1f, Hud.MailAlpha(true), 0.001f);
