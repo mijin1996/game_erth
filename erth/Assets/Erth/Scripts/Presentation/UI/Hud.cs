@@ -91,6 +91,7 @@ namespace Erth.UI {
             EnsureSmallMarks();
             EnsureLvArrow();
             EnsureGroups();
+            EnsureIconOrder();
             Bind();
             BindBuildBar(canvas.transform);
             if (Application.isPlaying) {
@@ -483,6 +484,33 @@ namespace Erth.UI {
             return Group("Calendar", (RectTransform)lvArrow.transform.parent, (RectTransform)lvPanel.transform, "Calendar")
                 | Group("Mail", (RectTransform)questButton.transform, (RectTransform)requestBox.transform, "Quest mail", "Envelope")
                 | Group("Goal", (RectTransform)objectiveButton.transform, (RectTransform)questTitle.transform.parent, "Flag");
+        }
+
+        /// <summary>
+        /// 아이콘 줄은 왼쪽부터 편지 → 목표(깃발) → 달력. 자리(좌표)와 크기는 그대로 두고 누가 어느 자리에 서는지만 바꾼다.
+        /// 지금 자리를 왼쪽부터 세 칸으로 읽어 다시 나눠 주므로 두 번 불러도 같다.
+        /// </summary>
+        public bool EnsureIconOrder() {
+            if (questButton == null || objectiveButton == null || lvArrow == null) {
+                return false;
+            }
+            var mail = (RectTransform)questButton.transform;
+            var goal = (RectTransform)objectiveButton.transform;
+            var calendar = (RectTransform)lvArrow.transform.parent;
+            var pieces = new[] { mail, goal, calendar };
+            var slots = new[] { CenterOf(mail), CenterOf(goal), CenterOf(calendar) };
+            System.Array.Sort(slots, (x, y) => x.x.CompareTo(y.x));
+            bool changed = false;
+            for (int i = 0; i < pieces.Length; i++) {
+                changed |= CenterOf(pieces[i]) != slots[i];
+                pieces[i].anchoredPosition += slots[i] - CenterOf(pieces[i]);
+            }
+            return changed;
+        }
+
+        // 피벗이 달라도 같은 눈금으로 재려고 가운데 좌표로 비교한다
+        private static Vector2 CenterOf(RectTransform r) {
+            return r.anchoredPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - r.pivot, r.rect.size);
         }
 
         private bool Group(string name, RectTransform button, RectTransform panel, params string[] oldIcons) {
