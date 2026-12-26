@@ -60,5 +60,12 @@ namespace Erth.Tests.UI {
             StringAssert.StartsWith("집 짓기\n", GuideText.WithHint("집 짓기", "나무 6개"));
             StringAssert.Contains("나무 6개", GuideText.WithHint("집 짓기", "나무 6개"));
         }
+
+        [Test]
+        public void 주민_머리_위_안내는_한글이고_말풍선_자리_위로_뜬다() {
+            Assert.AreEqual("말 걸기", Erth.Story.Npc.PromptText);
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(Erth.Story.Npc.PromptText, "[A-Za-z]"), "영문 글자 없음");
+            Assert.Greater(Erth.Story.Npc.PromptLift, Erth.Story.Npc.BubbleLift, "말풍선 자리보다 위");
+        }
     }
 }

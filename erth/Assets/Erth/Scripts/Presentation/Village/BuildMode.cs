@@ -28,6 +28,7 @@ namespace Erth.Village {
         private const float ArrowGap = 0.3f, ArrowReach = 0.6f;   // 칸 단위
         private const float ArrowGapShare = 0.25f;   // 큰 건물은 긴 변의 4분의 1만큼 띄운다
         private const float ViewMargin = 0.4f;
+        private const int ArrowOrder = 32500;   // 주민 말풍선(30000) · 글자(31000)보다 위 — 주민에 가려지지 않게
         private const float DragPixels = 8f;
         private string lastWarning;
         private bool pressing, dragged, confirmOnTap;
@@ -282,13 +283,18 @@ namespace Erth.Village {
         }
 
         /// <summary>화면에서 건설 막대에 가리지 않는 부분 (막대가 아래에 붙으면 위쪽, 위에 붙은 터치 화면이면 아래쪽).</summary>
-        public static Rect VisibleArea(Rect screen, Rect bar) {
-            if (bar.width <= 0f || bar.height <= 0f) {
-                return screen;
+        public static Rect VisibleArea(Rect screen, Rect bar, Rect topNotice = default) {
+            var visible = screen;
+            if (bar.width > 0f && bar.height > 0f) {
+                visible = bar.center.y < screen.center.y
+                    ? Rect.MinMaxRect(screen.xMin, Mathf.Max(screen.yMin, bar.yMax), screen.xMax, screen.yMax)
+                    : Rect.MinMaxRect(screen.xMin, screen.yMin, screen.xMax, Mathf.Min(screen.yMax, bar.yMin));
             }
-            return bar.center.y < screen.center.y
-                ? Rect.MinMaxRect(screen.xMin, Mathf.Max(screen.yMin, bar.yMax), screen.xMax, screen.yMax)
-                : Rect.MinMaxRect(screen.xMin, screen.yMin, screen.xMax, Mathf.Min(screen.yMax, bar.yMin));
+            // 위쪽 안내 한 줄이 떠 있는 동안은 그 아래까지만 (화살표에 글자가 겹치지 않게)
+            if (topNotice.width > 0f && topNotice.height > 0f && topNotice.yMin > visible.yMin) {
+                visible = Rect.MinMaxRect(visible.xMin, visible.yMin, visible.xMax, Mathf.Min(visible.yMax, topNotice.yMin));
+            }
+            return visible;
         }
 
         /// <summary>보이는 영역 안(가장자리에서 margin 안쪽)으로 점을 민다. 이미 보이면 그대로.</summary>
@@ -322,7 +328,7 @@ namespace Erth.Village {
                     found.SetParent(transform, false);
                     var renderer = found.gameObject.AddComponent<SpriteRenderer>();
                     renderer.sprite = WorldArt.BuildArrow();
-                    renderer.sortingOrder = 25001;
+                    renderer.sortingOrder = ArrowOrder;
                     renderer.enabled = false;
                 }
                 arrows[i] = found.GetComponent<SpriteRenderer>();
@@ -356,7 +362,7 @@ namespace Erth.Village {
             }
             var screen = new Rect(0f, 0f, Screen.width, Screen.height);
             var barRect = g != null ? g.Hud.BuildBarScreenRect() : default;
-            var visible = VisibleArea(screen, barRect);
+            var visible = VisibleArea(screen, barRect, g != null ? g.Hud.ToastScreenRect() : default);
             var min = cam.ScreenToWorldPoint(new Vector3(visible.xMin, visible.yMin, 10f));
             var max = cam.ScreenToWorldPoint(new Vector3(visible.xMax, visible.yMax, 10f));
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);

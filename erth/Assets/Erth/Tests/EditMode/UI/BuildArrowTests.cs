@@ -120,5 +120,19 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(0f, view.yMin, 0.001f);
             Assert.AreEqual(9f, view.yMax, 0.001f);
         }
+
+        [Test]
+        public void 위쪽_안내_글이_떠_있으면_화살표가_갈_수_있는_곳은_그_아래까지다() {
+            var screen = new Rect(0f, 0f, 1000f, 600f);
+            var bar = new Rect(0f, 0f, 1000f, 100f);
+            var notice = new Rect(300f, 520f, 400f, 40f);
+
+            var visible = BuildMode.VisibleArea(screen, bar, notice);
+
+            Assert.AreEqual(100f, visible.yMin);
+            Assert.AreEqual(520f, visible.yMax);
+            Assert.AreEqual(screen.yMax, BuildMode.VisibleArea(screen, bar).yMax, "안내가 없으면 위는 화면 끝");
+            Assert.AreEqual(screen, BuildMode.VisibleArea(screen, default, default));
+        }
     }
 }

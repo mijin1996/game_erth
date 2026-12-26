@@ -266,7 +266,7 @@ namespace Erth.Story {
                     g.Fx.Play("revive", h.Position);
                 }
                 story.MeetHaru();
-                g.Fx.Play("page", g.Players[0].Position, 0f, "NEW STORY");
+                g.Fx.Play("page", g.Players[0].Position, 0f, "새 이야기");
                 g.Save();
             });
         }
@@ -279,7 +279,7 @@ namespace Erth.Story {
         private void OnStageChanged(StoryStage stage) {
             var g = Game.I;
             if (stage == StoryStage.FindForest) {
-                g.Fx.Play("page", g.Players[0].Position, 0f, "NEW STORY");
+                g.Fx.Play("page", g.Players[0].Position, 0f, "새 이야기");
                 Say("bloom");
                 g.Save();
             }
@@ -287,7 +287,7 @@ namespace Erth.Story {
 
         private void OnPageCompleted(int i) {
             var g = Game.I;
-            g.Fx.Play("page", g.Players[0].Position, 0f, "STORY!");
+            g.Fx.Play("page", g.Players[0].Position, 0f, "이야기!");
             g.Hud.Toast($"이야기책 「{g.Data.Story.Pages[i].Title}」 완성!");
             g.Save();
         }

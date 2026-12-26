@@ -3,7 +3,7 @@ using Erth.World;
 using UnityEngine;
 
 namespace Erth.Story {
-    /// <summary>말을 걸 수 있는 주민. 할 말이 있으면 머리 위 "!", 가까이 가면 TALK.</summary>
+    /// <summary>말을 걸 수 있는 주민. 할 말이 있으면 머리 위 "!", 가까이 가면 "말 걸기".</summary>
     public sealed class Npc : MonoBehaviour {
         public const float TalkRadius = 22f * Map.Px;
 
@@ -42,12 +42,12 @@ namespace Erth.Story {
             n.marker.sortingOrder = 30000;
             var t = new GameObject("Prompt");
             t.transform.SetParent(go.transform, false);
-            t.transform.localPosition = new Vector3(0f, markerHeight + 0.2f, 0f);
+            t.transform.localPosition = new Vector3(0f, markerHeight + PromptLift, 0f);   // 머리 위로 띄운다 (몸에 겹치지 않게)
             n.prompt = t.AddComponent<TextMesh>();
             n.prompt.font = Game.I.Font;
             t.GetComponent<MeshRenderer>().sharedMaterial = Game.I.Font.material;
             t.GetComponent<MeshRenderer>().sortingOrder = 31000;
-            n.prompt.text = "TALK";
+            n.prompt.text = PromptText;
             n.prompt.fontSize = 48;
             n.prompt.characterSize = 0.035f;
             n.prompt.anchor = TextAnchor.MiddleCenter;
@@ -59,6 +59,8 @@ namespace Erth.Story {
         /// <summary>머리 위 표시: 말풍선 그림이 있으면 그것, 없으면 원래 느낌표.</summary>
         /// <summary>말풍선이 머리에서 떠 있는 높이(칸) — 붙어 있으면 말풍선인 줄 모른다.</summary>
         public const float BubbleLift = 0.5f;
+        public const float PromptLift = 0.7f;   // 머리 기준 높이 위 (칸) — 말풍선 자리 위쪽
+        public const string PromptText = "말 걸기";
         public const int BobSteps = 3;
         private const float BobSpeed = 5f;
 

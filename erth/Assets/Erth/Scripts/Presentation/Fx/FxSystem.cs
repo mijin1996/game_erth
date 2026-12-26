@@ -270,7 +270,7 @@ namespace Erth.Fx {
                     Ring(pos, 40f, 0.8f, CGold, 2f);
                     Ring(pos, 26f, 0.6f, CGreen, 2f);
                     Stars(pos, 30, CGold, 30f, 70f);
-                    FloatText(pos + Vector2.up * 1.8f, text ?? "STORY!", Pal.Hex("#ffd23f"), 1.2f);
+                    FloatText(pos + Vector2.up * 1.8f, text ?? "이야기!", Pal.Hex("#ffd23f"), 1.2f);
                     break;
                 case "boss":
                     Ring(pos, 60f, 0.8f, CPurple, 3f);
