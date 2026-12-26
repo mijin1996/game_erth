@@ -140,7 +140,7 @@ namespace Erth.Data.Mapper {
                 r.homeDockX > 0f ? new GridPoint(r.homeDockX, r.homeDockY) : null,
                 BossEnemyOf(r), r.bossPage > 0 ? r.bossPage : 2,
                 Map(r.npcs, n => new RegionNpc(n.id, new GridPoint(n.x, n.y), n.homeX > 0f ? new GridPoint(n.homeX, n.homeY) : null)),
-                r.dark, r.ground ?? ""));
+                r.dark, r.ground ?? "", Map(r.props, p => new RegionProp(p.id, new GridPoint(p.x, p.y)))));
             if (list.Count == 0 || list[0].Id != RegionState.HomeId) {
                 var home = new RegionSpec(RegionState.HomeId, "숲 섬", world.width, world.height, new GridPoint(world.fire.x, world.fire.y));
                 return new RegionsSpec(new[] { home });

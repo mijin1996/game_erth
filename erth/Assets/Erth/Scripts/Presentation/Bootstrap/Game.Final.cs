@@ -245,8 +245,12 @@ namespace Erth {
             emberObject = new GameObject("Ember");
             emberObject.transform.position = EmberWorld;
             var sr = emberObject.AddComponent<SpriteRenderer>();
-            sr.sprite = WorldArt.Campfire(0);
-            sr.color = new Color(1f, 0.75f, 0.45f);
+            var picture = FileArt.Ember();
+            sr.sprite = picture != null ? picture : WorldArt.Campfire(0);
+            sr.color = picture != null ? Color.white : new Color(1f, 0.75f, 0.45f);
+            if (picture != null) {
+                emberObject.transform.position += Vector3.up * -picture.bounds.min.y;
+            }
             emberObject.AddComponent<Erth.World.YSort>().isStatic = true;
             var label = new GameObject("Label");
             label.transform.SetParent(emberObject.transform, false);

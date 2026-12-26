@@ -108,7 +108,15 @@ namespace Erth.Data.Dto {
         public int bossPage;       // 이 쪽(0부터)을 끝낸 뒤 보스가 나온다 (0이면 2)
         public RegionNpcDto[] npcs;
         public bool dark;          // 어두운 지역 (등불을 켠 곳만 보인다)
-        public string ground;      // 바닥 종류 ("snow" 등, 없으면 모래)
+        public string ground;      // 바닥 종류 ("snow" · "ash" · "market", 없으면 모래)
+        public RegionPropDto[] props;   // 장식 (가판 · 천막)
+    }
+
+    [Serializable]
+    public class RegionPropDto {
+        public string id;
+        public float x;
+        public float y;
     }
 
     [Serializable]
