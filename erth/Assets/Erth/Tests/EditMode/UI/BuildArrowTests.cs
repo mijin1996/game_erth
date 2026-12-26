@@ -58,7 +58,7 @@ namespace Erth.Tests.UI {
         }
 
         [TestCaseSource(nameof(BuildingIds))]
-        public void 화살표는_건물_그림이_실제로_칠해진_사각형_가운데에서_네_방향이_같은_거리다(string id) {
+        public void 화살표는_건물_그림이_실제로_칠해진_사각형_네_변_가운데에서_같은_간격이다(string id) {
             var go = new GameObject("ghost");
             try {
                 var r = go.AddComponent<SpriteRenderer>();
@@ -70,23 +70,55 @@ namespace Erth.Tests.UI {
 
                 Assert.AreEqual(painted.center.x, drawn.center.x, 0.001f, id + " 가운데 x");
                 Assert.AreEqual(painted.center.y, drawn.center.y, 0.001f, id + " 가운데 y");
-                var d = new float[4];
-                for (int side = 0; side < 4; side++) {
-                    d[side] = Vector2.Distance(BuildMode.ArrowCenter(drawn, side), painted.center);
-                }
-                for (int side = 1; side < 4; side++) {
-                    Assert.AreEqual(d[0], d[side], 0.001f, id + " 방향 " + side);
-                }
+                var up = BuildMode.ArrowCenter(drawn, 0);
+                var down = BuildMode.ArrowCenter(drawn, 1);
+                var left = BuildMode.ArrowCenter(drawn, 2);
+                var right = BuildMode.ArrowCenter(drawn, 3);
+                Assert.AreEqual(painted.center.x, up.x, 0.001f, id + " 위는 윗변 가운데");
+                Assert.AreEqual(painted.center.x, down.x, 0.001f, id + " 아래는 아랫변 가운데");
+                Assert.AreEqual(painted.center.y, left.y, 0.001f, id + " 왼쪽은 왼변 가운데");
+                Assert.AreEqual(painted.center.y, right.y, 0.001f, id + " 오른쪽은 오른변 가운데");
+                float gap = up.y - painted.max.y;
+                Assert.Greater(gap, 0f, id);
+                Assert.AreEqual(gap, painted.min.y - down.y, 0.001f, id + " 아래 간격");
+                Assert.AreEqual(gap, painted.min.x - left.x, 0.001f, id + " 왼쪽 간격");
+                Assert.AreEqual(gap, right.x - painted.max.x, 0.001f, id + " 오른쪽 간격");
             } finally {
                 Object.DestroyImmediate(go);
             }
         }
 
         [Test]
-        public void 가로_세로가_달라도_네_방향_거리는_긴_쪽_기준으로_같다() {
-            var wide = new Bounds(new Vector3(0f, 0f, 0f), new Vector3(2f, 1f, 0f));
+        public void 간격은_큰_건물일수록_넓고_작은_건물도_최소_간격이_있다() {
+            var small = new Bounds(Vector3.zero, new Vector3(0.5f, 0.5f, 0f));
+            var big = new Bounds(Vector3.zero, new Vector3(2f, 2f, 0f));
 
-            Assert.AreEqual(Vector2.Distance(BuildMode.ArrowCenter(wide, 0), wide.center), Vector2.Distance(BuildMode.ArrowCenter(wide, 3), wide.center), 0.001f);
+            float smallGap = BuildMode.ArrowCenter(small, 0).y - small.max.y;
+            float bigGap = BuildMode.ArrowCenter(big, 0).y - big.max.y;
+
+            Assert.Greater(smallGap, 0.25f);
+            Assert.AreEqual(0.5f, bigGap, 0.001f);   // 2칸의 4분의 1
+        }
+
+        [Test]
+        public void 화면_가장자리나_아래_막대에_가리는_화살표는_보이는_영역_안으로_밀린다() {
+            var screen = new Rect(0f, 0f, 20f, 12f);
+            var bar = new Rect(2f, 0f, 16f, 3f);
+            var view = BuildMode.VisibleArea(screen, bar);
+
+            Assert.AreEqual(3f, view.yMin, 0.001f);
+            Assert.AreEqual(12f, view.yMax, 0.001f);
+            Assert.AreEqual(new Vector2(10f, 3.5f), BuildMode.KeepInView(new Vector2(10f, 1f), view, 0.5f));   // 막대 뒤 → 막대 위로
+            Assert.AreEqual(new Vector2(19.5f, 6f), BuildMode.KeepInView(new Vector2(25f, 6f), view, 0.5f));    // 오른쪽 밖 → 안쪽
+            Assert.AreEqual(new Vector2(8f, 6f), BuildMode.KeepInView(new Vector2(8f, 6f), view, 0.5f));        // 보이면 그대로
+        }
+
+        [Test]
+        public void 막대가_위에_붙은_터치_화면에서는_막대_아래가_보이는_영역이다() {
+            var view = BuildMode.VisibleArea(new Rect(0f, 0f, 20f, 12f), new Rect(1f, 9f, 16f, 3f));
+
+            Assert.AreEqual(0f, view.yMin, 0.001f);
+            Assert.AreEqual(9f, view.yMax, 0.001f);
         }
     }
 }

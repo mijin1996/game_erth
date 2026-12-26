@@ -53,7 +53,7 @@ namespace Erth {
             if (plot == null) {
                 var crop = SeedCrop;
                 if (Wallet.Get("gold") < LifeService.SeedPrice(crop)) {
-                    Hud.Toast("씨앗 살 골드가 모자라요");
+                    Hud.Toast("씨앗 살 골드가 모자라요", ToastKind.Warn);
                     Sfx.Play("nomana");
                     return true;
                 }

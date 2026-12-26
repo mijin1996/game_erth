@@ -26,7 +26,10 @@ namespace Erth.Village {
 
         public SpriteRenderer[] arrows;   // 놓을 자리 둘레의 ↑ ↓ ← →
         private const float ArrowGap = 0.3f, ArrowReach = 0.6f;   // 칸 단위
+        private const float ArrowGapShare = 0.25f;   // 큰 건물은 긴 변의 4분의 1만큼 띄운다
+        private const float ViewMargin = 0.4f;
         private const float DragPixels = 8f;
+        private string lastWarning;
         private bool pressing, dragged, confirmOnTap;
         private Vector2 pressScreen, focusAtPress;
         private Vector2Int startTarget, startTile;
@@ -57,7 +60,7 @@ namespace Erth.Village {
                 return;
             }
             if (!g.Map.InVillage(p.Position)) {
-                g.Hud.Toast("마을(황토색 땅) 안에서 건설할 수 있어요");
+                g.Hud.Toast("마을(황토색 땅) 안에서 건설할 수 있어요", ToastKind.Warn);
                 return;
             }
             owner = p;
@@ -138,7 +141,7 @@ namespace Erth.Village {
                 var g = Game.I;
                 moving = g.Village.Overlapping(targetX, targetY, 1) ?? g.Village.Overlapping(targetX, targetY, g.Data.Buildings[index].Size);
                 if (moving == null) {
-                    g.Hud.Toast("옮길 건물 위에 커서를 올려 주세요");
+                    g.Hud.Toast("옮길 건물 위에 커서를 올려 주세요", ToastKind.Warn);
                     return;
                 }
                 targetX = moving.X;
@@ -271,11 +274,26 @@ namespace Erth.Village {
             return found;
         }
 
-        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데. 네 방향 모두 가운데에서 같은 거리(긴 쪽 기준).</summary>
+        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데 — 칠해진 사각형 네 변의 가운데에서 같은 간격(큰 쪽 변의 4분의 1, 작은 건물은 최소 간격).</summary>
         public static Vector2 ArrowCenter(Bounds building, int side) {
             var dir = Sides[side];
-            float reach = Mathf.Max(building.extents.x, building.extents.y) + ArrowGap;
-            return (Vector2)building.center + dir * reach;
+            float gap = Mathf.Max(ArrowGap, Mathf.Max(building.size.x, building.size.y) * ArrowGapShare);
+            return (Vector2)building.center + Vector2.Scale(dir, new Vector2(building.extents.x + gap, building.extents.y + gap));
+        }
+
+        /// <summary>화면에서 건설 막대에 가리지 않는 부분 (막대가 아래에 붙으면 위쪽, 위에 붙은 터치 화면이면 아래쪽).</summary>
+        public static Rect VisibleArea(Rect screen, Rect bar) {
+            if (bar.width <= 0f || bar.height <= 0f) {
+                return screen;
+            }
+            return bar.center.y < screen.center.y
+                ? Rect.MinMaxRect(screen.xMin, Mathf.Max(screen.yMin, bar.yMax), screen.xMax, screen.yMax)
+                : Rect.MinMaxRect(screen.xMin, screen.yMin, screen.xMax, Mathf.Min(screen.yMax, bar.yMin));
+        }
+
+        /// <summary>보이는 영역 안(가장자리에서 margin 안쪽)으로 점을 민다. 이미 보이면 그대로.</summary>
+        public static Vector2 KeepInView(Vector2 point, Rect view, float margin) {
+            return new Vector2(Mathf.Clamp(point.x, view.xMin + margin, view.xMax - margin), Mathf.Clamp(point.y, view.yMin + margin, view.yMax - margin));
         }
 
         /// <summary>누른 곳의 화살표 (0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽), 없으면 -1.</summary>
@@ -315,6 +333,7 @@ namespace Erth.Village {
 
         private void PlaceArrows() {
             var bounds = DrawnBounds(ghost);
+            var view = VisibleWorld();
             for (int i = 0; i < arrows.Length; i++) {
                 var a = arrows[i];
                 if (a.sprite == null) {
@@ -323,9 +342,24 @@ namespace Erth.Village {
                 var turn = Quaternion.Euler(0f, 0f, Angles[i]);
                 var center = Vector3.Scale(a.sprite.bounds.center, a.transform.localScale);
                 a.transform.rotation = turn;
-                a.transform.position = (Vector3)ArrowCenter(bounds, i) - turn * center;
+                a.transform.position = (Vector3)KeepInView(ArrowCenter(bounds, i), view, ViewMargin) - turn * center;
                 a.enabled = true;
             }
+        }
+
+        // 카메라가 보는 세계 영역에서 건설 막대에 가리는 부분을 뺀 곳
+        private static Rect VisibleWorld() {
+            var cam = Camera.main;
+            var g = Game.I;
+            if (cam == null) {
+                return Rect.MinMaxRect(float.MinValue * 0.5f, float.MinValue * 0.5f, float.MaxValue * 0.5f, float.MaxValue * 0.5f);
+            }
+            var screen = new Rect(0f, 0f, Screen.width, Screen.height);
+            var barRect = g != null ? g.Hud.BuildBarScreenRect() : default;
+            var visible = VisibleArea(screen, barRect);
+            var min = cam.ScreenToWorldPoint(new Vector3(visible.xMin, visible.yMin, 10f));
+            var max = cam.ScreenToWorldPoint(new Vector3(visible.xMax, visible.yMax, 10f));
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private void HideArrows() {
@@ -386,7 +420,7 @@ namespace Erth.Village {
                     g.Sfx.Play(Erth.Fx.SoundBank.Place);
                     g.Save();
                 } else {
-                    g.Hud.Toast("거기에는 놓을 수 없어요");
+                    g.Hud.Toast("거기에는 놓을 수 없어요", ToastKind.Warn);
                     g.Sfx.Play("nomana");
                 }
                 g.Hud.RefreshBuildBar();
@@ -396,7 +430,7 @@ namespace Erth.Village {
             if (plan is Result<BuildPlan, BuildRejection>.Success ok) {
                 g.Village.Build(ok.Data.Id, ok.Data.X, ok.Data.Y, g.Wallet);
             } else if (plan is Result<BuildPlan, BuildRejection>.Failure fail) {
-                g.Hud.Toast(Message(fail.Error, g.Data.Buildings[index]));
+                g.Hud.Toast(Message(fail.Error, g.Data.Buildings[index]), ToastKind.Warn);
                 g.Sfx.Play("nomana");
             }
             g.Hud.RefreshBuildBar();
@@ -450,10 +484,8 @@ namespace Erth.Village {
                     return $"{spec.Name} 짓기 · {CostText(spec.CostAt(0))} (재료 부족)";
                 case Result<BuildPlan, BuildRejection>.Failure { Error: { Error: BuildError.AlreadyBuilt } }:
                     return $"{spec.Name}은(는) 이미 있어요 — 그 건물 앞에서 공격 키로 강화";
-                case Result<BuildPlan, BuildRejection>.Failure { Error: { Error: BuildError.OutOfVillage } }:
-                    return "마을 땅 안에만 지을 수 있어요";
                 default:
-                    return "자리가 겹쳐요";
+                    return $"{spec.Name} 짓기 · {CostText(spec.CostAt(0))}";   // 못 짓는 까닭은 가운데 붉은 경고(WarningOf)로
             }
         }
 
@@ -493,6 +525,13 @@ namespace Erth.Village {
             int x = target != null ? target.X : targetX;
             int y = target != null ? target.Y : targetY;
             var showSpec = target != null ? g.Data.FindBuilding(target.Id) : g.Data.Buildings[index];
+            // 못 놓는 까닭은 바뀔 때만 가운데에 붉게 (막대에는 지을 것과 비용만)
+            string warning = plan is Result<BuildPlan, BuildRejection>.Failure { Error: { Error: BuildError.OutOfVillage or BuildError.Overlap } bad }
+                ? Message(bad, g.Data.Buildings[index]) : null;
+            if (warning != null && warning != lastWarning) {
+                g.Hud.Toast(warning, ToastKind.Warn);
+            }
+            lastWarning = warning;
             ShowGhost(showSpec.Id, x, y, showSpec.Size, plan.IsSuccess);
         }
 

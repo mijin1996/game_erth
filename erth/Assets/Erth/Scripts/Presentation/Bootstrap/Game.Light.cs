@@ -1,3 +1,4 @@
+using Erth.UI;
 using System.Collections.Generic;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
@@ -36,11 +37,11 @@ namespace Erth {
             var lamp = Data.FindBuilding(LampBuildingId);
             var result = LightService.Light(CurrentRegion, Data.Light, light, RegionLocal(p.Position));
             if (result is Result<LanternState, LightError>.Failure fail) {
-                Hud.Toast(LightService.Notice(fail.Error));
+                Hud.Toast(LightService.Notice(fail.Error), ToastKind.Warn);
                 return true;
             }
             if (Wallet.Spend(lamp.BaseCost) is Result<Unit, WalletError>.Failure) {
-                Hud.Toast("등불을 켜려면 돌 " + lamp.BaseCost[0].Amount + "개가 필요해요");
+                Hud.Toast("등불을 켜려면 돌 " + lamp.BaseCost[0].Amount + "개가 필요해요", ToastKind.Warn);
                 return true;
             }
             light = ((Result<LanternState, LightError>.Success)result).Data;
