@@ -95,12 +95,15 @@ namespace Erth.Story {
             return new DialogueLine(speaker, text);
         }
 
+        /// <summary>안내 화살표가 가리킬 할머니 자리.</summary>
+        public Vector2 GrandmaPosition => grandma.transform.position;
+
         public void PlayIntro() {
             if (story.Stage == StoryStage.Intro) {
                 Say("intro", () => {
                     story.FinishIntro();
                     Game.I.Save();
-                    Game.I.Guide.ShowFirstTime();
+                    Game.I.FirstMinutes.BeginMoveHint();
                 });
             }
         }

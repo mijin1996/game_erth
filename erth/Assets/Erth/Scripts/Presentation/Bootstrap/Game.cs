@@ -80,6 +80,7 @@ namespace Erth {
         public Overlays Overlays { get; private set; }
         public TouchControls TouchControls { get; private set; }
         public ControlsGuide Guide { get; private set; }
+        public FirstMinutesHud FirstMinutes { get; private set; }
 
         private readonly GameObject[] playerSlots = new GameObject[2];
         private readonly Vector2?[] spawnPoints = new Vector2?[2];
@@ -138,6 +139,7 @@ namespace Erth {
             Living.EnsurePieces();
             HideLivingPieces();
             Guide = Add<ControlsGuide>(SceneNames.Guide);
+            FirstMinutes = Add<FirstMinutesHud>(SceneNames.FirstMinutes);
             ApplySettings(settingsRepo.Load(), false);
         }
 
@@ -191,7 +193,7 @@ namespace Erth {
             SetCompanion(mode == GameMode.Solo ? CompanionState.None : CompanionState.None.Join());
             BeginPlay();
             if (introDone) {
-                Guide.ShowFirstTime();
+                FirstMinutes.BeginMoveHint();
             } else {
                 Director.PlayIntro();
             }
