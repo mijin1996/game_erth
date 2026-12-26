@@ -20,9 +20,9 @@ namespace Erth.Tests {
             Assert.AreEqual("이야기", story.Name);
             Assert.IsFalse(story.DamagesBuildings);
             Assert.AreEqual(0.2f, story.GoldLossScale, 0.0001f);
-            Assert.AreEqual(0.6f, story.DamageTakenScale, 0.0001f);
-            Assert.AreEqual(0.8f, story.BulletSpeedScale, 0.0001f);
-            Assert.AreEqual(0.8f, story.MonsterHpScale, 0.0001f);
+            Assert.AreEqual(0.5f, story.DamageTakenScale, 0.0001f);
+            Assert.AreEqual(0.7f, story.BulletSpeedScale, 0.0001f);
+            Assert.AreEqual(0.6f, story.MonsterHpScale, 0.0001f);
         }
 
         [Test]
