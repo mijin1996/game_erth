@@ -130,7 +130,7 @@ namespace Erth.UI {
 
             SwitchButton.gameObject.SetActive(view.canSwitch);
             if (view.canSwitch) {
-                UiKit.SetButtonText(SwitchButton, "권 바꾸기 ▶");
+                UiKit.SetButtonText(SwitchButton, "다른 이야기 ▶");
                 SwitchButton.GetComponentInChildren<Text>().fontSize = 11;
             }
         }
@@ -156,11 +156,13 @@ namespace Erth.UI {
                 if (isNow) {
                     Edge(card.rectTransform);
                 }
-                var mark = done ? "✓" : (i + 1).ToString();
-                var number = Line(card.transform, "Number", new Vector2(0f, cells[i].size.y * 0.5f - 11f), new Vector2(cells[i].size.x, 16f), 14, TextAnchor.MiddleCenter,
-                    done ? UiKit.Good : isNow ? UiKit.Gold : UiKit.Paper, mark);
-                UiKit.SetOutline(number, false);
-                Line(card.transform, "Name", new Vector2(0f, -8f), new Vector2(cells[i].size.x - 8f, cells[i].size.y - 24f), 10, TextAnchor.UpperCenter, UiKit.Paper, view.pages[i].title);
+                // 번호는 두지 않는다 — 끝낸 이야기만 ✓, 이름은 칸 가운데
+                if (done) {
+                    var check = Line(card.transform, "Check", new Vector2(0f, cells[i].size.y * 0.5f - 11f), new Vector2(cells[i].size.x, 16f), 14, TextAnchor.MiddleCenter, UiKit.Good, "✓");
+                    UiKit.SetOutline(check, false);
+                }
+                float nameTop = done ? -8f : 0f;
+                Line(card.transform, "Name", new Vector2(0f, nameTop), new Vector2(cells[i].size.x - 8f, cells[i].size.y - (done ? 24f : 8f)), 10, done ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter, UiKit.Paper, view.pages[i].title);
             }
         }
 

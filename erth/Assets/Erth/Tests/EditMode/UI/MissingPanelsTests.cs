@@ -58,6 +58,33 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 이야기_칸에는_번호가_없고_이름만_보이며_끝낸_칸만_체크가_붙는다() {
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var book = BuildBook(canvas.transform);
+                var view = new StoryBookView { groupName = "숲의 이야기", canSwitch = true };
+                view.pages.Add(("언덕 가득 꽃이 피었단다", true));
+                view.pages.Add(("곰 아저씨네 빵 냄새", false));
+                view.pages.Add(("밤하늘 반딧불이", false));
+
+                book.Show(view);
+
+                var row = canvas.transform.Find("Story Book Panel");
+                foreach (var label in row.GetComponentsInChildren<Text>(true)) {
+                    Assert.AreNotEqual("Number", label.name);
+                    Assert.IsFalse(label.transform.parent.name.StartsWith("Page ") && label.text.Length == 1 && char.IsDigit(label.text[0]), "번호 글자");
+                }
+                var checks = row.GetComponentsInChildren<Text>(true).Where(t => t.name == "Check").ToList();
+                Assert.AreEqual(1, checks.Count);
+                Assert.AreEqual("Page 1", checks[0].transform.parent.name);
+                Assert.IsTrue(row.GetComponentsInChildren<Text>(true).Any(t => t.name == "Name" && t.text == "곰 아저씨네 빵 냄새"));
+                Assert.AreEqual("다른 이야기 ▶", book.SwitchButton.GetComponentInChildren<Text>().text);
+            } finally {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
         public void 씬에_놓은_경고_상자는_자리를_덮어쓰지_않는다() {
             var go = new GameObject("hud");
             var canvas = new GameObject("canvas", typeof(RectTransform));
