@@ -126,20 +126,18 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 고른_카드는_금색_테두리와_살짝_커지고_놓으면_돌아온다() {
+        public void 고른_카드는_연한_1px_테두리와_살짝_커지고_놓으면_돌아온다() {
             var root = new GameObject("t", typeof(RectTransform));
             try {
                 var button = UiKit.MakeButton(root.transform, "b", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "설정", null, false);
                 var card = CardButton.Apply(button, "settings", Color.cyan);
                 Assert.AreSame(card, CardButton.Apply(button, "settings", Color.cyan));   // 두 번 만들지 않는다
-                var frame = button.transform.Find("Select Frame").gameObject;
-
-                Assert.IsFalse(frame.activeSelf);
+                Assert.IsNull(button.transform.Find(UiKit.SelectEdgeName));
                 card.SetSelected(true);
-                Assert.IsTrue(frame.activeSelf);
+                Assert.IsTrue(button.transform.Find(UiKit.SelectEdgeName).gameObject.activeSelf);
                 Assert.AreEqual(CardButton.SelectedScale, button.transform.localScale.x, 0.001f);
                 card.SetSelected(false);
-                Assert.IsFalse(frame.activeSelf);
+                Assert.IsFalse(button.transform.Find(UiKit.SelectEdgeName).gameObject.activeSelf);
                 Assert.AreEqual(1f, button.transform.localScale.x, 0.001f);
             } finally {
                 Object.DestroyImmediate(root);
@@ -169,7 +167,6 @@ namespace Erth.Tests.UI {
 
                 Assert.IsFalse(dim == label.color);
                 Assert.IsTrue(button.interactable);
-                Assert.IsNotNull(button.transform.Find("Select Frame"));
             } finally {
                 Object.DestroyImmediate(root);
             }

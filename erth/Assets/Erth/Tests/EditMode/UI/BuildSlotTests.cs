@@ -104,7 +104,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 고른_건설_칸은_노란_채움이_아니라_어두운_칸에_1px_밝은_테두리다() {
+        public void 고른_건설_칸은_노란_채움이_아니라_한_단계_밝은_칸에_1px_연한_테두리다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
                 var bar = Bar(host);
@@ -112,7 +112,7 @@ namespace Erth.Tests.UI {
                 var image = slot.GetComponent<Image>();
 
                 slot.SetSelected(true);
-                Assert.AreEqual(UiKit.Theme.ghostButton, image.color, "채움은 다른 칸과 같은 어두운 색");
+                Assert.AreEqual(UiKit.Brighter(UiKit.Theme.ghostButton), image.color, "채움은 같은 색 계열로 한 단계 밝게");
                 var edges = slot.transform.Cast<Transform>().Where(c => c.name == BuildSlot.SelectEdgeName).ToList();
                 Assert.AreEqual(4, edges.Count);
                 foreach (var edge in edges) {

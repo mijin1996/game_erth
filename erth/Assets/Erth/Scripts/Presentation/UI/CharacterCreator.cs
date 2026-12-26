@@ -242,8 +242,8 @@ namespace Erth.UI {
             var ring = o.GetComponent<Outline>();
             if (ring == null) {
                 ring = o.gameObject.AddComponent<Outline>();
-                ring.effectColor = UiKit.Theme.button;
-                ring.effectDistance = new Vector2(3f, -3f);
+                ring.effectColor = UiKit.SelectEdge;
+                ring.effectDistance = new Vector2(1f, -1f);
             }
             ring.enabled = on;
             img.rectTransform.localScale = Vector3.one * (on ? 1.12f : 1f);

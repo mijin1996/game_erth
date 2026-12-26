@@ -6,18 +6,17 @@ using UnityEngine.UI;
 namespace Erth.UI {
     /// <summary>
     /// 메뉴 카드 모양 — 평면 색 바탕 + 왼쪽 아이콘 자리 + 이름 한 줄.
-    /// 고른 카드는 금색 테두리와 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
+    /// 고른 카드는 한 단계 밝아지고 1px 연한 테두리가 켜지며 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
     /// </summary>
     public sealed class CardButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler {
         public const float SelectedScale = 1.04f;
         public const int NameSize = 12;
         private const float IconSize = 16f;
         private const float IconInset = 8f;
-        private const float EdgeWidth = 2f;
         private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
-        private static readonly Color FrameColor = new Color(1f, 0.82f, 0.25f, 1f);
 
-        private RectTransform frame;
+        private Color baseColor = Back;   // 고르지 않았을 때의 바탕 (Tint 로 바뀐다)
+        private bool isSelected;
 
         /// <summary>버튼을 카드 모양으로 바꾼다. 여러 번 불러도 한 번만 만든다.</summary>
         public static CardButton Apply(Button button, string iconKey, Color chip) {
@@ -57,8 +56,12 @@ namespace Erth.UI {
         /// <summary>바탕색과 글자색을 바꾼다 (계속하기 · 위험 카드처럼 색으로 구분할 카드).</summary>
         public static void Tint(Button button, Color back, Color text) {
             var image = button.GetComponent<Image>();
+            var card = button.GetComponent<CardButton>();
+            if (card != null) {
+                card.baseColor = back;
+            }
             if (image != null) {
-                image.color = back;
+                image.color = card != null && card.isSelected ? UiKit.Brighter(back) : back;
             }
             var label = button.GetComponentInChildren<Text>();
             if (label != null) {
@@ -73,18 +76,20 @@ namespace Erth.UI {
             if (back != null) {
                 back.color = Back;
             }
+            baseColor = Back;
             var shadow = button.GetComponent<Shadow>();
             if (shadow != null) {
                 shadow.enabled = false;
             }
-            var rect = (RectTransform)button.transform;
-            frame = UiKit.Stretch(rect, "Select Frame");
-            AddEdge(frame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -EdgeWidth), Vector2.zero);
-            AddEdge(frame, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, EdgeWidth));
-            AddEdge(frame, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(EdgeWidth, 0f));
-            AddEdge(frame, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-EdgeWidth, 0f), Vector2.zero);
-            frame.SetAsFirstSibling();
-            frame.gameObject.SetActive(false);
+            RetireOldFrame();
+        }
+
+        // 예전에 씬에 구워진 노란 2px 테두리는 쓰지 않는다
+        private void RetireOldFrame() {
+            var old = transform.Find("Select Frame");
+            if (old != null) {
+                old.gameObject.SetActive(false);
+            }
         }
 
         private void Build(Button button, string iconKey, Color chip) {
@@ -111,15 +116,6 @@ namespace Erth.UI {
             }
         }
 
-        private static void AddEdge(RectTransform parent, Vector2 min, Vector2 max, Vector2 offMin, Vector2 offMax) {
-            var edge = UiKit.Fill(parent, "Edge", FrameColor);
-            edge.raycastTarget = false;
-            edge.rectTransform.anchorMin = min;
-            edge.rectTransform.anchorMax = max;
-            edge.rectTransform.offsetMin = offMin;
-            edge.rectTransform.offsetMax = offMax;
-        }
-
         public void OnSelect(BaseEventData e) {
             SetSelected(true);
         }
@@ -135,14 +131,21 @@ namespace Erth.UI {
             }
         }
 
+        private void Awake() {
+            RetireOldFrame();
+        }
+
         private void OnDisable() {
             SetSelected(false);
         }
 
         public void SetSelected(bool on) {
-            if (frame != null) {
-                frame.gameObject.SetActive(on);
+            isSelected = on;
+            var image = GetComponent<Image>();
+            if (image != null) {
+                image.color = on ? UiKit.Brighter(baseColor) : baseColor;
             }
+            UiKit.SetSelectEdge(transform, on);
             transform.localScale = on ? Vector3.one * SelectedScale : Vector3.one;
         }
     }
