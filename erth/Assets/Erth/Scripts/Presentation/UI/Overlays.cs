@@ -18,7 +18,7 @@ namespace Erth.UI {
         public Action playClick = Sfx.Click;
         public GameObject pause, settings, codex, clear, sleep, summary;
         [Header("글자 (실행 때 내용이 채워지는 칸)")]
-        public Text bookText, clearText, codexText, musicText, sfxText, shakeText, fullText, sleepText, threatText, summaryTitle, summaryText;
+        public Text clearText, codexText, musicText, sfxText, shakeText, fullText, sleepText, threatText, summaryTitle, summaryText;
         [Header("단추")]
         public Button resumeButton, codexButton, settingsButton, titleButton, haruButton;
         public Button musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose;
@@ -32,9 +32,6 @@ namespace Erth.UI {
         public Button photoButton;
         public Button branchButton;
         public Button talentButton;
-        private const float MorningWidth = 160f;
-        private const float MorningGap = 24f;   // 카드 아래 (px)
-        private Text talentText;
         private Image talentIcon;
         private const float TalentIconSize = 20f;
         private const float TalentIconInset = 8f;
@@ -46,7 +43,7 @@ namespace Erth.UI {
 
         private void Awake() {
             Build();
-            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal);
+            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal, storyBook.Root);
         }
 
         public void Build() {
@@ -62,6 +59,7 @@ namespace Erth.UI {
             EnsureTalentButton();
             EnsureSummaryCard();
             EnsureMorningButton();
+            EnsureStoryBook(canvas.transform);
             if (!bound) {
                 bound = true;
                 Bind();
@@ -83,7 +81,8 @@ namespace Erth.UI {
             EnsureDifficultyButton();
             EnsureBranchButton();
             EnsureTalentButton();
-            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary }) {
+            EnsureStoryBook(t);
+            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root }) {
                 screen.SetActive(false);
             }
         }
@@ -129,9 +128,7 @@ namespace Erth.UI {
             pause = MakeScreen(canvasT, "Pause Panel", 0.75f);
             var t = pause.transform;
             Heading(t, "잠깐 쉬어요", -24f);
-            var book = UiKit.Box(t, "Book", new Vector2(0.5f, 0.5f), PauseLayout.BookCenter, PauseLayout.BookSize, Pal.Hex("#5d275d"));
-            bookText = UiKit.Label(book.transform, "Text", new Vector2(0f, 1f), new Vector2(10f, -8f), PauseLayout.BookSize - new Vector2(20f, 14f), 12, TextAnchor.UpperLeft, UiKit.Paper, "할머니의 이야기책 · 숲의 이야기\n\n☆ 이야기 페이지\n   목표가 여기 보여요");
-            resumeButton = MenuButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(150f, 74f), new Vector2(170f, 26f), "X", null);
+            resumeButton = MenuButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(PauseLayout.ContentWidth, 34f), "계속하기", null);
             codexButton = MenuButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "조작·마법 도감", null);
             settingsButton = MenuButton(t, "Settings", new Vector2(0.5f, 0.5f), new Vector2(150f, 10f), new Vector2(170f, 26f), "설정", null);
             titleButton = MenuButton(t, "Title", new Vector2(0.5f, 0.5f), new Vector2(150f, -22f), new Vector2(170f, 26f), "저장하고 타이틀로", null);
@@ -143,63 +140,90 @@ namespace Erth.UI {
             g.RequestPause(this);
             RefreshHaru(g);
             RefreshBranch(g);
-            RefreshTalent(g);
-            bookGroup = 0;
-            ShowBook(g);
-            ArrangePause();
+            ArrangePause(g);
             Open(pause);
-            UiKit.Select(codexButton);   // 처음 선택 칸: 첫 카드
+            UiKit.Select(resumeButton);   // 처음 선택 칸: 맨 위 계속하기
         }
 
         private int bookGroup;
         private Button bookButton;
+        private StoryBookScreen storyBook;
+        private Text statusLine;
 
-        // 이야기 카드는 요약이 처음, 이야기책 카드를 누를 때마다 숲의 이야기 → 열린 각 권 → 요약 (쪽마다 카드)
-        private void ShowBook(Game g) {
-            if (bookGrid != null) {
-                Destroy(bookGrid.gameObject);
-                bookGrid = null;
-            }
-            var groups = BookGroups(g);
-            bookGroup = Mathf.Min(bookGroup, groups.Count);
-            bookText.gameObject.SetActive(bookGroup == 0);
-            if (bookButton != null) {
-                UiKit.SetButtonText(bookButton, bookGroup == 0 ? "이야기책" : groups[bookGroup - 1].name + " ▶");
-            }
-            if (bookGroup > 0) {
-                var cards = groups[bookGroup - 1].cards;
-                int columns = cards.Count > BookRowsMax ? 2 : 1;
-                bookGrid = CodexGrid.Build(bookText.transform.parent, "Story Grid", BookGridTop, PauseLayout.BookSize.x - 20f, columns, BookCardHeight, cards);
-                return;
-            }
-            var pages = g.Data.Story.Pages;
-            int done = 0;
-            string objective = "";
-            for (int i = 0; i < pages.Count; i++) {
-                if (g.Story.IsPageDone(i)) {
-                    done++;
-                } else if (objective.Length == 0) {
-                    objective = pages[i].Title + "\n" + pages[i].Objective;
-                }
-            }
-            string zones = g.Story.Stage >= StoryStage.Book ? ZoneService.Summary(g.Data.Zones.List, g.Zones) : "";
-            bookText.text = PauseLayout.Summary(done, pages.Count, objective, Mathf.RoundToInt((1f - g.Story.Gray) * 100f), g.Village.Charm, g.Combos, zones);
+        // 이야기책 창 — 이야기책 카드를 누르면 일시정지 창 대신 열리고, 닫으면 일시정지로 돌아온다
+        private void OpenBook() {
+            var g = Game.I;
+            pause.SetActive(false);
+            ShowBook(g);
+            storyBook.Open();
+            UiKit.Select(storyBook.CloseButton);
         }
 
-        private const int BookRowsMax = 4;
-        private const float BookGridTop = 8f;
-        private const float BookCardHeight = 38f;
-        private RectTransform bookGrid;
+        /// <summary>이야기책 창 — 씬에 놓인 것이 있으면 그것을, 없을 때만 만든다. 편집기 메뉴에서도 부른다.</summary>
+        public StoryBookScreen EnsureStoryBook(Transform canvasT) {
+            if (storyBook == null || storyBook.Root == null) {
+                storyBook = StoryBookScreen.Build(canvasT, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
+                storyBookWired = false;
+            }
+            return storyBook;
+        }
+
+        private bool storyBookWired;
+
+        private void WireStoryBook() {
+            if (storyBookWired) {
+                return;
+            }
+            storyBookWired = true;
+            storyBook.CloseButton.onClick.AddListener(() => playClick());
+            storyBook.SwitchButton.onClick.AddListener(() => playClick());
+            storyBook.CloseButton.onClick.AddListener(CloseBook);
+            storyBook.SwitchButton.onClick.AddListener(() => {
+                bookGroup = PauseLayout.NextBookGroup(bookGroup, BookGroups(Game.I).Count);
+                ShowBook(Game.I);
+            });
+        }
+
+        private bool IsBookOpen => storyBook != null && storyBook.IsOpen;
+
+        private void CloseBook() {
+            storyBook.Close();
+            Open(pause);
+            UiKit.Select(bookButton);
+        }
+
+        private void ShowBook(Game g) {
+            var groups = BookGroups(g);
+            bookGroup = Mathf.Min(bookGroup, groups.Count - 1);
+            var view = new StoryBookView { groupName = groups[bookGroup].name, canSwitch = groups.Count > 1 };
+            foreach (var p in groups[bookGroup].pages) {
+                view.pages.Add((p.title, p.done));
+            }
+            var open = view.pages.FindIndex(p => !p.done);
+            view.allDone = open < 0;
+            if (!view.allDone) {
+                view.nowTitle = groups[bookGroup].pages[open].title;
+                view.nowLine = groups[bookGroup].pages[open].objective;
+            }
+            for (int i = 0; i < view.talentLevels.Length; i++) {
+                view.talentLevels[i] = GrowthService.TalentLevel(g.Growth, (TalentId)i);
+            }
+            view.levelText = GrowthService.LevelText(g.Growth);
+            (view.xpInto, view.xpNeed) = GrowthService.XpProgress(g.Growth);
+            view.footer = $"세상의 색 {Mathf.RoundToInt((1f - g.Story.Gray) * 100f)}%  ·  매력 {g.Village.Charm}  ·  조합 {g.Combos}회";
+            view.zones = g.Story.Stage >= StoryStage.Book ? ZoneService.Summary(g.Data.Zones.List, g.Zones) : "";
+            storyBook.Show(view);
+        }
 
         // 이야기책의 권: 숲의 이야기 + 열린 각 권
-        private static List<(string name, List<CodexCard> cards)> BookGroups(Game g) {
-            var groups = new List<(string name, List<CodexCard> cards)>();
+        private static List<(string name, List<(string title, string objective, bool done)> pages)> BookGroups(Game g) {
+            var groups = new List<(string name, List<(string title, string objective, bool done)> pages)>();
             var main = new List<(string title, string objective, bool done)>();
             var pages = g.Data.Story.Pages;
             for (int i = 0; i < pages.Count; i++) {
                 main.Add((pages[i].Title, pages[i].Objective, g.Story.IsPageDone(i)));
             }
-            groups.Add(("숲의 이야기", CodexCards.StoryPages(main)));
+            groups.Add(("숲의 이야기", main));
             foreach (var v in g.Data.Volumes) {
                 if (!g.IsVolumeOpen(v.Id)) {
                     continue;
@@ -210,24 +234,31 @@ namespace Erth.UI {
                     bool done = i < progress.Pages.Count && progress.Pages[i];
                     list.Add((v.Pages[i].Title, VolumeService.Objective(v.Pages[i], progress), done));
                 }
-                groups.Add((v.Name, CodexCards.StoryPages(list)));
+                groups.Add((v.Name, list));
             }
             return groups;
         }
 
-        /// <summary>일시정지 카드를 칸 나누기대로 놓는다 (씬에 저장된 옛 자리는 덮어쓴다). 이야기책 카드는 없을 때만 더한다.</summary>
-        private void ArrangePause() {
+        private static readonly Color WindowEdge = Pal.Hex("#7a4a2a");
+        private static readonly Color WindowBack = Pal.Hex("#1b1e36");
+        private static readonly Color ResumeBack = Pal.Hex("#3d5a9e");
+        private static readonly Color DangerBack = Pal.Hex("#5a2230");
+        private static readonly Color DangerText = Pal.Hex("#ffb3b3");
+
+        /// <summary>일시정지 창을 한 장으로 짠다 (씬에 저장된 옛 자리 · 옛 조각은 덮어쓰거나 숨긴다). 틀 · 요약 · 이야기책 카드는 없을 때만 더한다.</summary>
+        private void ArrangePause(Game g) {
             if (bookButton == null) {
                 bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "이야기책", null);
                 bookButton.onClick.AddListener(() => {
                     playClick();
-                    var g = Game.I;
-                    bookGroup = PauseLayout.NextBookGroup(bookGroup, BookGroups(g).Count);
-                    ShowBook(g);
+                    bookGroup = 0;
+                    OpenBook();
                 });
             }
+            EnsurePauseWindow();
+            statusLine.text = StatusText(g);
             var cards = new Dictionary<string, Button> {
-                { "Book", bookButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
+                { "Resume", resumeButton }, { "Book", bookButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
                 { "Photo", photoButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
             };
             var visible = new HashSet<string>();
@@ -242,10 +273,18 @@ namespace Erth.UI {
                 { "Photo", Pal.Hex("#f4a261") }, { "Branch", Pal.Hex("#ffd23f") }, { "Haru", Pal.Hex("#ff8fa3") }, { "Talent", Pal.Hex("#7ad7c1") }, { "Title", Pal.Hex("#e8432f") }
             };
             foreach (var pair in cards) {
-                if (pair.Value != null) {
+                if (pair.Value == null) {
+                    continue;
+                }
+                if (pair.Key == "Resume") {
+                    StyleResume();
+                } else {
                     CardButton.Apply(pair.Value, CardIconKey(pair.Key), chips[pair.Key]);
                 }
             }
+            RefreshTalent(g);   // 카드 그림이 만들어진 뒤에 집중 재능 그림과 자리를 나눈다
+            CardButton.Tint(titleButton, DangerBack, DangerText);
+            UiKit.SetButtonText(resumeButton, "계속하기");
             for (int i = 0; i < slots.Count; i++) {
                 var nav = new Navigation { mode = Navigation.Mode.Explicit };
                 nav.selectOnUp = NeighborButton(cards, slots, i, Vector2Int.up);
@@ -254,16 +293,83 @@ namespace Erth.UI {
                 nav.selectOnRight = NeighborButton(cards, slots, i, Vector2Int.right);
                 cards[slots[i].key].navigation = nav;
             }
+            var frame = PauseLayout.FrameFor(slots);   // 보이는 카드 높이에 맞춰 창을 줄이고 가운데에 둔다
             foreach (var slot in slots) {
                 var rect = (RectTransform)cards[slot.key].transform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = slot.pos;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = slot.pos + new Vector2(0f, frame.shiftY);
                 rect.sizeDelta = slot.size;
             }
-            var book = (RectTransform)bookText.transform.parent;
-            book.anchoredPosition = PauseLayout.BookCenter;
-            book.sizeDelta = PauseLayout.BookSize;
-            ((RectTransform)talentText.transform).anchoredPosition = PauseLayout.GrowthPos;
+            FitPauseWindow(frame);
+        }
+
+        // 틀 · 제목 · 구분선 · 요약 줄도 같은 만큼 옮기고 틀 크기를 줄인다
+        private void FitPauseWindow(PauseLayout.Frame frame) {
+            var t = pause.transform;
+            var shift = new Vector2(0f, frame.shiftY);
+            Resize(t.Find("Window Frame"), Vector2.zero, frame.outer);
+            Resize(t.Find("Window Inner"), Vector2.zero, frame.inner);
+            Resize(t.Find("Divider"), new Vector2(0f, PauseLayout.DividerY) + shift, null);
+            Resize(t.Find("Heading"), PauseLayout.TitlePos + shift, null);
+            Resize(statusLine.transform, PauseLayout.SummaryPos + shift, null);
+        }
+
+        private static void Resize(Transform piece, Vector2 pos, Vector2? size) {
+            var r = (RectTransform)piece;
+            r.anchoredPosition = pos;
+            if (size.HasValue) {
+                r.sizeDelta = size.Value;
+            }
+        }
+
+        private static string StatusText(Game g) {
+            var dn = g.DayNight;
+            int hour = Mathf.FloorToInt(dn.Hour);
+            int minute = Mathf.FloorToInt((dn.Hour - hour) * 60f);
+            return PauseLayout.Status(GrowthService.LevelText(g.Growth), DayClockService.SeasonName(dn.Clock.Day), DayClockService.DayOfSeason(dn.Clock.Day), hour, minute);
+        }
+
+        // 바깥 틀 · 안 틀 · 제목 · 구분선 · 요약 줄 (옛 이야기 상자와 재능 요약 글은 숨긴다)
+        private void EnsurePauseWindow() {
+            if (statusLine != null) {
+                return;
+            }
+            var t = pause.transform;
+            var center = new Vector2(0.5f, 0.5f);
+            foreach (var old in new[] { "Book", "Growth" }) {
+                var piece = t.Find(old);
+                if (piece != null) {
+                    piece.gameObject.SetActive(false);
+                }
+            }
+            var pieces = new[] {
+                UiKit.Box(t, "Window Frame", center, Vector2.zero, PauseLayout.WindowSize, WindowEdge),
+                UiKit.Box(t, "Window Inner", center, Vector2.zero, PauseLayout.InnerSize, WindowBack),
+                UiKit.Line(t, "Divider", new Vector2(0f, PauseLayout.DividerY), new Vector2(PauseLayout.ContentWidth, 2f), Pal.Hex("#3a3d5c"))
+            };
+            for (int i = 0; i < pieces.Length; i++) {
+                pieces[i].raycastTarget = false;
+                pieces[i].transform.SetSiblingIndex(i);
+            }
+            var heading = t.Find("Heading");
+            if (heading != null) {
+                var title = heading.GetComponent<Text>();
+                var r = title.rectTransform;
+                r.anchorMin = r.anchorMax = r.pivot = center;
+                r.anchoredPosition = PauseLayout.TitlePos;
+                r.sizeDelta = PauseLayout.TitleSize;
+                title.fontSize = 18;
+                heading.SetSiblingIndex(pieces.Length);
+            }
+            statusLine = UiKit.Label(t, "Status", center, PauseLayout.SummaryPos, PauseLayout.SummarySize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            UiKit.SetOutline(statusLine, false);
+        }
+
+        // 계속하기: 파란 바탕에 큰 글자, 고른 칸 테두리는 다른 카드와 같다
+        private void StyleResume() {
+            CardButton.ApplyPlain(resumeButton);
+            CardButton.Tint(resumeButton, ResumeBack, UiKit.Paper);
+            resumeButton.GetComponentInChildren<Text>().fontSize = 16;
         }
 
         // 그림 파일 이름(ui_card_*)과 카드 이름이 다른 둘
@@ -308,12 +414,10 @@ namespace Erth.UI {
             if (talentButton != null || pause == null) {
                 return false;
             }
-            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(-110f, -112f), new Vector2(300f, 26f), "재능 집중: 없음", null);
+            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(180f, 30f), "재능 집중: 없음", null);
             talentIcon = UiKit.Picture(talentButton.transform, "Focus Icon", new Vector2(0f, 0.5f), new Vector2(TalentIconInset, 0f), new Vector2(TalentIconSize, TalentIconSize), null);
             talentIcon.raycastTarget = false;
             talentIcon.gameObject.SetActive(false);
-            talentText = UiKit.Label(pause.transform, "Growth", new Vector2(0.5f, 0.5f), new Vector2(-110f, -142f), new Vector2(300f, 30f), 11,
-                TextAnchor.UpperCenter, UiKit.Paper, "");
             return true;
         }
 
@@ -323,7 +427,10 @@ namespace Erth.UI {
             var icon = g.Growth.Focus == GrowthState.NoFocus ? null : FileArt.Talent((TalentId)g.Growth.Focus);
             talentIcon.sprite = icon;
             talentIcon.gameObject.SetActive(icon != null);
-            talentText.text = GrowthService.LevelText(g.Growth) + "\n" + GrowthService.TalentText(g.Growth);
+            var cardIcon = talentButton.transform.Find("Card Icon");
+            if (cardIcon != null) {
+                cardIcon.gameObject.SetActive(icon == null);   // 집중한 재능 그림이 있으면 카드 그림 자리를 대신 쓴다
+            }
         }
 
         private void NextTalentFocus() {
@@ -377,8 +484,9 @@ namespace Erth.UI {
 
         private void RefreshSettings() {
             var s = Game.I.Settings;
-            UiKit.SetButtonText(difficultyButton, CharacterCreator.DifficultyLabel(Game.I.DifficultyRule));
             ArrangeSettings();
+            UiKit.SetButtonText(difficultyButton, "난이도");
+            difficultyPill.text = SettingsLayout.DifficultyValue(Game.I.DifficultyRule);
             musicText.text = $"{Mathf.RoundToInt(s.Music * 100f)}%";
             sfxText.text = $"{Mathf.RoundToInt(s.Sfx * 100f)}%";
             FillPips(musicPips, s.Music);
@@ -390,7 +498,7 @@ namespace Erth.UI {
         }
 
         private Image[] musicPips, sfxPips;
-        private Text shakePill, fullPill;
+        private Text shakePill, fullPill, difficultyPill;
         private bool settingsArranged;
         private static readonly Color PipOn = new Color(1f, 0.82f, 0.25f, 1f);
         private static readonly Color PipOff = new Color(0.1f, 0.11f, 0.19f, 1f);
@@ -442,9 +550,9 @@ namespace Erth.UI {
             }
             musicPips = pipSets[0];
             sfxPips = pipSets[1];
-            shakePill = ToggleRow(shakeButton, ys[2], "shake", Pal.Hex("#f4a261"));
-            fullPill = ToggleRow(fullButton, ys[3], "full", Pal.Hex("#5fb4e8"));
-            CardRow(difficultyButton, ys[4], "level", Pal.Hex("#e8432f"));
+            shakePill = ValueRow(shakeButton, ys[2], UiKit.Good);
+            fullPill = ValueRow(fullButton, ys[3], UiKit.Good);
+            difficultyPill = ValueRow(difficultyButton, ys[4], UiKit.Gold);
             LinkSettingsRows();
         }
 
@@ -461,20 +569,21 @@ namespace Erth.UI {
             }
         }
 
-        private static Button CardRow(Button b, float y, string icon, Color chip) {
+        // 이름은 줄 가운데, 값은 오른쪽 (음량 퍼센트와 같은 오른쪽 끝). 색 칩 · 그림 없이 글자만
+        private static Text ValueRow(Button b, float y, Color valueColor) {
             var r = (RectTransform)b.transform;
             r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
             r.anchoredPosition = new Vector2(0f, y);
             r.sizeDelta = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
-            CardButton.Apply(b, icon, chip);
-            return b;
-        }
-
-        private static Text ToggleRow(Button b, float y, string icon, Color chip) {
-            CardRow(b, y, icon, chip);
-            var pill = UiKit.Label(b.transform, "Value", new Vector2(1f, 0.5f), new Vector2(-34f, 0f), new Vector2(60f, 20f), 12, TextAnchor.MiddleRight, UiKit.Good, "켜짐");
-            pill.alignment = TextAnchor.MiddleRight;
-            return pill;
+            CardButton.ApplyPlain(b);
+            var name = b.GetComponentInChildren<Text>();
+            name.fontSize = CardButton.NameSize;
+            name.alignment = TextAnchor.MiddleCenter;
+            var anchor = new Vector2(0.5f, 0.5f);
+            var value = UiKit.Label(b.transform, "Value", anchor, new Vector2(SettingsLayout.ValueRight - SettingsLayout.ValueWidth * 0.5f, 0f), new Vector2(SettingsLayout.ValueWidth, 20f), 12, TextAnchor.MiddleRight, valueColor, "");
+            value.alignment = TextAnchor.MiddleRight;
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;   // 값은 한 줄 — 줄 밖으로 두 줄 넘치지 않게
+            return value;
         }
 
         private void LinkSettingsRows() {
@@ -622,6 +731,9 @@ namespace Erth.UI {
                 codex.SetActive(false);
                 Game.I.ReleasePause(codex);
             }
+            if (storyBook != null) {
+                storyBook.Close();
+            }
             if (pause.activeSelf) {
                 ClosePause();
             } else if (Game.I != null) {
@@ -749,6 +861,9 @@ namespace Erth.UI {
 
         /// <summary>정산을 카드 모양으로: 제목 · 내일 할 일 · X 를 카드 안으로 옮긴다. 이미 카드면 그대로.</summary>
         public bool EnsureSummaryCard() {
+            if (summaryCard != null && summary != null) {
+                return SummaryCard.UpgradeOldSize((RectTransform)summaryCard.transform);
+            }
             if (summaryCard != null || summary == null) {
                 return false;
             }
@@ -774,8 +889,9 @@ namespace Erth.UI {
             if (morningButton != null || summaryCard == null) {
                 return false;
             }
-            morningButton = MenuButton(summaryCard.transform, "Morning", new Vector2(0.5f, 0f), new Vector2(0f, -MorningGap),
-                new Vector2(MorningWidth, 26f), "아침 시작", null);
+            morningButton = MenuButton(summaryCard.transform, "Morning", new Vector2(0.5f, 0f), new Vector2(0f, SummaryCard.MorningBottom),
+                SummaryCard.MorningSize, "아침 시작", null);
+            morningButton.GetComponentInChildren<Text>().fontSize = SummaryCard.MorningFont;
             return true;
         }
 
@@ -795,6 +911,7 @@ namespace Erth.UI {
 
         private void Bind() {
             EnsureCloseDocked();
+            WireStoryBook();
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
@@ -838,7 +955,7 @@ namespace Erth.UI {
             bigGoalClose.onClick.AddListener(CloseBigGoal);
             dexButton.onClick.AddListener(() => {
                 ClosePause();
-                Game.I.LifeScreen.OpenBook();
+                Game.I.LifeScreen.OpenBook(OpenPause);   // X 를 누르면 일시정지 창으로 돌아온다
             });
         }
 
@@ -854,7 +971,7 @@ namespace Erth.UI {
         /// <summary>창을 닫는 버튼(X · 아직 · 아침 시작)을 모두 오른쪽 위 X 로.</summary>
         public bool EnsureCloseDocked() {
             bool changed = false;
-            foreach (var b in new[] { resumeButton, backButton, codexClose, notYetButton, okButton, bigGoalClose }) {
+            foreach (var b in new[] { backButton, codexClose, notYetButton, okButton, bigGoalClose }) {
                 changed |= UiKit.DockClose(b);
             }
             return changed;
@@ -921,7 +1038,7 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
-            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf) {
+            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen) {
                 OpenPause();
             }
         }
@@ -942,6 +1059,10 @@ namespace Erth.UI {
                 return;
             }
             if (Game.I != null && Game.I.LifeScreen != null && (Game.I.LifeScreen.IsOpen || Time.frameCount - Game.I.LifeScreen.ClosedFrame <= 1)) {
+                return;
+            }
+            if (IsBookOpen) {
+                CloseBook();
                 return;
             }
             if (codex.activeSelf) {

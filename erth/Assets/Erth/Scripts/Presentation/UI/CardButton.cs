@@ -54,6 +54,18 @@ namespace Erth.UI {
             }
         }
 
+        /// <summary>바탕색과 글자색을 바꾼다 (계속하기 · 위험 카드처럼 색으로 구분할 카드).</summary>
+        public static void Tint(Button button, Color back, Color text) {
+            var image = button.GetComponent<Image>();
+            if (image != null) {
+                image.color = back;
+            }
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) {
+                label.color = text;
+            }
+        }
+
         private static readonly Color UnusableText = new Color(0.5f, 0.55f, 0.65f, 1f);
 
         private void BuildFrame(Button button) {
@@ -89,12 +101,12 @@ namespace Erth.UI {
             if (label != null) {
                 label.fontSize = NameSize;
                 label.color = UiKit.Paper;
-                label.alignment = TextAnchor.MiddleLeft;
+                label.alignment = TextAnchor.MiddleCenter;   // 아이콘은 왼쪽, 글자는 카드 가운데
                 var lr = label.rectTransform;
                 lr.anchorMin = Vector2.zero;
                 lr.anchorMax = Vector2.one;
-                lr.offsetMin = new Vector2(IconInset + IconSize + 10f, 0f);
-                lr.offsetMax = new Vector2(-4f, 0f);
+                lr.offsetMin = new Vector2(IconInset + IconSize + 4f, 0f);
+                lr.offsetMax = new Vector2(-(IconInset + IconSize + 4f), 0f);
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
         }

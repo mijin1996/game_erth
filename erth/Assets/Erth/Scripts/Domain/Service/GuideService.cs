@@ -54,17 +54,6 @@ namespace Erth.Domain.Service {
             }
         }
 
-        /// <summary>단계를 시작할 때 한 번 알려 주는 짧은 곁말 (없으면 빈 글).</summary>
-        public static string StepHint(GuideStep step) {
-            switch (step) {
-                case GuideStep.House: return "나무는 결계 밖 동쪽에 있어요 (나무 6)";
-                case GuideStep.Shop: return "상점: 나무 8 · 돌 4";
-                case GuideStep.Raid: return "마법을 하루와 섞어 막아요";
-                case GuideStep.Sell: return "팔고, 진열하면 손님이 사 가요";
-                default: return "";
-            }
-        }
-
         /// <summary>단계를 마칠 때 크게 보일 두 단어.</summary>
         public static string RewardWord(GuideStep step) {
             switch (step) {

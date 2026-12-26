@@ -1,3 +1,4 @@
+using Erth.Domain.Model;
 using UnityEngine;
 
 namespace Erth.UI {
@@ -21,6 +22,9 @@ namespace Erth.UI {
         public const float PercentX = 140f;
         public const float PercentWidth = 44f;
 
+        public const float ValueWidth = 100f;
+        public const float ValueRight = PercentX + PercentWidth * 0.5f;   // 값 글자의 오른쪽 끝은 음량 퍼센트와 같은 선
+
         private const float FirstRow = 60f;
 
         /// <summary>줄 가운데의 y (위에서 아래로).</summary>
@@ -30,6 +34,11 @@ namespace Erth.UI {
                 ys[i] = FirstRow - i * (RowHeight + RowGap);
             }
             return ys;
+        }
+
+        /// <summary>난이도 줄 오른쪽 값 — 괄호 없이 짧게, 어려움은 경험치 보너스만 덧붙인다.</summary>
+        public static string DifficultyValue(DifficultySpec d) {
+            return d.XpScale > 1f ? $"{d.Name} +{Mathf.RoundToInt((d.XpScale - 1f) * 100f)}%" : d.Name;
         }
 
         /// <summary>0~1 음량이 열 칸 중 몇 칸을 채우는지 (반올림, 범위 밖은 자른다).</summary>

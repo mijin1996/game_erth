@@ -245,9 +245,13 @@ namespace Erth.UI {
             Open(false);
         }
 
-        public void OpenBook() {
+        /// <summary>수집 도감을 연다. 닫으면 afterClose 를 부른다 (일시정지 창에서 왔으면 거기로 돌아가게).</summary>
+        public void OpenBook(System.Action afterClose = null) {
+            this.afterClose = afterClose;
             Open(false, true);
         }
+
+        private System.Action afterClose;
 
         /// <summary>도감 글 칸이 없으면 만든다. 새로 만들면 true.</summary>
         /// <summary>요리 · 팔기 · 수집 도감도 상점처럼 제목 띠와 칸으로 나눈다. 이미 있으면 그대로.</summary>
@@ -284,6 +288,9 @@ namespace Erth.UI {
             ClosedFrame = Time.frameCount;
             Game.I.ReleasePause(this);
             Game.I.ShowCooked();
+            var back = afterClose;
+            afterClose = null;
+            back?.Invoke();
         }
 
         private void Update() {
@@ -402,7 +409,7 @@ namespace Erth.UI {
             }
         }
 
-        private const float BookGridTop = 70f, BookGridWidth = 596f, BookCardHeight = 74f;
+        private const float BookGridTop = 70f, BookGridWidth = 596f, BookCardHeight = 74f;   // 구역 칸이 없는 화면의 기본값
         private const int BookColumns = 9;
         private RectTransform bookGrid;
 
@@ -412,7 +419,24 @@ namespace Erth.UI {
                 Destroy(bookGrid.gameObject);
             }
             bookGrid = null;
-            bookGrid = CodexGrid.Build(root.transform, "Book Grid", BookGridTop, BookGridWidth, BookColumns, BookCardHeight, CodexCards.Collection(found, keepsakes));
+            var cards = CodexCards.Collection(found, keepsakes);
+            // 틀의 "Grid Box" 칸이 있으면 그 안에 맞추고, 없으면 기본 자리
+            var gridBox = root.transform.Find("Grid Box") as RectTransform;
+            if (gridBox == null) {
+                bookGrid = CodexGrid.Build(root.transform, "Book Grid", BookGridTop, BookGridWidth, BookColumns, BookCardHeight, cards);
+                return;
+            }
+            var fit = CodexGrid.FitTo(LocalRect((RectTransform)root.transform, gridBox), cards.Count, BookColumns);
+            bookGrid = CodexGrid.Build(root.transform, "Book Grid", fit.Top, fit.Width, BookColumns, fit.CardHeight, cards);
+        }
+
+        // 구역 칸의 사각형을 루트 위 가운데 기준 좌표로
+        private static Rect LocalRect(RectTransform space, RectTransform box) {
+            var corners = new Vector3[4];
+            box.GetWorldCorners(corners);
+            Vector2 min = space.InverseTransformPoint(corners[0]), max = space.InverseTransformPoint(corners[2]);
+            float topY = space.rect.yMax;
+            return Rect.MinMaxRect(min.x, min.y - topY, max.x, max.y - topY);
         }
 
         private static string Effect(ItemId dish) {

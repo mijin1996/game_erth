@@ -7,6 +7,13 @@ namespace Erth.UI {
     /// <summary>하루 정산 카드: 별 3개(모으기 · 싸우기 · 가꾸기), 얻은 것, 한 일, 내일 할 일. 조각은 하이어라키에서 고친다.</summary>
     public sealed class SummaryCard : MonoBehaviour {
         private const float Dot = 3f;   // 별 도트 한 칸
+        public static readonly Vector2 CardSize = new Vector2(440f, 330f);
+        public const float CardY = -4f;
+        public const float RibbonRise = 16f, RibbonHeight = 34f;
+        public const float NextTop = 222f, NextHeight = 56f;   // 위에서 내려온 거리
+        public static readonly Vector2 MorningSize = new Vector2(200f, 34f);
+        public const float MorningBottom = 8f;   // 카드 안쪽 아래 여백
+        public const int MorningFont = 16;
         // 9×9 도트 별: {줄, 시작 칸, 칸 수}
         private static readonly int[,] STAR = {
             { 0, 4, 1 }, { 1, 3, 3 }, { 2, 3, 3 }, { 3, 0, 9 }, { 4, 1, 7 }, { 5, 2, 5 }, { 6, 2, 5 }, { 7, 1, 3 }, { 7, 5, 3 }, { 8, 1, 2 }, { 8, 6, 2 }
@@ -18,12 +25,25 @@ namespace Erth.UI {
         public Text night, wood, stone, gold, kills, built, sold, grown;
         public RectTransform[] stars;
 
+        private static readonly Vector2 OldCardSize = new Vector2(440f, 290f);
+        private const float OldCardY = -14f;
+
+        /// <summary>옛 기본 크기(440×290) 그대로인 카드만 새 크기로 키운다 — 아침 시작 버튼이 들어갈 자리. 직접 고친 값은 그대로 둔다.</summary>
+        public static bool UpgradeOldSize(RectTransform card) {
+            if (card.sizeDelta != OldCardSize || !Mathf.Approximately(card.anchoredPosition.y, OldCardY)) {
+                return false;
+            }
+            card.sizeDelta = CardSize;
+            card.anchoredPosition = new Vector2(card.anchoredPosition.x, CardY);
+            return true;
+        }
+
         public static SummaryCard Create(Transform parent) {
             var top = new Vector2(0.5f, 1f);
-            var box = UiKit.Box(parent, "Card", new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(440f, 290f), UiKit.Panel);
+            var box = UiKit.Box(parent, "Card", new Vector2(0.5f, 0.5f), new Vector2(0f, CardY), CardSize, UiKit.Panel);
             var card = box.gameObject.AddComponent<SummaryCard>();
             var t = box.transform;
-            card.ribbon = UiKit.Box(t, "Ribbon", top, new Vector2(0f, 16f), new Vector2(280f, 34f), Pal.Hex("#b13e53")).rectTransform;
+            card.ribbon = UiKit.Box(t, "Ribbon", top, new Vector2(0f, RibbonRise), new Vector2(280f, RibbonHeight), Pal.Hex("#b13e53")).rectTransform;
             card.night = UiKit.Label(t, "Night", top, new Vector2(0f, -22f), new Vector2(420f, 14f), 11, TextAnchor.MiddleCenter, UiKit.Gold);
 
             string[] names = { "모으기", "싸우기", "가꾸기" };
@@ -43,7 +63,7 @@ namespace Erth.UI {
             card.sold = Pair(t, "Sold", "판 것", new Vector2(-104f, -172f));
             card.grown = Pair(t, "Grown", "자란 작물", new Vector2(104f, -172f));
 
-            card.next = UiKit.Box(t, "Next", top, new Vector2(0f, -222f), new Vector2(414f, 56f), Cell).rectTransform;
+            card.next = UiKit.Box(t, "Next", top, new Vector2(0f, -NextTop), new Vector2(414f, NextHeight), Cell).rectTransform;
             UiKit.Label(card.next, "Header", top, new Vector2(0f, -4f), new Vector2(400f, 14f), 10, TextAnchor.MiddleCenter, UiKit.Gold, "내일 할 일");
             return card;
         }

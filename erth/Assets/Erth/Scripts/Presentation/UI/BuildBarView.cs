@@ -13,7 +13,8 @@ namespace Erth.UI {
     public sealed class BuildBarView : MonoBehaviour {
         private const int Columns = 7;
         private const float MaxWidth = 628f;
-        private const float Height = 114f;
+        public const float Height = 142f;
+        private const float OldGridHeight = 78f, GridHeight = 106f;   // 칸이 두 줄 — 한 줄 53, 칸 높이 51 (그림 · 이름 · 능력 두 줄)
         private const float Margin = 6f;
         private const float CollapsedHeight = 20f;
         private const float TouchTop = 50f;     // 터치: 위쪽 자원 표시 아래
@@ -53,13 +54,14 @@ namespace Erth.UI {
             grid.anchorMax = new Vector2(1f, 0f);
             grid.pivot = new Vector2(0.5f, 0f);
             grid.offsetMin = new Vector2(Margin, 3f);
-            grid.offsetMax = new Vector2(-Margin, 81f);
+            grid.offsetMax = new Vector2(-Margin, 3f + GridHeight);
             view.slots = new BuildSlot[buildings.Count];
             for (int i = 0; i < buildings.Count; i++) {
                 view.slots[i] = Slot(grid, buildings[i], i);
             }
             view.EnsureToggle();
             view.EnsureMove();
+            view.EnsureSlotParts();
             return view;
         }
 
@@ -84,14 +86,80 @@ namespace Erth.UI {
             return true;
         }
 
-        /// <summary>옮기기 버튼이 없으면 만든다. 새로 만들었으면 true.</summary>
+        /// <summary>막대 왼쪽 위의 큰 옮기기 버튼은 쓰지 않는다 — 옮기기는 지은 건물 칸에 있다. 씬에 남은 것은 숨기기만.</summary>
         public bool EnsureMove() {
-            if (move != null) {
+            if (move == null || !move.gameObject.activeSelf) {
                 return false;
             }
-            move = UiKit.MakeButton(bar, "Move", new Vector2(0f, 1f), new Vector2(3f, -2f), new Vector2(46f, 16f), "옮기기", null);
-            move.GetComponentInChildren<Text>().fontSize = 10;
+            move.gameObject.SetActive(false);
             return true;
+        }
+
+        /// <summary>칸마다 능력 한 줄과 작은 옮기기 표시가 없으면 만든다 (씬에 있으면 그대로). 옛 기본 높이의 칸 격자만 키운다. 더했으면 true.</summary>
+        public bool EnsureSlotParts() {
+            bool changed = false;
+            if (slots.Length > 0) {
+                var grid = (RectTransform)slots[0].transform.parent;
+                if (Mathf.Approximately(grid.offsetMax.y - grid.offsetMin.y, OldGridHeight)) {
+                    grid.offsetMax = new Vector2(grid.offsetMax.x, grid.offsetMin.y + GridHeight);
+                    changed = true;
+                }
+            }
+            foreach (var slot in slots) {
+                changed |= AddSlotParts(slot);
+            }
+            return changed;
+        }
+
+        private static bool AddSlotParts(BuildSlot slot) {
+            bool changed = false;
+            var rect = (RectTransform)slot.transform;
+            if (slot.ability == null) {
+                var found = rect.Find("Ability");
+                if (found == null) {
+                    PlaceName(slot.label);   // 능력 줄이 없던 옛 칸: 이름을 그림 아래로 한 번만 옮긴다 (이후 씬 값은 그대로)
+                    found = AbilityLine(rect).transform;
+                }
+                slot.ability = found.GetComponent<Text>();
+                changed = true;
+            }
+            if (slot.move == null) {
+                var found = rect.Find("Move");
+                slot.move = found != null ? found.GetComponent<Button>() : MoveMark(rect);
+                changed = true;
+            }
+            return changed;
+        }
+
+        // 칸 높이 51: 그림(위 2~22) → 이름(23~33) → 능력(33~51, 두 줄)
+        private static void PlaceName(Text label) {
+            label.fontSize = 9;
+            label.alignment = TextAnchor.UpperCenter;
+            label.rectTransform.anchorMin = new Vector2(0f, 1f);
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(0f, -33f);
+            label.rectTransform.offsetMax = new Vector2(0f, -23f);
+        }
+
+        private static Text AbilityLine(RectTransform slot) {
+            var line = UiKit.Label(slot, "Ability", new Vector2(0.5f, 1f), new Vector2(0f, -33f), new Vector2(0f, 18f), 8, TextAnchor.UpperCenter, UiKit.Paper);
+            var r = line.rectTransform;
+            r.anchorMin = new Vector2(0f, 1f);
+            r.anchorMax = new Vector2(1f, 1f);
+            r.offsetMin = new Vector2(2f, -51f);
+            r.offsetMax = new Vector2(-2f, -33f);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            line.verticalOverflow = VerticalWrapMode.Overflow;
+            UiKit.SetOutline(line, false);
+            return line;
+        }
+
+        // 지은 건물 칸 왼쪽 위 모서리의 작은 옮기기 표시
+        private static Button MoveMark(RectTransform slot) {
+            var button = UiKit.MakeButton(slot, "Move", new Vector2(0f, 1f), new Vector2(1f, -1f), new Vector2(26f, 11f), "옮기기", null);
+            button.GetComponentInChildren<Text>().fontSize = 8;
+            button.gameObject.SetActive(false);
+            return button;
         }
 
         /// <summary>버튼을 잇는다 (실행할 때 한 번).</summary>
@@ -99,15 +167,19 @@ namespace Erth.UI {
             EnsureToggle();
             UiKit.Square(toggle, 16f);
             EnsureMove();
+            EnsureSlotParts();
             if (wired) {
                 return;
             }
             wired = true;
-            move.onClick.AddListener(() => {
-                Sfx.Click();
-                Game.I.Build.ToggleMove();
-                EventSystem.current?.SetSelectedGameObject(null);
-            });
+            foreach (var slot in slots) {
+                var id = slot.buildingId;
+                slot.move.onClick.AddListener(() => {
+                    Sfx.Click();
+                    Game.I.Build.MoveBuilding(id);
+                    EventSystem.current?.SetSelectedGameObject(null);
+                });
+            }
             toggle.onClick.AddListener(() => {
                 Sfx.Click();
                 SetCollapsed(!Collapsed);
@@ -159,12 +231,6 @@ namespace Erth.UI {
             r.offsetMax = new Vector2(-1f, -1f);
 
             var label = button.GetComponentInChildren<Text>();
-            label.fontSize = 9;
-            label.alignment = TextAnchor.LowerCenter;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(0f, 2f);
-            label.rectTransform.offsetMax = Vector2.zero;
 
             var icon = UiKit.Picture(button.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(30f, 20f), WorldArt.Building(spec.Id, 1));
             var level = UiKit.Label(button.transform, "Level", new Vector2(1f, 1f), new Vector2(-2f, -1f), new Vector2(26f, 10f), 8, TextAnchor.UpperRight, UiKit.Paper);
@@ -174,6 +240,7 @@ namespace Erth.UI {
             slot.icon = icon;
             slot.label = label;
             slot.level = level;
+            AddSlotParts(slot);
             return slot;
         }
     }

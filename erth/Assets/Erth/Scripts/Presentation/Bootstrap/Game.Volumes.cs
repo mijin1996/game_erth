@@ -81,7 +81,7 @@ namespace Erth {
             UpdateFinalOpen();
             foreach (var (id, index) in step.Completed) {
                 var spec = Data.Volumes.First(v => v.Id == id);
-                Fx.Play("page", Players[0].Position, 0f, "STORY!");
+                Fx.Play("page", Players[0].Position, 0f, "이야기!");
                 Hud.Toast($"{spec.Name} 「{spec.Pages[index].Title}」 완성!");
                 Save();
             }

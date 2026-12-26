@@ -132,6 +132,17 @@ namespace Erth.Domain.Service {
                 : $"레벨 {level} · XP {state.Xp - XpToReach(level)}/{STEP_PER_LEVEL * level}";
         }
 
+        /// <summary>HUD 레벨 배지 — 일시정지 창과 같은 레벨 값 한 곳에서.</summary>
+        public static string BadgeText(GrowthState state) {
+            return $"Lv{LevelOf(state.Xp)}";
+        }
+
+        /// <summary>지금 레벨 안에서 쌓은 XP 와 다음 레벨까지 필요한 양. 최대 레벨은 (0, 0).</summary>
+        public static (int into, int need) XpProgress(GrowthState state) {
+            int level = LevelOf(state.Xp);
+            return level >= MAX_LEVEL ? (0, 0) : (state.Xp - XpToReach(level), STEP_PER_LEVEL * level);
+        }
+
         public static string TalentText(GrowthState state) {
             var parts = new string[GrowthState.TalentCount];
             for (int i = 0; i < parts.Length; i++) {

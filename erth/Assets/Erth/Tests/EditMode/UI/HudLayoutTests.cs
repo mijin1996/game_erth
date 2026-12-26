@@ -106,7 +106,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 목표_배경은_글보다_넓어지지_않는다() {
+        public void 목표_창은_폭이_고정이고_긴_글은_줄바꿈으로_높이만_늘어난다() {
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {
                 var box = UiKit.Box(canvas.transform, "Quest", Vector2.zero, Vector2.zero, new Vector2(230f, 36f), Color.black).rectTransform;
@@ -114,12 +114,65 @@ namespace Erth.Tests.UI {
                 var body = UiKit.Label(box, "Text", Vector2.up, Vector2.zero, new Vector2(214f, 18f), 12, TextAnchor.UpperLeft, Color.white, "집");
 
                 Hud.FitObjective(box, title, body, 230f, 22f);
+                float shortHeight = box.sizeDelta.y;
+                Assert.AreEqual(230f, box.sizeDelta.x, "짧은 글도 폭은 그대로");
 
-                Assert.Less(box.sizeDelta.x, 230f);
-                Assert.GreaterOrEqual(box.sizeDelta.y, 36f);
+                body.text = "할머니에게 말을 걸고 꽃밭에 꽃씨를 심어서 물을 주고 마을 사람들에게 꽃다발을 나누어 주기";
+                Hud.FitObjective(box, title, body, 230f, 22f);
+
+                Assert.AreEqual(230f, box.sizeDelta.x, "긴 글도 폭은 그대로");
+                Assert.Greater(box.sizeDelta.y, shortHeight, "줄바꿈으로 높이가 늘어난다");
+                Assert.GreaterOrEqual(body.rectTransform.sizeDelta.y, body.preferredHeight - 0.01f, "글이 상자 밖으로 잘리지 않는다");
+                Assert.AreEqual(HorizontalWrapMode.Wrap, body.horizontalOverflow);
             } finally {
                 Object.DestroyImmediate(canvas);
             }
+        }
+
+        [Test]
+        public void 위쪽_안내_글은_목표_창_왼쪽_끝_앞에서_멈춘다() {
+            Assert.AreEqual(420f, Hud.ToastWidth(420f, 6f, 400f), "창이 멀면 그대로");
+            Assert.AreEqual(156f, Hud.ToastWidth(420f, 6f, 84f), 0.01f);   // 가운데에서 창 왼쪽 끝까지 84 → 양쪽 78씩
+            Assert.AreEqual(Hud.ToastMinWidth, Hud.ToastWidth(420f, 6f, -50f), "창이 가운데를 넘어도 최소 폭은 지킨다");
+        }
+
+        [Test]
+        public void 일정_창이_열리면_목표_창은_그_아래로_밀리고_닫으면_제자리로_돌아온다() {
+            var go = new GameObject("hud");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var hud = go.AddComponent<Hud>();
+                hud.canvas = canvas.AddComponent<Canvas>();
+                hud.CreateLayout(canvas.transform);
+                hud.EnsureParts();
+                var lv = (RectTransform)hud.lvPanel.transform;
+                var goal = (RectTransform)hud.questTitle.transform.parent;
+                goal.anchorMin = goal.anchorMax = lv.anchorMin;
+                goal.pivot = lv.pivot;
+                goal.anchoredPosition = lv.anchoredPosition;   // 같은 자리에 겹쳐 놓았다
+                hud.requestBox.SetActive(false);
+                hud.lvPanel.SetActive(true);
+                goal.gameObject.SetActive(true);
+                hud.RememberPanelHomes();
+
+                hud.ArrangePanels(true);
+                Assert.IsFalse(Overlap(lv, goal), "두 창이 겹치지 않는다");
+                Assert.Less(goal.anchoredPosition.y, lv.anchoredPosition.y, "목표 창이 아래로");
+
+                hud.ArrangePanels(false);
+                Assert.AreEqual(lv.anchoredPosition, goal.anchoredPosition, "일정을 닫으면 제자리");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        private static bool Overlap(RectTransform a, RectTransform b) {
+            var ca = new Vector3[4];
+            var cb = new Vector3[4];
+            a.GetWorldCorners(ca);
+            b.GetWorldCorners(cb);
+            return ca[0].x < cb[2].x && cb[0].x < ca[2].x && ca[0].y < cb[2].y && cb[0].y < ca[2].y;
         }
 
         [Test]

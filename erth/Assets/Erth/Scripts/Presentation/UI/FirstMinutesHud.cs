@@ -55,25 +55,33 @@ namespace Erth.UI {
 
         // ---------- 만들기 ----------
         private void Build() {
-            canvas = UiKit.MakeCanvas(transform, "FirstMinutesCanvas", CanvasOrder);
+            // 씬에 같은 이름 캔버스가 있으면 그것을 쓴다 (없을 때만 만든다)
+            var placed = transform.Find("FirstMinutesCanvas");
+            canvas = placed != null ? placed.GetComponent<Canvas>() : UiKit.MakeCanvas(transform, "FirstMinutesCanvas", CanvasOrder);
             canvas.GetComponent<GraphicRaycaster>().enabled = false;   // 눌림은 뒤 화면으로
             UiKit.FitDevice(canvas);
             var c = new Vector2(0.5f, 0.5f);
-            moveRoot = UiKit.Area(canvas.transform, "Move Hint", c, Vector2.zero, new Vector2(1f, 1f));
-            moveGroup = moveRoot.gameObject.AddComponent<CanvasGroup>();
-            keyRoot = UiKit.Area(canvas.transform, "Key Hint", c, Vector2.zero, new Vector2(1f, 1f));
-            arrow = UiKit.Area(canvas.transform, "Guide Arrow", c, Vector2.zero, new Vector2(1f, 1f)).gameObject.AddComponent<Image>();
+            moveRoot = Piece("Move Hint") ?? UiKit.Area(canvas.transform, "Move Hint", c, Vector2.zero, new Vector2(1f, 1f));
+            moveGroup = moveRoot.GetComponent<CanvasGroup>() ?? moveRoot.gameObject.AddComponent<CanvasGroup>();
+            keyRoot = Piece("Key Hint") ?? UiKit.Area(canvas.transform, "Key Hint", c, Vector2.zero, new Vector2(1f, 1f));
+            var arrowRect = Piece("Guide Arrow") ?? UiKit.Area(canvas.transform, "Guide Arrow", c, Vector2.zero, new Vector2(1f, 1f));
+            arrow = arrowRect.GetComponent<Image>() ?? arrowRect.gameObject.AddComponent<Image>();
             arrow.sprite = ArrowSprite();
             arrow.color = UiKit.Gold;
             arrow.raycastTarget = false;
             arrow.rectTransform.sizeDelta = new Vector2(arrow.sprite.rect.width, arrow.sprite.rect.height) * ArrowScale;
-            reward = UiKit.Label(canvas.transform, "Reward", c, Vector2.zero, new Vector2(520f, 60f), RewardFontSize, TextAnchor.MiddleCenter, UiKit.Gold);
+            var placedReward = Piece("Reward");
+            reward = placedReward != null ? placedReward.GetComponent<Text>() : UiKit.Label(canvas.transform, "Reward", c, Vector2.zero, new Vector2(520f, 60f), RewardFontSize, TextAnchor.MiddleCenter, UiKit.Gold);
             UiKit.SetOutline(reward, false);
             reward.horizontalOverflow = HorizontalWrapMode.Overflow;
             moveRoot.gameObject.SetActive(false);
             keyRoot.gameObject.SetActive(false);
             arrow.gameObject.SetActive(false);
             reward.gameObject.SetActive(false);
+        }
+
+        private RectTransform Piece(string name) {
+            return canvas.transform.Find(name) as RectTransform;
         }
 
         // 아래를 가리키는 평면 색 화살표 (외곽선 없음)

@@ -1,3 +1,4 @@
+using Erth.Domain.Model;
 using Erth.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -40,6 +41,26 @@ namespace Erth.Tests.UI {
             Assert.LessOrEqual(right, SettingsLayout.RowWidth * 0.5f);
             Assert.Less(SettingsLayout.NameX + SettingsLayout.NameWidth * 0.5f, SettingsLayout.DownX - SettingsLayout.StepSize * 0.5f);
             Assert.Less(SettingsLayout.UpX + SettingsLayout.StepSize * 0.5f, SettingsLayout.PercentX - SettingsLayout.PercentWidth * 0.5f);
+        }
+
+        [Test]
+        public void 난이도_값은_괄호_없이_짧은_글이다() {
+            var normal = new DifficultySpec(DifficultyId.Normal, "보통", true, 1f);
+            var story = new DifficultySpec(DifficultyId.Story, "이야기", false, 1f);
+            var challenge = new DifficultySpec(DifficultyId.Challenge, "도전", true, 1f, XpScale: 1.25f);
+
+            Assert.AreEqual("보통", SettingsLayout.DifficultyValue(normal));
+            Assert.AreEqual("이야기", SettingsLayout.DifficultyValue(story));
+            Assert.AreEqual("도전 +25%", SettingsLayout.DifficultyValue(challenge));
+            foreach (var d in new[] { normal, story, challenge }) {
+                StringAssert.DoesNotContain("(", SettingsLayout.DifficultyValue(d));
+            }
+        }
+
+        [Test]
+        public void 값_글자는_음량_퍼센트_오른쪽_끝과_같은_선에_맞는다() {
+            Assert.AreEqual(SettingsLayout.PercentX + SettingsLayout.PercentWidth * 0.5f, SettingsLayout.ValueRight, 0.001f);
+            Assert.LessOrEqual(SettingsLayout.ValueRight, SettingsLayout.RowWidth * 0.5f);
         }
     }
 }

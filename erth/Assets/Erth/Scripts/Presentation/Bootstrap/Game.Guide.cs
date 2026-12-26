@@ -40,10 +40,6 @@ namespace Erth {
             foreach (var step in done) {
                 Reward(step);
             }
-            string hint = GuideService.StepHint(next.Step);
-            if (hint.Length > 0) {
-                Hud.Toast(hint);
-            }
             Save();
         }
 
@@ -160,19 +156,8 @@ namespace Erth {
                 return false;
             }
             var step = GuideProgress.Step;
-            text = (GuideService.Dots(step), GuideService.GoalLine(step, CountOf(step)));
+            text = (GuideService.Dots(step), GuideText.WithHint(GuideText.Objective(step, Facts()), GuideText.Hint(step)));
             return true;
-        }
-
-        // 개수가 있는 목표의 지금 개수
-        private int CountOf(GuideStep step) {
-            var f = Facts();
-            switch (step) {
-                case GuideStep.Fields: return f.Fields;
-                case GuideStep.Plant: return f.WateredPlots;
-                case GuideStep.Harvest: return f.Crops + 2 * f.Dishes;
-                default: return 0;
-            }
         }
 
         /// <summary>화살표가 가리킬 월드 자리. 없으면 null.</summary>

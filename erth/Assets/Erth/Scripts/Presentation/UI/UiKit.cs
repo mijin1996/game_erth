@@ -124,6 +124,14 @@ namespace Erth.UI {
             return img;
         }
 
+        /// <summary>모서리 모양 없는 반듯한 색 줄 (구분선).</summary>
+        public static Image Line(Transform parent, string name, Vector2 pos, Vector2 size, Color color) {
+            var img = Area(parent, name, new Vector2(0.5f, 0.5f), pos, size).gameObject.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
         public static Image Fill(Transform parent, string name, Color color) {
             var img = Stretch(parent, name).gameObject.AddComponent<Image>();
             img.color = color;

@@ -89,7 +89,7 @@ namespace Erth.Tests.Setup {
                 view.SetCollapsed(false);
 
                 Assert.IsTrue(grid.activeSelf);
-                Assert.AreEqual(114f, view.bar.sizeDelta.y);
+                Assert.AreEqual(BuildBarView.Height, view.bar.sizeDelta.y);
                 Assert.AreEqual("∨", view.toggle.GetComponentInChildren<Text>().text);
             } finally {
                 UnityEngine.Object.DestroyImmediate(screen);
