@@ -115,5 +115,25 @@ namespace Erth.Tests.UI {
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        [TestCase(1.5f, -1.5f)]
+        [TestCase(-1.5f, -1.5f)]
+        [TestCase(1f, -1f)]
+        public void 깃발_뒤집기는_절댓값_기준이라_씬에서_이미_뒤집어_둬도_배율을_지키고_원상복귀하지_않는다(float sceneScale, float expectedX) {
+            var hud = OpenHud(out var scene);
+            try {
+                FlagOf(hud).localScale = new Vector3(sceneScale, Mathf.Abs(sceneScale), Mathf.Abs(sceneScale));
+
+                hud.EnsureSmallMarks();
+                hud.EnsureSmallMarks();
+
+                var scale = FlagOf(hud).localScale;
+                Assert.AreEqual(expectedX, scale.x, 0.0001f);
+                Assert.AreEqual(Mathf.Abs(expectedX), scale.y, 0.0001f);
+                Assert.AreEqual(Mathf.Abs(expectedX), scale.z, 0.0001f);
+            } finally {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
     }
 }
