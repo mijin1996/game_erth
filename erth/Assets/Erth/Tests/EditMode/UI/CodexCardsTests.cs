@@ -66,17 +66,6 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 조작_카드는_키와_한_줄_설명을_가진다() {
-            var cards = CodexCards.Controls(false);
-
-            Assert.GreaterOrEqual(cards.Count, 8);
-            foreach (var card in cards) {
-                Assert.IsNotEmpty(card.Key);
-                Assert.IsNotEmpty(card.Line);
-            }
-        }
-    
-        [Test]
         public void 바다_물고기_칸은_바다가_단서다() {
             var cards = CodexCards.Collection(0, 0);
             var sea = cards.First(c => c.Item == ItemId.Seafish);

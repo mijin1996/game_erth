@@ -14,16 +14,6 @@ namespace Erth.UI {
         public bool IsLocked;          // 못 연 칸 — 자물쇠 + 열리는 조건 (이름은 가린다)
     }
 
-    /// <summary>조작 카드: 키 조각 글자 + 한 줄 설명.</summary>
-    public sealed class ControlCard {
-        public string Key, Line;
-
-        /// <summary>같은 격자로 그리기 위한 카드 (그림 없이 키 이름이 제목).</summary>
-        public CodexCard ToCard() {
-            return new CodexCard { Title = Key, Line = Line, IsFound = true, HasIcon = false };
-        }
-    }
-
     /// <summary>도감에 올릴 카드 목록. 규칙은 Domain 서비스에서 가져오고 여기서는 모양만 정한다.</summary>
     public static class CodexCards {
         private static readonly string[] Seasons = { "봄", "여름", "가을", "겨울" };
@@ -82,28 +72,6 @@ namespace Erth.UI {
             }
             int fish = id - ItemId.Minnow;
             return $"연못 · {Seasons[fish / 2]} {(fish % 2 == 1 ? "밤" : "낮")}";
-        }
-
-        /// <summary>조작 카드. 같은 키보드 2P 는 로컬 협동이 켜졌을 때만.</summary>
-        public static List<ControlCard> Controls(bool hasLocalCoop) {
-            var cards = new List<ControlCard> {
-                new ControlCard { Key = "WASD", Line = "이동" },
-                new ControlCard { Key = "Space", Line = "점프" },
-                new ControlCard { Key = "C", Line = "구르기" },
-                new ControlCard { Key = "F", Line = "공격 · 말 걸기 · 밭 · 상점" },
-                new ControlCard { Key = "V", Line = "마법" },
-                new ControlCard { Key = "E", Line = "속성 바꾸기 · 요리" },
-                new ControlCard { Key = "Q", Line = "무기 바꾸기" },
-                new ControlCard { Key = "Z", Line = "건설" },
-                new ControlCard { Key = "B", Line = "기록 (이야기 · 마법 · 수집 · 재능)" },
-                new ControlCard { Key = "Esc", Line = "메뉴" },
-                new ControlCard { Key = "마우스", Line = "왼쪽 공격 · 오른쪽 마법" },
-                new ControlCard { Key = "패드", Line = "X 공격 · A 점프 · B 구르기" },
-            };
-            if (hasLocalCoop) {
-                cards.Add(new ControlCard { Key = "2P", Line = "방향키 · Enter 공격 · ' 마법" });
-            }
-            return cards;
         }
 
         /// <summary>속성 마법 카드. 배우면 이름 · 설명 · 마나, 아니면 배우는 조건.</summary>

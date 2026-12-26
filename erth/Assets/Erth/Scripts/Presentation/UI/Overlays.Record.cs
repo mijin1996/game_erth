@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>
-    /// 기록 창 — 이야기 · 마법 · 수집 · 재능 탭. 내용은 기존 창(이야기책 · 조작·마법 도감 · 수집 도감)을 그대로 쓰고,
+    /// 기록 창 — 이야기 · 마법 · 수집 · 재능 탭. 내용은 기존 창(이야기책 · 마법 도감 · 수집 도감)을 그대로 쓰고,
     /// 재능만 새 목록 창이다. 아래의 탭 줄이 다른 창 위에 떠서 탭 이동을 맡는다. 일시정지의 '기록' 카드 또는 키 B 로 연다.
     /// </summary>
     public sealed partial class Overlays {

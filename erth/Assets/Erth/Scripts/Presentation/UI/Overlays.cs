@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Erth.UI {
-    /// <summary>플레이 씬의 전체 화면 메뉴: 일시정지 · 설정 · 조작/마법 도감 · 잠자기 · 하루 정산 · 1권 완성. (타이틀 · 캐릭터 만들기는 각자 씬)</summary>
+    /// <summary>플레이 씬의 전체 화면 메뉴: 일시정지 · 설정 · 마법 도감 · 잠자기 · 하루 정산 · 1권 완성. (타이틀 · 캐릭터 만들기는 각자 씬)</summary>
     public sealed partial class Overlays : MonoBehaviour {
         [Header("화면 조각 (하이어라키에서 고치기 — 화면마다 체크를 켜서 보며 고쳐요)")]
         public Canvas canvas;
@@ -22,7 +22,7 @@ namespace Erth.UI {
         [Header("단추")]
         public Button resumeButton, codexButton, settingsButton, titleButton, haruButton;
         public Button musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose;
-        public Button difficultyButton;
+        public Button difficultyButton, controlsButton;
         public Button keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton;
 
         public SummaryCard summaryCard;
@@ -55,6 +55,7 @@ namespace Erth.UI {
             EnsureDexButton();
             EnsurePhotoButton();
             EnsureDifficultyButton();
+            EnsureControlsButton();
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureSummaryCard();
@@ -80,6 +81,7 @@ namespace Erth.UI {
             EnsureBigGoal();
             EnsurePhotoButton();
             EnsureDifficultyButton();
+            EnsureControlsButton();
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureStoryBook(t);
@@ -131,7 +133,7 @@ namespace Erth.UI {
             var t = pause.transform;
             Heading(t, "잠깐 쉬어요", -24f);
             resumeButton = MenuButton(t, "Resume", new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(PauseLayout.ContentWidth, 34f), "계속하기", null);
-            codexButton = MenuButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "조작·마법 도감", null);
+            codexButton = MenuButton(t, "Codex", new Vector2(0.5f, 0.5f), new Vector2(150f, 42f), new Vector2(170f, 26f), "마법 도감", null);
             settingsButton = MenuButton(t, "Settings", new Vector2(0.5f, 0.5f), new Vector2(150f, 10f), new Vector2(170f, 26f), "설정", null);
             titleButton = MenuButton(t, "Title", new Vector2(0.5f, 0.5f), new Vector2(150f, -22f), new Vector2(170f, 26f), "저장하고 타이틀로", null);
             haruButton = MenuButton(t, "Haru", new Vector2(0.5f, 0.5f), new Vector2(150f, -54f), new Vector2(170f, 26f), "하루와 함께: 켜짐", null);
@@ -250,7 +252,7 @@ namespace Erth.UI {
 
         /// <summary>일시정지 창을 한 장으로 짠다 (씬에 저장된 옛 자리 · 옛 조각은 덮어쓰거나 숨긴다). 틀 · 요약 · 이야기책 카드는 없을 때만 더한다.</summary>
         private void ArrangePause(Game g) {
-            // 기록은 화면의 기록 버튼 · 키 B 로 열고, 조작·마법 도감 · 수집 도감 · 주력 재능 · 하루 · 목표 갈래는 기록 창으로 옮겼다 — 일시정지 창에서는 숨긴다
+            // 기록은 화면의 기록 버튼 · 키 B 로 열고, 마법 도감 · 수집 도감 · 주력 재능 · 하루 · 목표 갈래는 기록 창으로 옮겼다 — 일시정지 창에서는 숨긴다
             foreach (var moved in new[] { codexButton, dexButton, talentButton, haruButton, branchButton }) {
                 if (moved != null) {
                     moved.gameObject.SetActive(false);
@@ -602,8 +604,9 @@ namespace Erth.UI {
             Link(sfxDown, musicDown, shakeButton, null, sfxUp);
             Link(shakeButton, sfxUp, fullButton, null, null);
             Link(fullButton, shakeButton, difficultyButton, null, null);
-            Link(difficultyButton, fullButton, backButton, null, null);
-            Link(backButton, difficultyButton, null, null, null);
+            Link(difficultyButton, fullButton, controlsButton, null, null);
+            Link(controlsButton, difficultyButton, backButton, null, null);
+            Link(backButton, controlsButton, null, null, null);
         }
 
         private static void Link(Button b, Selectable up, Selectable down, Selectable left, Selectable right) {
@@ -627,12 +630,12 @@ namespace Erth.UI {
             }
         }
 
-        // ---------- 조작 · 마법 도감 ----------
+        // ---------- 마법 도감 ----------
         private void LayoutCodex(Transform canvasT) {
             codex = MakeScreen(canvasT, "Codex Panel", 0.94f);
             var t = codex.transform;
-            Heading(t, "조작 · 마법 도감", -18f, 20);
-            codexText = UiKit.Label(t, "Text", new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(600f, 260f), 11, TextAnchor.UpperLeft, UiKit.Paper, "조작과 마법 설명이 여기 보여요");
+            Heading(t, "마법 도감", -18f, 20);
+            codexText = UiKit.Label(t, "Text", new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(600f, 260f), 11, TextAnchor.UpperLeft, UiKit.Paper, "마법 설명이 여기 보여요");
             codexClose = CenterButton(t, "Close", -150f, "X", null);
         }
 
@@ -648,24 +651,23 @@ namespace Erth.UI {
             Open(codex);
         }
 
-        // 조작 · 속성 마법 · 조합 마법을 카드 칸으로 (열 때마다 다시 그려 배운 것이 바로 보인다)
+        // 속성 마법 · 조합 마법을 카드 칸으로 (열 때마다 다시 그려 배운 것이 바로 보인다)
         private void BuildCodexCards(Game g) {
             if (codexGrids != null) {
                 Destroy(codexGrids.gameObject);
+            }
+            var heading = codex.transform.Find("Heading");   // 씬에 구워진 옛 제목 글도 같은 이름으로
+            if (heading != null) {
+                heading.GetComponent<Text>().text = "마법 도감";
             }
             codexGrids = UiKit.Stretch(codex.transform, "Cards");
             var learned = new HashSet<string>();
             foreach (var e in g.LearnedMagic) {
                 learned.Add(e.Id);
             }
-            var controls = new List<CodexCard>();
-            foreach (var c in CodexCards.Controls(Game.LocalCoopEnabled)) {
-                controls.Add(c.ToCard());
-            }
             var elements = CodexCards.Elements(g.Data.Magic.Elements, learned, i => g.Data.Story.Pages[i].Title);
             var combos = CodexCards.Combos(g.Data.Magic.Combos, id => g.Data.Magic.FindElement(id).Name, new HashSet<string>(g.FoundCombos));
             float y = 44f;
-            y = CodexSection(codexGrids, y, "조작", controls, 6, 40f);
             y = CodexSection(codexGrids, y, $"속성 마법 ({learned.Count}/{elements.Count})", elements, elements.Count, 56f);
             CodexSection(codexGrids, y, $"조합 마법 ({combos.FindAll(c => c.IsFound).Count}/{combos.Count}) — 괴물 머리 위 속성 구슬에 다른 속성을 맞히면 터져요", combos, combos.Count, 46f);
         }
@@ -814,6 +816,41 @@ namespace Erth.UI {
             return true;
         }
 
+        private Text controlsPill;
+        public const string ControlsButtonName = "Controls";
+
+        /// <summary>설정의 '조작 안내' 줄 (난이도 줄 아래). 씬에 있으면 그대로 쓰고, 없을 때만 만든다. 새로 만들었으면 true.</summary>
+        public bool EnsureControlsButton() {
+            if (settings == null) {
+                return false;
+            }
+            if (controlsButton == null) {
+                var found = settings.transform.Find(ControlsButtonName);
+                controlsButton = found != null ? found.GetComponent<Button>() : null;
+            }
+            if (controlsButton != null) {
+                controlsPill = settingsPillOf(controlsButton);
+                return false;
+            }
+            controlsButton = MenuButton(settings.transform, ControlsButtonName, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, "조작 안내", null);
+            controlsPill = ValueRow(controlsButton, SettingsLayout.Rows()[SettingsLayout.RowCount - 1], UiKit.Paper);
+            controlsPill.text = "H 키";
+            return true;
+        }
+
+        // 설정 → 조작 안내: 멈춘 채 모든 조작 화면을 보고, 닫으면 설정으로 돌아온다 (게임 중 H 키는 그대로)
+        private void OpenControlsFromSettings() {
+            var g = Game.I;
+            if (g == null || g.Guide == null) {
+                return;
+            }
+            settings.SetActive(false);
+            g.Guide.ShowAllFromMenu(() => {
+                Open(settings);
+                UiKit.Select(controlsButton);
+            });
+        }
+
         // 처음 열 때 만든다. 닫으면 일시정지 창으로 돌아온다
         private void OpenPhotoMode() {
             if (photo == null) {
@@ -926,7 +963,7 @@ namespace Erth.UI {
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
-                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton }) {
+                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton, controlsButton }) {
                 button.onClick.AddListener(() => playClick());
             }
             AddRecordClickSounds();
@@ -949,6 +986,7 @@ namespace Erth.UI {
                 Game.I.ChangeDifficulty();
                 RefreshSettings();
             });
+            controlsButton.onClick.AddListener(OpenControlsFromSettings);
             codexClose.onClick.AddListener(CloseCodex);
             keepButton.onClick.AddListener(HideAll);
             clearTitleButton.onClick.AddListener(() => Game.I.ReturnToTitle());

@@ -105,6 +105,8 @@ namespace Erth.UI {
         private readonly List<Image> caps = new List<Image>();
 
         private bool isOpen;
+        private bool fromMenu;   // 메뉴(일시정지 중)에서 연 화면은 멈춘 동안에도 보인다
+        private Action menuClosed;
 
         public bool IsOpen => isOpen;
 
@@ -149,12 +151,31 @@ namespace Erth.UI {
             Rebuild();
         }
 
+        /// <summary>설정 창의 '조작 안내': 모든 조작 화면을 멈춘 메뉴 위에서 보이고, 닫으면 돌아갈 곳을 부른다.</summary>
+        public void ShowAllFromMenu(Action onClosed) {
+            fromMenu = true;
+            menuClosed = onClosed;
+            ShowAll();
+        }
+
+        public void Dismiss() {
+            if (isOpen) {
+                Close();
+            }
+        }
+
         private void Close() {
             if (screen != null) {
                 screen.SetActive(false);
             }
             isOpen = false;
             caps.Clear();
+            if (fromMenu) {
+                fromMenu = false;
+                var back = menuClosed;
+                menuClosed = null;
+                back?.Invoke();
+            }
             var g = Game.I;
             if (firstTime && g != null) {
                 firstTime = false;
@@ -187,7 +208,7 @@ namespace Erth.UI {
                 return;
             }
             // 대화 · 메뉴가 열리면 잠시 숨김
-            bool blocked = g != null && g.Paused;
+            bool blocked = g != null && g.Paused && !fromMenu;
             screen.SetActive(!blocked);
             if (blocked) {
                 return;
@@ -299,7 +320,12 @@ namespace Erth.UI {
 
         private static void Clear(RectTransform area) {
             for (int i = area.childCount - 1; i >= 0; i--) {
-                Destroy(area.GetChild(i).gameObject);
+                var piece = area.GetChild(i).gameObject;
+                if (Application.isPlaying) {
+                    Destroy(piece);
+                } else {
+                    DestroyImmediate(piece);   // 편집 모드(테스트)에서는 Destroy 가 막혀 있다
+                }
             }
         }
 

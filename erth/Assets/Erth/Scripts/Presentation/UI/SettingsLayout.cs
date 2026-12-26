@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Erth.UI {
     /// <summary>설정 창의 칸 나누기 — 한 줄에 설정 하나, 줄마다 이름 · 조절 · 값.</summary>
     public static class SettingsLayout {
-        public const int RowCount = 5;   // 음악 · 효과음 · 화면 흔들림 · 전체 화면 · 난이도
+        public const int RowCount = 6;   // 음악 · 효과음 · 화면 흔들림 · 전체 화면 · 난이도 · 조작 안내
         public const float RowWidth = 360f;
         public const float RowHeight = 34f;
         public const float RowGap = 6f;
