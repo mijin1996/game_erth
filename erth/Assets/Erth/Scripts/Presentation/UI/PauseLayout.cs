@@ -29,7 +29,7 @@ namespace Erth.UI {
         private const float CardWidth = (ContentWidth - GapX) * 0.5f;
 
         /// <summary>격자에 놓는 차례 (계속하기 · 타이틀은 따로 맨 위 · 맨 아래).</summary>
-        private static readonly string[] Order = { "Book", "Settings", "Photo", "Branch", "Haru" };
+        private static readonly string[] Order = { "Book", "Settings", "Photo" };
 
         public readonly struct Slot {
             public readonly string key;

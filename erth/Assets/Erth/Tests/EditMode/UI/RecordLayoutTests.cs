@@ -42,5 +42,15 @@ namespace Erth.Tests.UI {
             Assert.Less(narrow, 1f);
             Assert.LessOrEqual(RecordLayout.StripWidth * narrow, 200f);
         }
+
+        [Test]
+        public void 양옆_단추는_탭_줄과_겹치지_않고_기준_화면_안에_들어간다() {
+            float stripRight = RecordLayout.StripWidth * 0.5f;
+            float extraLeft = RecordLayout.ExtraCenterX - RecordLayout.ExtraWidth * 0.5f;
+            float extraRight = RecordLayout.ExtraCenterX + RecordLayout.ExtraWidth * 0.5f;
+
+            Assert.GreaterOrEqual(extraLeft - stripRight, RecordLayout.TabGap - 0.01f);
+            Assert.LessOrEqual(extraRight, 320f);
+        }
     }
 }

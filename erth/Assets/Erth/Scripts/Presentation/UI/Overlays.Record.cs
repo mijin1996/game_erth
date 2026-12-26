@@ -1,4 +1,5 @@
 using Erth.Domain.Model;
+using Erth.Domain.Service;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -15,6 +16,8 @@ namespace Erth.UI {
         private bool recordFromPause, recordSwitching, recordWired;
         private readonly object recordPauseKey = new object();   // 게임 중에 B 로 열었을 때의 멈춤 표
 
+        private Button recordHaru, recordBranch;
+
         public bool IsRecordOpen { get; private set; }
 
         /// <summary>탭 줄과 재능 창이 씬에 없으면 만든다 (있으면 그대로). 편집기 메뉴에서도 부른다.</summary>
@@ -27,7 +30,38 @@ namespace Erth.UI {
                 talentScreen = TalentScreen.Build(canvasT, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
                 recordWired = false;
             }
+            EnsureRecordExtras();
             WireRecord();
+        }
+
+        // 일시정지에서 옮겨 온 하루와 함께 · 목표 갈래: 탭 줄 양옆의 작은 단추 (해금됐을 때만 보인다)
+        private void EnsureRecordExtras() {
+            if (recordHaru != null && recordBranch != null) {
+                return;
+            }
+            var strip = recordTabs.Strip;
+            recordHaru = strip.Find("Haru") != null ? strip.Find("Haru").GetComponent<Button>() : ExtraButton(strip, "Haru", -RecordLayout.ExtraCenterX);
+            recordBranch = strip.Find("Branch") != null ? strip.Find("Branch").GetComponent<Button>() : ExtraButton(strip, "Branch", RecordLayout.ExtraCenterX);
+            recordHaru.gameObject.SetActive(false);
+            recordBranch.gameObject.SetActive(false);
+            recordWired = false;
+        }
+
+        private Button ExtraButton(RectTransform strip, string name, float x) {
+            var button = MenuButton(strip, name, new Vector2(0.5f, 0.5f), new Vector2(x, 0f), new Vector2(RecordLayout.ExtraWidth, RecordLayout.ExtraHeight), "", null);
+            var text = button.GetComponentInChildren<Text>();
+            text.fontSize = 10;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return button;
+        }
+
+        private void RefreshRecordExtras(Game g) {
+            bool hasHaru = g.Mode == GameMode.Solo && g.Companion.Joined;
+            recordHaru.gameObject.SetActive(hasHaru);
+            UiKit.SetButtonText(recordHaru, "하루와 함께: " + (g.Companion.Resting ? "꺼짐" : "켜짐"));
+            recordBranch.gameObject.SetActive(g.IsBranchUnlocked);
+            var spec = BranchService.Find(g.Data.Branches, g.Branch.Selected);
+            UiKit.SetButtonText(recordBranch, "목표 갈래: " + (spec == null ? "고르기" : spec.Name));
         }
 
         /// <summary>탭 · 재능 칸의 누름 소리 — 씬에서 불러온 버튼에도 붙도록 Bind 가 한 번 부른다.</summary>
@@ -38,6 +72,8 @@ namespace Erth.UI {
             foreach (var button in talentScreen.Cells) {
                 button.onClick.AddListener(() => playClick());
             }
+            recordHaru.onClick.AddListener(() => playClick());
+            recordBranch.onClick.AddListener(() => playClick());
         }
 
         private void WireRecord() {
@@ -45,6 +81,20 @@ namespace Erth.UI {
                 return;
             }
             recordWired = true;
+            recordHaru.onClick.AddListener(() => {
+                if (Game.I == null) {
+                    return;
+                }
+                ToggleHaru();
+                RefreshRecordExtras(Game.I);
+            });
+            recordBranch.onClick.AddListener(() => {
+                if (Game.I == null) {
+                    return;
+                }
+                NextBranch();
+                RefreshRecordExtras(Game.I);
+            });
             for (int i = 0; i < recordTabs.Tabs.Length; i++) {
                 var tab = (RecordTab)i;
                 recordTabs.Tabs[i].onClick.AddListener(() => SelectRecordTab(tab));
@@ -119,6 +169,7 @@ namespace Erth.UI {
                     break;
             }
             recordTabs.Show(tab);
+            RefreshRecordExtras(g);
         }
 
         private void HideRecordContent(Game g) {

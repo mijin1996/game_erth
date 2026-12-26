@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Erth.Tests.UI {
     public class PauseLayoutTests {
-        private static readonly string[] AllKeys = { "Resume", "Book", "Settings", "Photo", "Branch", "Haru", "Title" };
+        private static readonly string[] AllKeys = { "Resume", "Book", "Settings", "Photo", "Title" };
 
         private static Rect RectOf(PauseLayout.Slot s) {
             return new Rect(s.pos - s.size * 0.5f, s.size);
@@ -46,7 +46,7 @@ namespace Erth.Tests.UI {
             var grid = slots.FindAll(s => s.key != "Resume" && s.key != "Title");
             var xs = new HashSet<float>();
 
-            Assert.AreEqual(5, grid.Count);
+            Assert.AreEqual(3, grid.Count);
             foreach (var s in grid) {
                 Assert.AreEqual(grid[0].size, s.size);
                 xs.Add(s.pos.x);
@@ -73,7 +73,7 @@ namespace Erth.Tests.UI {
             }
             Assert.AreEqual(PauseLayout.ContentWidth, title.size.x);
             Assert.AreEqual(0f, title.pos.x);
-            Assert.Greater(slots.Find(s => s.key == "Haru").pos.y - title.pos.y, title.size.y);   // 격자와 떨어져 따로 한 줄
+            Assert.Greater(slots.Find(s => s.key == "Photo").pos.y - title.pos.y, title.size.y);   // 격자와 떨어져 따로 한 줄
         }
 
         [Test]
@@ -113,15 +113,15 @@ namespace Erth.Tests.UI {
         [Test]
         public void 방향키는_같은_줄_다음_칸_또는_바로_위아래로_옮긴다() {
             var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
-            // 0 Resume / 1 Book · 2 Settings / 3 Photo · 4 Branch / 5 Haru / 6 Title
+            // 0 Resume / 1 Book · 2 Settings / 3 Photo / 4 Title
             Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
             Assert.AreEqual(0, PauseLayout.Neighbor(slots, 1, Vector2Int.up));
             Assert.AreEqual(2, PauseLayout.Neighbor(slots, 1, Vector2Int.right));
             Assert.AreEqual(3, PauseLayout.Neighbor(slots, 1, Vector2Int.down));
-            Assert.AreEqual(4, PauseLayout.Neighbor(slots, 2, Vector2Int.down));
+            Assert.AreEqual(3, PauseLayout.Neighbor(slots, 2, Vector2Int.down));
             Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 1, Vector2Int.left));
-            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 6, Vector2Int.down));
-            Assert.AreEqual(5, PauseLayout.Neighbor(slots, 6, Vector2Int.up));
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 4, Vector2Int.down));
+            Assert.AreEqual(3, PauseLayout.Neighbor(slots, 4, Vector2Int.up));
         }
 
         [Test]
@@ -216,6 +216,13 @@ namespace Erth.Tests.UI {
                 var r = new Rect(s.pos + new Vector2(0f, fewFrame.shiftY) - s.size * 0.5f, s.size);
                 Assert.IsTrue(inner.Contains(r.min) && inner.Contains(r.max), s.key);
             }
+        }
+
+        [Test]
+        public void 옛_카드_이름을_다_켜도_일시정지_창은_카드_다섯_개_이하다() {
+            var all = new HashSet<string> { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
+
+            Assert.LessOrEqual(PauseLayout.Cards(all).Count, 5);
         }
     }
 }

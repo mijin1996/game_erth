@@ -40,7 +40,7 @@ namespace Erth.UI {
             var button = makeButton(strip, "Tab " + RecordLayout.TabNames[index], pos, size, RecordLayout.TabNames[index]);
             var r = (RectTransform)button.transform;
             r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-            r.anchoredPosition = pos + new Vector2(0f, RecordLayout.TabHeight * 0.5f);
+            r.anchoredPosition = pos;   // 단추는 줄 가운데 높이 — 줄 바닥이 화면 아래에서 StripBottom
             r.sizeDelta = size;
             button.GetComponentInChildren<Text>().fontSize = 11;
             return button;

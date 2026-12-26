@@ -92,5 +92,23 @@ namespace Erth.Tests.UI {
         public void 재능_칸은_일시정지_카드가_아니라_기록_창_탭에_있다() {
             Assert.AreEqual("재능", RecordLayout.TabNames[(int)RecordTab.Talent]);
         }
+
+        [Test]
+        public void 탭_단추는_줄_안에_있고_줄은_이야기_창_아래_끝보다_낮다() {
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var tabs = RecordTabs.Build(canvas.transform, MakeTab);
+                var strip = tabs.Strip;
+                foreach (var tab in tabs.Tabs) {
+                    var r = (RectTransform)tab.transform;
+                    Assert.GreaterOrEqual(r.anchoredPosition.y - r.sizeDelta.y * 0.5f, -strip.sizeDelta.y * 0.5f - 0.01f, "줄 아래로 나가지 않는다");
+                    Assert.LessOrEqual(r.anchoredPosition.y + r.sizeDelta.y * 0.5f, strip.sizeDelta.y * 0.5f + 0.01f, "줄 위로 나가지 않는다");
+                }
+                float storyBottomFromScreenBottom = 180f - StoryBookLayout.WindowSize.y * 0.5f;
+                Assert.Less(RecordLayout.StripBottom + RecordLayout.TabHeight, storyBottomFromScreenBottom, "이야기 창 테두리와 겹치지 않는다");
+            } finally {
+                Object.DestroyImmediate(canvas);
+            }
+        }
     }
 }

@@ -261,7 +261,7 @@ namespace Erth.UI {
                 });
             }
             // 조작·마법 도감 · 수집 도감 · 재능 집중은 기록 창의 탭으로 옮겼다 — 일시정지 창에서는 숨긴다
-            foreach (var moved in new[] { codexButton, dexButton, talentButton }) {
+            foreach (var moved in new[] { codexButton, dexButton, talentButton, haruButton, branchButton }) {
                 if (moved != null) {
                     moved.gameObject.SetActive(false);
                 }
