@@ -267,7 +267,9 @@ namespace Erth.UI {
 
         /// <summary>고른 것 = 코인색, 나머지 = 어두운 버튼 (건설 막대 등).</summary>
         public static void Highlight(Button b, bool on) {
-            b.image.color = on ? Theme.button : Theme.ghostButton;
+            if (b.image != null) {   // 그림이 비어도 다른 UI 만들기를 막지 않는다
+                b.image.color = on ? Theme.button : Theme.ghostButton;
+            }
             var t = b.GetComponentInChildren<Text>();
             if (t != null) {
                 t.color = on ? Theme.buttonText : Theme.ghostText;

@@ -90,6 +90,62 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 꺼진_터치_캔버스에서도_기록_버튼을_오류_없이_만든다() {
+            // 터치 컨트롤이 꺼진 PC 에서는 캔버스가 꺼진 채 만들어진다 (Awake 가 늦어 Graphic 이 비던 곳)
+            var go = new GameObject("touch");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var touch = go.AddComponent<TouchControls>();
+                canvas.SetActive(false);
+                touch.CreateLayout(canvas.transform);
+                var old = canvas.transform.Find(TouchControls.RecordButtonName);
+                Object.DestroyImmediate(old.gameObject);
+                touch.recordButton = null;
+
+                bool made = false;
+                Assert.DoesNotThrow(() => made = touch.EnsureRecordButton());
+
+                Assert.IsTrue(made);
+                Assert.IsNotNull(touch.recordButton.image);
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 씬에_기록_버튼이_없어도_PC에서_Play_때_오류_없이_만든다() {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Play.unity", OpenSceneMode.Additive);
+            try {
+                var touch = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<TouchControls>(true)).First();
+                var existing = touch.pauseButton.transform.parent.Find(TouchControls.RecordButtonName);
+                if (existing != null) {
+                    Object.DestroyImmediate(existing.gameObject);
+                }
+                touch.recordButton = null;
+
+                Assert.DoesNotThrow(() => touch.EnsureRecordButton());
+
+                Assert.IsNotNull(touch.recordButton.image);
+            } finally {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void 그림이_빈_버튼도_강조_표시가_오류를_내지_않는다() {
+            var go = new GameObject("button", typeof(RectTransform));
+            try {
+                var button = go.AddComponent<Button>();
+
+                Assert.DoesNotThrow(() => UiKit.Highlight(button, true));
+                Assert.DoesNotThrow(() => UiKit.Ghost(button));
+            } finally {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void 터치_캔버스도_기기_UI_배율을_따른다() {
             var before = UiKit.ReferenceResolution;
             var go = new GameObject("touch");
