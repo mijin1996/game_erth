@@ -19,7 +19,6 @@ namespace Erth.Story {
         private SpriteRenderer body;
         private SpriteRenderer marker;
         private TextMesh prompt;
-        private float markerBaseY;
         private float fps = 1.6f;
 
         public static Npc Create(Transform parent, string id, Sprite[] frames, Vector2 pos, float markerHeight) {
@@ -35,8 +34,7 @@ namespace Erth.Story {
             n.body.sprite = frames[0];
             var m = new GameObject("Marker");
             m.transform.SetParent(go.transform, false);
-            m.transform.localPosition = new Vector3(0f, markerHeight + BubbleLift, 0f);
-            n.markerBaseY = markerHeight + BubbleLift;
+            m.transform.localPosition = new Vector3(0f, MarkerHeight(markerHeight), 0f);   // 움직이지 않는 고정 높이
             n.marker = m.AddComponent<SpriteRenderer>();
             n.marker.sprite = MarkerSprite();
             n.marker.sortingOrder = 30000;
@@ -65,13 +63,9 @@ namespace Erth.Story {
 
         /// <summary>머리 위 표시(말풍선 · 말 걸기 글자)의 꼭대기 높이. 안내 화살표는 이보다 위에 놓는다.</summary>
         public static float BubbleTop(float markerHeight) => markerHeight + PromptLift + PromptClearance;
-        public const int BobSteps = 3;
-        private const float BobSpeed = 5f;
 
-        /// <summary>시간 t 에 말풍선이 기준에서 올라간 도트 칸 수 (0~BobSteps, 위아래로 왕복).</summary>
-        public static int BobStep(float t) {
-            return Mathf.FloorToInt(Mathf.PingPong(t * BobSpeed, BobSteps + 1f - 0.001f));
-        }
+        /// <summary>말풍선의 머리 기준 높이 — 오르내리지 않고 늘 같다.</summary>
+        public static float MarkerHeight(float markerHeight) => markerHeight + BubbleLift;
 
         public static Sprite MarkerSprite(bool isNotice = false) {
             var talk = FileArt.TalkBubble() ?? WorldArt.Marker();
@@ -103,9 +97,7 @@ namespace Erth.Story {
                 near = IsNear(g.Players[0].Position) || (!g.Players[1].Hidden && !g.Players[1].IsAi && IsNear(g.Players[1].Position));
             }
             prompt.gameObject.SetActive(near);
-            marker.enabled = Wants && !near;
-            // 기준 높이에서 도트 칸 단위로 오르내린다 (현재 높이에 더하면 프레임마다 쌓여 계속 올라간다)
-            marker.transform.localPosition = new Vector3(0f, markerBaseY + BobStep(Time.time) * Map.Px, 0f);
+            marker.enabled = Wants && !near;   // 나타나고 사라질 뿐 움직이지 않는다
         }
     }
 }

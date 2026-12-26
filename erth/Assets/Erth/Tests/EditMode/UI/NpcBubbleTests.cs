@@ -12,20 +12,13 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 말풍선_흔들림은_영에서_최대_칸_사이를_왕복한다() {
-            int min = int.MaxValue;
-            int max = int.MinValue;
-
-            for (float t = 0f; t < 4f; t += 0.01f) {
-                int step = Npc.BobStep(t);
-                min = System.Math.Min(min, step);
-                max = System.Math.Max(max, step);
-            }
-
-            Assert.AreEqual(0, min);
-            Assert.AreEqual(Npc.BobSteps, max);
+        public void 말풍선은_움직이지_않고_머리_위_일정_높이에_고정이다() {
+            // 흔들림이 없으니 높이는 머리 높이 + 띄운 높이 하나뿐이다 (시간에 따라 변하지 않는다)
+            Assert.AreEqual(1.2f + Npc.BubbleLift, Npc.MarkerHeight(1.2f), 0.0001f);
+            Assert.AreEqual(Npc.MarkerHeight(1.2f), Npc.MarkerHeight(1.2f));
+            Assert.AreEqual(0.9f + Npc.BubbleLift, Npc.MarkerHeight(0.9f), 0.0001f);
         }
-    
+
         [Test]
         public void 새_소식이_있으면_알림_말풍선_그림을_쓴다() {
             // Arrange · Act
