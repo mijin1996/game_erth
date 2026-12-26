@@ -28,6 +28,7 @@ namespace Erth.Art {
         private const string LightningKey = "fx_lightning";
         private const string LanternLitKey = "lantern_lit";
         private const string EmberKey = "ember_0";
+        public const string EndingKey = "ending_art";
         // 땅 종류 → 타일 그림 (3권 시장 · 4권 눈 · 마지막 장 재)
         private static readonly string[] GroundKeys = { "market", "snow", "ash" };
         // 지역 장식 그림 (RegionProp.Id 와 같은 이름)
@@ -56,7 +57,7 @@ namespace Erth.Art {
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
             "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1",
             "tile_market", "tile_snow", "tile_ash", PropKeys[0], PropKeys[1], LanternLitKey, EmberKey,
-            CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
+            EndingKey, CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
         };
 
         /// <summary>땅 종류("market" · "snow" · "ash")의 16도트 타일. 모르는 땅이거나 파일이 없으면 null — 부르는 쪽이 단색을 쓴다.</summary>
@@ -89,6 +90,9 @@ namespace Erth.Art {
             int i = (int)id;
             return i >= 0 && i < TalentKeys.Length ? SpriteStore.Find(TalentKeys[i]) : null;
         }
+
+        /// <summary>엔딩 완성 창의 그림 (잿빛 왕이 물러나고 불씨가 다시 피는 장면). 파일이 없으면 null — 창은 그림 자리 없이 그대로.</summary>
+        public static Sprite Ending() => SpriteStore.Find(EndingKey);
 
         public static Sprite TalkBubble() => SpriteStore.Find(BubbleKey);
 
