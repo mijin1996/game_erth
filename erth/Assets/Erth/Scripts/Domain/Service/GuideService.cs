@@ -11,6 +11,9 @@ namespace Erth.Domain.Service {
     /// <summary>지금 목표와 그 목표가 시작된 날.</summary>
     public sealed record GuideState(GuideStep Step, int Day);
 
+    /// <summary>안내 화살표가 가리킬 곳. 어디인지(좌표)는 화면이 안다.</summary>
+    public enum GuideTarget { None, Grandma, Ruin, Home, Campfire }
+
     /// <summary>목표를 판단하는 데 필요한 지금 상태.</summary>
     public sealed record GuideFacts(bool Talked, int Flowers, int Houses, int Fields, int WateredPlots, int DryPlots,
         bool MetHaru, int Crops, int Dishes, int Shops, bool Sold, int Day, bool PracticeDone = false);
@@ -28,6 +31,83 @@ namespace Erth.Domain.Service {
         };
 
         public static int Count => ORDER.Length;
+
+        // ---------- 첫 5분 안내 (글자는 적게, 한 장면에 한 마디) ----------
+        /// <summary>HUD 모서리 한 줄 목표 (12자 안팎). count 는 개수 목표의 지금 개수.</summary>
+        public static string GoalLine(GuideStep step, int count) {
+            switch (step) {
+                case GuideStep.Grandma: return "할머니와 이야기하기";
+                case GuideStep.Flower: return "꽃밭 1개 심기";
+                case GuideStep.House: return "집 짓기";
+                case GuideStep.Forest: return "동쪽 폐허 찾기";
+                case GuideStep.Raid: return "연습 침공 막기";
+                case GuideStep.Fields: return $"밭 만들기 {System.Math.Min(count, FieldGoal)}/{FieldGoal}";
+                case GuideStep.Plant: return $"심고 물 주기 {System.Math.Min(count, FieldGoal)}/{FieldGoal}";
+                case GuideStep.Sleep1:
+                case GuideStep.Sleep2: return "집 앞에서 잠자기";
+                case GuideStep.Water: return "밭에 물 주기";
+                case GuideStep.Harvest: return $"작물 거두기 {System.Math.Min(count, CropGoal)}/{CropGoal}";
+                case GuideStep.Cook: return "모닥불에서 요리";
+                case GuideStep.Shop: return "상점 짓기";
+                case GuideStep.Sell: return "물건 팔기";
+                default: return "";
+            }
+        }
+
+        /// <summary>단계를 시작할 때 한 번 알려 주는 짧은 곁말 (없으면 빈 글).</summary>
+        public static string StepHint(GuideStep step) {
+            switch (step) {
+                case GuideStep.House: return "나무는 결계 밖 동쪽에 있어요 (나무 6)";
+                case GuideStep.Shop: return "상점: 나무 8 · 돌 4";
+                case GuideStep.Raid: return "마법을 하루와 섞어 막아요";
+                case GuideStep.Sell: return "팔고, 진열하면 손님이 사 가요";
+                default: return "";
+            }
+        }
+
+        /// <summary>단계를 마칠 때 크게 보일 두 단어.</summary>
+        public static string RewardWord(GuideStep step) {
+            switch (step) {
+                case GuideStep.Grandma: return "만남 +1";
+                case GuideStep.Flower: return "꽃밭 +1";
+                case GuideStep.House: return "우리집 +1";
+                case GuideStep.Forest: return "숲 발견!";
+                case GuideStep.Raid: return "침공 막음!";
+                case GuideStep.Fields: return $"밭 +{FieldGoal}";
+                case GuideStep.Plant: return $"작물 +{FieldGoal}";
+                case GuideStep.Sleep1:
+                case GuideStep.Sleep2: return "아침 +1";
+                case GuideStep.Water: return "촉촉 +1";
+                case GuideStep.Harvest: return "수확 +1";
+                case GuideStep.Cook: return "요리 +1";
+                case GuideStep.Shop: return "상점 +1";
+                case GuideStep.Sell: return "첫 판매!";
+                default: return "";
+            }
+        }
+
+        /// <summary>그 단계에서 노란 화살표가 가리킬 곳.</summary>
+        public static GuideTarget TargetOf(GuideStep step) {
+            switch (step) {
+                case GuideStep.Grandma: return GuideTarget.Grandma;
+                case GuideStep.Forest: return GuideTarget.Ruin;
+                case GuideStep.Sleep1:
+                case GuideStep.Sleep2: return GuideTarget.Home;
+                case GuideStep.Cook: return GuideTarget.Campfire;
+                default: return GuideTarget.None;
+            }
+        }
+
+        /// <summary>진행 점: 끝낸 단계만큼 ●, 나머지 ○ (Count 개).</summary>
+        public static string Dots(GuideStep step) {
+            int done = step == GuideStep.Done ? ORDER.Length : System.Math.Max(0, NumberOf(step) - 1);
+            return new string('●', done) + new string('○', ORDER.Length - done);
+        }
+
+        /// <summary>움직이기 그림: 새 게임이고 안내를 아직 안 본 사람에게만. 예전 저장 · 이어 하기에는 안 나온다.</summary>
+        public static bool ShouldHintMove(bool isNewGame, bool helpSeen) {
+            return isNewGame && !helpSeen;
+        }
 
         /// <summary>그 목표를 끝내면 받는 옷. 없으면 null.</summary>
         public static WardrobeGift GiftOf(GuideStep step) {
