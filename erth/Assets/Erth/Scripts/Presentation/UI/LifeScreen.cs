@@ -111,14 +111,22 @@ namespace Erth.UI {
             CreatePrompt(canvas);
         }
 
+        public const float PromptEdgeWidth = 1f;
+        public const float PromptEdgeAlpha = 0.4f;
+
+        /// <summary>대상 테두리 색 — 연한 푸른 흰색, 반투명, 깜빡이지 않는다 (시간 값은 받지만 쓰지 않는다).</summary>
+        public static Color PromptEdgeColor(float time) {
+            return new Color(0.9f, 0.94f, 1f, PromptEdgeAlpha);
+        }
+
         /// <summary>키 안내 조각: 물건을 두르는 테두리와 머리 위 말풍선(키 + 할 일 두 줄).</summary>
         public void CreatePrompt(Transform canvas) {
             var center = new Vector2(0.5f, 0.5f);
             frame = UiKit.Area(canvas, "Prompt Frame", center, Vector2.zero, new Vector2(40f, 48f));
-            Edge("Top", new Vector2(0f, 1f), Vector2.one, new Vector2(0f, 2f));
-            Edge("Bottom", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 2f));
-            Edge("Left", Vector2.zero, new Vector2(0f, 1f), new Vector2(2f, 0f));
-            Edge("Right", new Vector2(1f, 0f), Vector2.one, new Vector2(2f, 0f));
+            Edge("Top", new Vector2(0f, 1f), Vector2.one, new Vector2(0f, PromptEdgeWidth));
+            Edge("Bottom", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, PromptEdgeWidth));
+            Edge("Left", Vector2.zero, new Vector2(0f, 1f), new Vector2(PromptEdgeWidth, 0f));
+            Edge("Right", new Vector2(1f, 0f), Vector2.one, new Vector2(PromptEdgeWidth, 0f));
             var box = UiKit.Box(canvas, "Prompt Bubble", center, Vector2.zero, new Vector2(150f, 44f), UiKit.Panel);
             box.raycastTarget = false;
             bubble = box.rectTransform;
@@ -132,7 +140,7 @@ namespace Erth.UI {
             r.anchorMax = max;
             r.pivot = (min + max) / 2f;
             var img = r.gameObject.AddComponent<Image>();
-            img.color = new Color(1f, 0.9f, 0.42f);
+            img.color = PromptEdgeColor(0f);
             img.raycastTarget = false;
         }
 
@@ -178,11 +186,6 @@ namespace Erth.UI {
             bubble.gameObject.SetActive(true);
             frame.anchoredPosition = (min + max) / 2f;
             frame.sizeDelta = max - min;
-            // 반짝임
-            float glow = 0.65f + Mathf.Sin(Time.unscaledTime * 6f) * 0.35f;
-            foreach (Transform edge in frame) {
-                edge.GetComponent<Image>().color = new Color(1f, 0.9f, 0.42f, glow);
-            }
             bubble.anchoredPosition = new Vector2((min.x + max.x) / 2f, max.y + 4f);
 
             bool touch = Game.I.TouchControls.Enabled;
