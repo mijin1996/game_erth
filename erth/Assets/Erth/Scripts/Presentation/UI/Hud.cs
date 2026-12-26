@@ -848,8 +848,15 @@ namespace Erth.UI {
         private const float WarnShade = 0.6f;
 
         // 가운데 경고 상자 — 반투명 검정 바탕 + 붉은 글자 (처음 쓸 때 만든다)
-        private void EnsureWarn() {
+        public void EnsureWarn() {
             if (warnBox != null) {
+                return;
+            }
+            var placed = Deep(canvas.transform, "Warn");   // 씬에 놓은 상자가 있으면 자리 · 모양 그대로 쓴다
+            if (placed != null) {
+                warnBox = placed.gameObject;
+                warnText = Deep(placed, "Text").GetComponent<Text>();
+                warnBox.SetActive(false);
                 return;
             }
             var center = new Vector2(0.5f, 0.5f);

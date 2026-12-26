@@ -45,7 +45,7 @@ namespace Erth.UI {
 
         private void Awake() {
             Build();
-            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal);
+            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal, storyBook.Root);
         }
 
         public void Build() {
@@ -61,6 +61,7 @@ namespace Erth.UI {
             EnsureTalentButton();
             EnsureSummaryCard();
             EnsureMorningButton();
+            EnsureStoryBook(canvas.transform);
             if (!bound) {
                 bound = true;
                 Bind();
@@ -82,7 +83,8 @@ namespace Erth.UI {
             EnsureDifficultyButton();
             EnsureBranchButton();
             EnsureTalentButton();
-            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary }) {
+            EnsureStoryBook(t);
+            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root }) {
                 screen.SetActive(false);
             }
         }
@@ -153,22 +155,35 @@ namespace Erth.UI {
         // 이야기책 창 — 이야기책 카드를 누르면 일시정지 창 대신 열리고, 닫으면 일시정지로 돌아온다
         private void OpenBook() {
             var g = Game.I;
-            if (storyBook == null) {
-                storyBook = StoryBookScreen.Build(canvas.transform, (parent, name, pos, size, text) => {
-                    var button = MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null);
-                    button.onClick.AddListener(() => playClick());
-                    return button;
-                });
-                storyBook.CloseButton.onClick.AddListener(CloseBook);
-                storyBook.SwitchButton.onClick.AddListener(() => {
-                    bookGroup = PauseLayout.NextBookGroup(bookGroup, BookGroups(Game.I).Count);
-                    ShowBook(Game.I);
-                });
-            }
             pause.SetActive(false);
             ShowBook(g);
             storyBook.Open();
             UiKit.Select(storyBook.CloseButton);
+        }
+
+        /// <summary>이야기책 창 — 씬에 놓인 것이 있으면 그것을, 없을 때만 만든다. 편집기 메뉴에서도 부른다.</summary>
+        public StoryBookScreen EnsureStoryBook(Transform canvasT) {
+            if (storyBook == null || storyBook.Root == null) {
+                storyBook = StoryBookScreen.Build(canvasT, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
+                storyBookWired = false;
+            }
+            return storyBook;
+        }
+
+        private bool storyBookWired;
+
+        private void WireStoryBook() {
+            if (storyBookWired) {
+                return;
+            }
+            storyBookWired = true;
+            storyBook.CloseButton.onClick.AddListener(() => playClick());
+            storyBook.SwitchButton.onClick.AddListener(() => playClick());
+            storyBook.CloseButton.onClick.AddListener(CloseBook);
+            storyBook.SwitchButton.onClick.AddListener(() => {
+                bookGroup = PauseLayout.NextBookGroup(bookGroup, BookGroups(Game.I).Count);
+                ShowBook(Game.I);
+            });
         }
 
         private bool IsBookOpen => storyBook != null && storyBook.IsOpen;
@@ -871,6 +886,7 @@ namespace Erth.UI {
 
         private void Bind() {
             EnsureCloseDocked();
+            WireStoryBook();
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
