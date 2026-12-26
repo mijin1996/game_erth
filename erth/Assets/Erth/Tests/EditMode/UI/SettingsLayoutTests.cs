@@ -51,7 +51,7 @@ namespace Erth.Tests.UI {
 
             Assert.AreEqual("보통", SettingsLayout.DifficultyValue(normal));
             Assert.AreEqual("이야기", SettingsLayout.DifficultyValue(story));
-            Assert.AreEqual("도전 · 경험 +25%", SettingsLayout.DifficultyValue(challenge));
+            Assert.AreEqual("도전 +25%", SettingsLayout.DifficultyValue(challenge));
             foreach (var d in new[] { normal, story, challenge }) {
                 StringAssert.DoesNotContain("(", SettingsLayout.DifficultyValue(d));
             }

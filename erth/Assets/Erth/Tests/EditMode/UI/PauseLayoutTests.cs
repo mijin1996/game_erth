@@ -188,5 +188,34 @@ namespace Erth.Tests.UI {
                 Assert.IsFalse(c.HasIcon);
             }
         }
+
+        [Test]
+        public void 카드가_적으면_창이_줄고_타이틀이_마지막_줄_바로_아래에_붙고_가운데에_놓인다() {
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Title" });
+            var all = PauseLayout.Cards(new HashSet<string>(AllKeys));
+
+            var fewFrame = PauseLayout.FrameFor(few);
+            var allFrame = PauseLayout.FrameFor(all);
+
+            Assert.Less(fewFrame.outer.y, allFrame.outer.y, "카드가 적으면 창이 낮다");
+            Assert.LessOrEqual(allFrame.outer.y, PauseLayout.WindowSize.y, "다 보여도 기본 높이를 넘지 않는다");
+            var title = few.Find(s => s.key == "Title");
+            var lastRow = few.FindAll(s => s.key != "Resume" && s.key != "Title");
+            float lowestRowBottom = float.MaxValue;
+            foreach (var s in lastRow) {
+                lowestRowBottom = Mathf.Min(lowestRowBottom, s.pos.y - s.size.y * 0.5f);
+            }
+            Assert.AreEqual(6f, lowestRowBottom - (title.pos.y + title.size.y * 0.5f), 0.01f, "마지막 줄과 타이틀 사이는 한 칸 간격");
+            foreach (var frame in new[] { fewFrame, allFrame }) {
+                float top = PauseLayout.WindowTop + frame.shiftY;
+                Assert.AreEqual(top, -(top - frame.outer.y), 0.01f, "위아래가 화면 가운데 기준 같은 거리");
+            }
+            // 이동한 뒤에도 모든 카드가 안 틀 안이다
+            var inner = new Rect(-fewFrame.inner * 0.5f, fewFrame.inner);
+            foreach (var s in few) {
+                var r = new Rect(s.pos + new Vector2(0f, fewFrame.shiftY) - s.size * 0.5f, s.size);
+                Assert.IsTrue(inner.Contains(r.min) && inner.Contains(r.max), s.key);
+            }
+        }
     }
 }

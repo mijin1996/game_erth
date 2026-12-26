@@ -26,7 +26,6 @@ namespace Erth.UI {
         private const float GapX = 6f;
         private const float GapY = 6f;
         private const float GridTop = 52f;
-        private const float TitleCardY = -122f;
         private const float CardWidth = (ContentWidth - GapX) * 0.5f;
 
         /// <summary>격자에 놓는 차례 (계속하기 · 타이틀은 따로 맨 위 · 맨 아래).</summary>
@@ -65,9 +64,41 @@ namespace Erth.UI {
                 }
             }
             if (visible.Contains("Title")) {
-                result.Add(new Slot("Title", new Vector2(0f, TitleCardY), new Vector2(ContentWidth, CardHeight)));
+                // 마지막 줄 바로 아래 (줄이 덜 차면 빈 칸을 건너뛰지 않고 바짝 붙인다)
+                float titleY = column == 0 ? y : y - CardHeight - GapY;
+                result.Add(new Slot("Title", new Vector2(0f, titleY), new Vector2(ContentWidth, CardHeight)));
             }
             return result;
+        }
+
+        /// <summary>창 틀 — 보이는 카드 높이에 맞춰 줄인 바깥 · 안 크기와, 창을 화면 가운데에 놓으려고 모든 조각에 더할 세로 이동.</summary>
+        public readonly struct Frame {
+            public readonly Vector2 outer, inner;
+            public readonly float shiftY;
+
+            public Frame(Vector2 outer, Vector2 inner, float shiftY) {
+                this.outer = outer;
+                this.inner = inner;
+                this.shiftY = shiftY;
+            }
+        }
+
+        public const float WindowTop = 154f;   // 제목 위 여백까지
+        private const float BottomMargin = 14f;
+        private const float BorderWidth = 6f;
+
+        public static Frame FrameFor(IList<Slot> slots) {
+            float bottom = WindowTop - WindowSize.y;   // 카드가 없을 때는 기본 높이
+            if (slots.Count > 0) {
+                bottom = float.MaxValue;
+                foreach (var s in slots) {
+                    bottom = Mathf.Min(bottom, s.pos.y - s.size.y * 0.5f);
+                }
+                bottom -= BottomMargin;
+            }
+            float height = WindowTop - bottom;
+            var outer = new Vector2(WindowSize.x, height);
+            return new Frame(outer, outer - new Vector2(BorderWidth * 2f, BorderWidth * 2f), -(WindowTop + bottom) * 0.5f);
         }
 
         /// <summary>방향키로 옮길 다음 카드 번호 (dir: 위 · 아래 · 왼 · 오른). 그 방향에 없으면 -1. 같은 줄을 먼저.</summary>

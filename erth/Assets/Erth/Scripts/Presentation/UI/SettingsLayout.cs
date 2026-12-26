@@ -38,7 +38,7 @@ namespace Erth.UI {
 
         /// <summary>난이도 줄 오른쪽 값 — 괄호 없이 짧게, 어려움은 경험치 보너스만 덧붙인다.</summary>
         public static string DifficultyValue(DifficultySpec d) {
-            return d.XpScale > 1f ? $"{d.Name} · 경험 +{Mathf.RoundToInt((d.XpScale - 1f) * 100f)}%" : d.Name;
+            return d.XpScale > 1f ? $"{d.Name} +{Mathf.RoundToInt((d.XpScale - 1f) * 100f)}%" : d.Name;
         }
 
         /// <summary>0~1 음량이 열 칸 중 몇 칸을 채우는지 (반올림, 범위 밖은 자른다).</summary>

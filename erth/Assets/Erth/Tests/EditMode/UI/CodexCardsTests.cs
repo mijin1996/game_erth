@@ -128,5 +128,19 @@ namespace Erth.Tests.UI {
                 Assert.IsFalse(card.IsLocked, card.Line);
             }
         }
+
+        [Test]
+        public void 수집_도감_격자는_칸_수로_폭과_높이를_틀_안에_딱_맞춘다() {
+            var box = new UnityEngine.Rect(-302f, -314.7f, 604f, 235.5f);   // 구역 칸 (루트 기준, 위 가운데 원점)
+
+            var fit = CodexGrid.FitTo(box, 26, 9);
+
+            Assert.AreEqual(3, fit.Rows);
+            Assert.LessOrEqual(fit.Width, box.width, "좌우로 삐져나오지 않는다");
+            Assert.AreEqual(box.width - 2f * CodexGrid.Pad, fit.Width, 0.01f);
+            float used = fit.Rows * fit.CardHeight + (fit.Rows - 1) * CodexGrid.GapSize;
+            Assert.AreEqual(box.height - 2f * CodexGrid.Pad, used, 0.01f, "아래에 빈 띠가 남지 않는다");
+            Assert.AreEqual(-box.yMax + CodexGrid.Pad, fit.Top, 0.01f, "윗줄은 구역 칸 안쪽 위에서 시작한다");
+        }
     }
 }

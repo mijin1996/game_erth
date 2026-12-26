@@ -7,35 +7,39 @@ namespace Erth.UI {
     /// 기준 화면(640×360, 가운데 기준) 안에서 계산한다.
     /// </summary>
     public static class StoryBookLayout {
-        public static readonly Vector2 WindowSize = new Vector2(440f, 328f);
-        public static readonly Vector2 InnerSize = new Vector2(428f, 316f);
+        public static readonly Vector2 WindowSize = new Vector2(440f, 312f);
+        public static readonly Vector2 InnerSize = new Vector2(428f, 300f);
         public const float ContentWidth = 404f;
+        private const float Lift = -8f;   // 내용 높이에 맞춰 창을 줄이고 위아래 여백을 같게 — 모든 세로 자리에 더한다
+        private static Vector2 At(float x, float y) {
+            return new Vector2(x, y + Lift);
+        }
 
-        public static readonly Vector2 TitlePos = new Vector2(0f, 144f);
+        public static readonly Vector2 TitlePos = At(0f, 144f);
         public static readonly Vector2 TitleSize = new Vector2(180f, 24f);
-        public const float DividerY = 128f;
+        public static readonly float DividerY = 128f + Lift;
 
         public static readonly Vector2 LabelSize = new Vector2(ContentWidth, 14f);
-        public static readonly Vector2 ProgressLabelPos = new Vector2(0f, 114f);
-        public static readonly Vector2 PageRowPos = new Vector2(0f, 82f);
+        public static readonly Vector2 ProgressLabelPos = At(0f, 114f);
+        public static readonly Vector2 PageRowPos = At(0f, 82f);
         public static readonly Vector2 PageRowSize = new Vector2(ContentWidth, 46f);
         public static readonly Vector2 BarSize = new Vector2(ContentWidth, 8f);
-        public static readonly Vector2 ProgressBarPos = new Vector2(0f, 52f);
+        public static readonly Vector2 ProgressBarPos = At(0f, 52f);
 
-        public static readonly Vector2 NowPos = new Vector2(0f, 14f);
+        public static readonly Vector2 NowPos = At(0f, 14f);
         public static readonly Vector2 NowSize = new Vector2(ContentWidth, 46f);
 
-        public static readonly Vector2 StatRowPos = new Vector2(0f, -40f);
+        public static readonly Vector2 StatRowPos = At(0f, -40f);
         public static readonly Vector2 StatRowSize = new Vector2(ContentWidth, 44f);
-        public static readonly Vector2 XpLabelPos = new Vector2(0f, -76f);
-        public static readonly Vector2 XpBarPos = new Vector2(0f, -92f);
+        public static readonly Vector2 XpLabelPos = At(0f, -76f);
+        public static readonly Vector2 XpBarPos = At(0f, -92f);
 
-        public static readonly Vector2 FooterPos = new Vector2(0f, -112f);
+        public static readonly Vector2 FooterPos = At(0f, -112f);
         public static readonly Vector2 FooterSize = new Vector2(ContentWidth, 14f);
-        public static readonly Vector2 ZonesPos = new Vector2(0f, -130f);
-        public static readonly Vector2 SwitchPos = new Vector2(-ContentWidth * 0.5f + 52f, 144f);
+        public static readonly Vector2 ZonesPos = At(0f, -130f);
+        public static readonly Vector2 SwitchPos = At(-ContentWidth * 0.5f + 52f, 144f);
         public static readonly Vector2 SwitchSize = new Vector2(104f, 24f);
-        public static readonly Vector2 ClosePos = new Vector2(ContentWidth * 0.5f - 12f, 144f);
+        public static readonly Vector2 ClosePos = At(ContentWidth * 0.5f - 12f, 144f);
         public static readonly Vector2 CloseSize = new Vector2(24f, 24f);
 
         private const float CellGap = 6f;

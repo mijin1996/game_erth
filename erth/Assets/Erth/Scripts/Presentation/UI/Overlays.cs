@@ -32,8 +32,6 @@ namespace Erth.UI {
         public Button photoButton;
         public Button branchButton;
         public Button talentButton;
-        private const float MorningWidth = 160f;
-        private const float MorningGap = 24f;   // 카드 아래 (px)
         private Image talentIcon;
         private const float TalentIconSize = 20f;
         private const float TalentIconInset = 8f;
@@ -295,11 +293,32 @@ namespace Erth.UI {
                 nav.selectOnRight = NeighborButton(cards, slots, i, Vector2Int.right);
                 cards[slots[i].key].navigation = nav;
             }
+            var frame = PauseLayout.FrameFor(slots);   // 보이는 카드 높이에 맞춰 창을 줄이고 가운데에 둔다
             foreach (var slot in slots) {
                 var rect = (RectTransform)cards[slot.key].transform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = slot.pos;
+                rect.anchoredPosition = slot.pos + new Vector2(0f, frame.shiftY);
                 rect.sizeDelta = slot.size;
+            }
+            FitPauseWindow(frame);
+        }
+
+        // 틀 · 제목 · 구분선 · 요약 줄도 같은 만큼 옮기고 틀 크기를 줄인다
+        private void FitPauseWindow(PauseLayout.Frame frame) {
+            var t = pause.transform;
+            var shift = new Vector2(0f, frame.shiftY);
+            Resize(t.Find("Window Frame"), Vector2.zero, frame.outer);
+            Resize(t.Find("Window Inner"), Vector2.zero, frame.inner);
+            Resize(t.Find("Divider"), new Vector2(0f, PauseLayout.DividerY) + shift, null);
+            Resize(t.Find("Heading"), PauseLayout.TitlePos + shift, null);
+            Resize(statusLine.transform, PauseLayout.SummaryPos + shift, null);
+        }
+
+        private static void Resize(Transform piece, Vector2 pos, Vector2? size) {
+            var r = (RectTransform)piece;
+            r.anchoredPosition = pos;
+            if (size.HasValue) {
+                r.sizeDelta = size.Value;
             }
         }
 
@@ -563,6 +582,7 @@ namespace Erth.UI {
             var anchor = new Vector2(0.5f, 0.5f);
             var value = UiKit.Label(b.transform, "Value", anchor, new Vector2(SettingsLayout.ValueRight - SettingsLayout.ValueWidth * 0.5f, 0f), new Vector2(SettingsLayout.ValueWidth, 20f), 12, TextAnchor.MiddleRight, valueColor, "");
             value.alignment = TextAnchor.MiddleRight;
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;   // 값은 한 줄 — 줄 밖으로 두 줄 넘치지 않게
             return value;
         }
 
@@ -841,6 +861,9 @@ namespace Erth.UI {
 
         /// <summary>정산을 카드 모양으로: 제목 · 내일 할 일 · X 를 카드 안으로 옮긴다. 이미 카드면 그대로.</summary>
         public bool EnsureSummaryCard() {
+            if (summaryCard != null && summary != null) {
+                return SummaryCard.UpgradeOldSize((RectTransform)summaryCard.transform);
+            }
             if (summaryCard != null || summary == null) {
                 return false;
             }
@@ -866,8 +889,9 @@ namespace Erth.UI {
             if (morningButton != null || summaryCard == null) {
                 return false;
             }
-            morningButton = MenuButton(summaryCard.transform, "Morning", new Vector2(0.5f, 0f), new Vector2(0f, -MorningGap),
-                new Vector2(MorningWidth, 26f), "아침 시작", null);
+            morningButton = MenuButton(summaryCard.transform, "Morning", new Vector2(0.5f, 0f), new Vector2(0f, SummaryCard.MorningBottom),
+                SummaryCard.MorningSize, "아침 시작", null);
+            morningButton.GetComponentInChildren<Text>().fontSize = SummaryCard.MorningFont;
             return true;
         }
 
@@ -931,7 +955,7 @@ namespace Erth.UI {
             bigGoalClose.onClick.AddListener(CloseBigGoal);
             dexButton.onClick.AddListener(() => {
                 ClosePause();
-                Game.I.LifeScreen.OpenBook();
+                Game.I.LifeScreen.OpenBook(OpenPause);   // X 를 누르면 일시정지 창으로 돌아온다
             });
         }
 
