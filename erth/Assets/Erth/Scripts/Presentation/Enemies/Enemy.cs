@@ -41,6 +41,7 @@ namespace Erth.Enemies {
 
         private float SpeedFactor => Time.time < slowUntil ? 1f - Mathf.Clamp01(slowAmount) : 1f;
 
+        private float protectionSpeed = 1f;   // 초반 보호로 태어난 몬스터는 계속 느리다
         private bool isInvader;
         private float shootScale = 1f;
 
@@ -90,6 +91,10 @@ namespace Erth.Enemies {
             var e = go.AddComponent<Enemy>();
             e.Def = def;
             e.Hp = DifficultyService.MonsterHp(Game.I.DifficultyRule, def.Hp, def.IsBoss);
+            if (!def.IsBoss) {
+                e.Hp = EarlyProtectionService.MonsterHp(e.Hp, Game.I.IsEarlyProtected);
+                e.protectionSpeed = EarlyProtectionService.SpeedScale(Game.I.IsEarlyProtected);
+            }
             e.home = pos;
             e.shootTimer = 0.5f;
             e.bob = Random.value * 6f;
@@ -120,7 +125,7 @@ namespace Erth.Enemies {
             if (g == null || g.Paused) {
                 return;
             }
-            float dt = Time.deltaTime * SpeedFactor;
+            float dt = Time.deltaTime * SpeedFactor * protectionSpeed;
             hitTimer -= Time.deltaTime;
             bob += dt;
             var target = g.NearestActive(Position);

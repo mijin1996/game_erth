@@ -93,9 +93,54 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 초반에는_탄이_20퍼센트_느리다() {
-            Assert.AreEqual(0.8f, EarlyProtectionService.BulletScale(true), 0.0001f);
+        public void 초반에는_탄이_느리다() {
             Assert.AreEqual(1f, EarlyProtectionService.BulletScale(false), 0.0001f);
+        }
+
+        [Test]
+        public void 초반에는_몬스터_체력이_0점7배_반올림_최소_1이다() {
+            Assert.AreEqual(2, EarlyProtectionService.MonsterHp(3, true));
+            Assert.AreEqual(1, EarlyProtectionService.MonsterHp(1, true));
+            Assert.AreEqual(1, EarlyProtectionService.MonsterHp(2, true));
+            Assert.AreEqual(3, EarlyProtectionService.MonsterHp(3, false));
+        }
+
+        [Test]
+        public void 초반에는_몬스터가_느리고_새로_나오는_간격이_길다() {
+            Assert.AreEqual(0.7f, EarlyProtectionService.SpeedScale(true), 0.0001f);
+            Assert.AreEqual(1f, EarlyProtectionService.SpeedScale(false), 0.0001f);
+            Assert.AreEqual(4.8f, EarlyProtectionService.SpawnInterval(3.2f, true), 0.0001f);
+            Assert.AreEqual(3.2f, EarlyProtectionService.SpawnInterval(3.2f, false), 0.0001f);
+        }
+
+        [Test]
+        public void 초반에는_탄이_30퍼센트_느리고_받는_피해가_절반이다() {
+            Assert.AreEqual(0.7f, EarlyProtectionService.BulletScale(true), 0.0001f);
+            Assert.AreEqual(0.5f, EarlyProtectionService.DamageScale(true), 0.0001f);
+            Assert.AreEqual(1f, EarlyProtectionService.DamageScale(false), 0.0001f);
+        }
+
+        [Test]
+        public void 초반_보통은_12번_맞아야_체력_6이_닳는다() {
+            var normal = DifficultyService.Defaults[0];
+            float carry = 0f;
+            int total = 0;
+            int hits = 0;
+            while (total < 6) {
+                var hit = DifficultyService.Damage(normal, 1, carry, EarlyProtectionService.DamageScale(true));
+                total += hit.damage;
+                carry = hit.carry;
+                hits++;
+            }
+            Assert.AreEqual(12, hits);
+        }
+
+        [Test]
+        public void 부활_체력은_75퍼센트_올림이고_무적은_3초다() {
+            Assert.AreEqual(5, ReviveService.Hp(6));
+            Assert.AreEqual(8, ReviveService.Hp(10));
+            Assert.AreEqual(1, ReviveService.Hp(1));
+            Assert.AreEqual(3f, ReviveService.InvulnSeconds, 0.0001f);
         }
 
         // ---------- 모닥불 회복 ----------

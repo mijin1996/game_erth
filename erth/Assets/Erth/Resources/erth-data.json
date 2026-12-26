@@ -1997,9 +1997,9 @@
             "name": "이야기",
             "damagesBuildings": false,
             "goldLossScale": 0.2,
-            "damageTakenScale": 0.6,
-            "bulletSpeedScale": 0.8,
-            "monsterHpScale": 0.8,
+            "damageTakenScale": 0.5,
+            "bulletSpeedScale": 0.7,
+            "monsterHpScale": 0.6,
             "xpScale": 1.0
         },
         {

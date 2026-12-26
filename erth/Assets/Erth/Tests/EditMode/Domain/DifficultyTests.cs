@@ -47,11 +47,11 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 이야기는_다섯_번_맞으면_체력_3이_준다() {
+        public void 이야기는_두_번_맞으면_체력_1이_준다() {
             Assert.AreEqual(0, TotalDamage(Story, 1, 1));
             Assert.AreEqual(1, TotalDamage(Story, 2, 1));
-            Assert.AreEqual(3, TotalDamage(Story, 5, 1));
-            Assert.AreEqual(6, TotalDamage(Story, 10, 1));
+            Assert.AreEqual(2, TotalDamage(Story, 5, 1));
+            Assert.AreEqual(5, TotalDamage(Story, 10, 1));
         }
 
         [Test]
@@ -70,14 +70,14 @@ namespace Erth.Tests {
 
         [Test]
         public void 이야기의_탄은_느리다() {
-            Assert.AreEqual(80f, DifficultyService.BulletSpeed(Story, 100f), 0.0001f);
+            Assert.AreEqual(70f, DifficultyService.BulletSpeed(Story, 100f), 0.0001f);
             Assert.AreEqual(100f, DifficultyService.BulletSpeed(Normal, 100f), 0.0001f);
         }
 
         [Test]
         public void 이야기의_몬스터_체력은_반올림하고_1_아래로_내려가지_않는다() {
             Assert.AreEqual(2, DifficultyService.MonsterHp(Story, 3, false));
-            Assert.AreEqual(4, DifficultyService.MonsterHp(Story, 5, false));
+            Assert.AreEqual(3, DifficultyService.MonsterHp(Story, 5, false));
             Assert.AreEqual(1, DifficultyService.MonsterHp(Story, 1, false));
             Assert.AreEqual(3, DifficultyService.MonsterHp(Normal, 3, false));
         }
