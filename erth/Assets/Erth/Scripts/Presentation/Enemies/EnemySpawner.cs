@@ -88,7 +88,7 @@ namespace Erth.Enemies {
                 return;
             }
             var rules = g.Data.Rules;
-            timer = rules.SpawnInterval;
+            timer = EarlyProtectionService.SpawnInterval(rules.SpawnInterval, g.IsEarlyProtected);
             int alive = 0;
             foreach (var e in Enemy.All) {
                 if (!e.IsBoss) {

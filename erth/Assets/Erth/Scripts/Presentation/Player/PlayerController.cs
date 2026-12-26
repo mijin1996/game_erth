@@ -444,7 +444,7 @@ namespace Erth.Player {
             if (Invulnerable) {
                 return;
             }
-            var hit = DifficultyService.Damage(G.DifficultyRule, amount, damageCarry);
+            var hit = DifficultyService.Damage(G.DifficultyRule, amount, damageCarry, EarlyProtectionService.DamageScale(G.IsEarlyProtected));
             damageCarry = hit.carry;
             Hp -= hit.damage;
             invuln = D.Player.InvulnAfterHit;
@@ -474,8 +474,8 @@ namespace Erth.Player {
                 G.Fx.Sparkle(Position, new Color(0.48f, 0.83f, 0.42f));
             }
             if (ev == DownedEvent.Revived) {
-                Hp = Mathf.CeilToInt(MaxHp / 2f);
-                invuln = 1.5f;
+                Hp = ReviveService.Hp(MaxHp);
+                invuln = ReviveService.InvulnSeconds;
                 G.Fx.Play("revive", Position);
             } else if (ev == DownedEvent.BledOut) {
                 RespawnAtVillage(!G.IsPracticing);   // 연습 침공에서는 잃는 것이 없다
@@ -494,8 +494,8 @@ namespace Erth.Player {
             int lost = penalty ? G.Wallet.LoseFraction("gold", G.GoldLossFraction) : 0;
             Downed.Clear();
             damageCarry = 0f;
-            Hp = penalty ? Mathf.CeilToInt(MaxHp / 2f) : MaxHp;
-            invuln = 2f;
+            Hp = penalty ? ReviveService.Hp(MaxHp) : MaxHp;
+            invuln = ReviveService.InvulnSeconds;
             rollLeft = 0f;
             Z = 0f;
             transform.position = G.Map.Fire + new Vector2((Index == 0 ? -14f : 14f) * Map.Px, -20f * Map.Px);

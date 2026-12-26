@@ -11,7 +11,7 @@ namespace Erth.Domain.Service {
 
         public static readonly IReadOnlyList<DifficultySpec> Defaults = new[] {
             new DifficultySpec(DifficultyId.Normal, "보통", true, 1f),
-            new DifficultySpec(DifficultyId.Story, "이야기", false, 0.2f, 0.6f, 0.8f, 0.8f),
+            new DifficultySpec(DifficultyId.Story, "이야기", false, 0.2f, 0.5f, 0.7f, 0.6f),
             new DifficultySpec(DifficultyId.Challenge, "도전", true, 1.5f, 1.5f, 1.2f, 1.5f, 1.25f)
         };
 
@@ -54,8 +54,8 @@ namespace Erth.Domain.Service {
             return spec.DamagesBuildings ? baseCount : 0;
         }
 
-        public static (int damage, float carry) Damage(DifficultySpec spec, int amount, float carry) {
-            float total = carry + amount * spec.DamageTakenScale;
+        public static (int damage, float carry) Damage(DifficultySpec spec, int amount, float carry, float extraScale = 1f) {
+            float total = carry + amount * spec.DamageTakenScale * extraScale;
             int damage = (int)Math.Floor(total + ROUNDING_SLACK);
             return (damage, Math.Max(0f, total - damage));
         }
