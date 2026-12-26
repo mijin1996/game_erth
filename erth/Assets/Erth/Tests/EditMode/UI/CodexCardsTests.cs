@@ -144,21 +144,42 @@ namespace Erth.Tests.UI {
         public void 잠긴_칸은_자물쇠와_글_묶음이_칸_안에서_수직_가운데다() {
             var lockSize = new Vector2(9f, 11f);
             foreach (float height in new[] { 40f, 52f, 70f }) {
-                var stack = CodexGrid.LockedStack(height, lockSize);
+                foreach (float lineHeight in new[] { 11f, 22f }) {
+                    var stack = CodexGrid.LockedStack(height, lockSize, lineHeight);
 
-                float top = stack.LockTop;
-                float bottom = stack.LineTop + CodexGrid.LockedLineHeight;
-                Assert.AreEqual(height * 0.5f, (top + bottom) * 0.5f, 0.01f, "묶음 가운데 = 칸 가운데 (높이 " + height + ")");
-                Assert.AreEqual(stack.LockTop + lockSize.y * stack.Scale + CodexGrid.LockedGap, stack.LineTop, 0.01f, "글이 자물쇠 바로 아래");
-                Assert.GreaterOrEqual(top, 0f, "묶음이 칸 위로 나가지 않는다");
-                Assert.LessOrEqual(bottom, height + 0.01f, "묶음이 칸 아래로 나가지 않는다");
+                    float bottom = stack.LineTop + lineHeight;
+                    Assert.AreEqual(height * 0.5f, (stack.LockTop + bottom) * 0.5f, 0.01f, $"묶음 가운데 = 칸 가운데 (높이 {height}, 글 {lineHeight})");
+                    Assert.AreEqual(stack.LockTop + lockSize.y + CodexGrid.LockedGap, stack.LineTop, 0.01f, "글이 자물쇠 바로 아래");
+                }
             }
         }
 
         [Test]
-        public void 잠긴_칸의_자물쇠는_들어가는_한_크게_정수배로_키운다() {
-            Assert.AreEqual(2, CodexGrid.LockedStack(70f, new Vector2(9f, 11f)).Scale);
-            Assert.AreEqual(1, CodexGrid.LockedStack(40f, new Vector2(9f, 11f)).Scale);
+        public void 잠긴_칸의_자물쇠는_칸이_커도_같은_크기로_정중앙_묶음이다() {
+            var host = new GameObject("host", typeof(RectTransform));
+            try {
+                var sizes = new System.Collections.Generic.List<Vector2>();
+                foreach (var cell in new[] { new Vector2(140f, 110f), new Vector2(94f, 90f), new Vector2(60f, 44f) }) {
+                    var card = (RectTransform)new GameObject("card", typeof(RectTransform)).transform;
+                    card.SetParent(host.transform, false);
+                    card.sizeDelta = cell;
+                    var data = new CodexCard { Title = "?", Line = "히든을 만나면", IsLocked = true, HasIcon = true };
+                    CodexGrid.Fill(card, data, cell.x, cell.y);
+
+                    var icon = (RectTransform)card.Find(CodexGrid.LockIconName);
+                    var text = (RectTransform)card.Find(CodexGrid.LockTextName);
+                    sizes.Add(icon.sizeDelta);
+                    float groupTop = -icon.anchoredPosition.y;
+                    float groupBottom = -text.anchoredPosition.y + text.sizeDelta.y;
+                    Assert.AreEqual(cell.y * 0.5f, (groupTop + groupBottom) * 0.5f, 0.6f, "묶음이 칸 수직 가운데 " + cell);
+                    Assert.AreEqual(0f, icon.anchoredPosition.x, 0.001f, "자물쇠 수평 가운데");
+                    Assert.AreEqual(-icon.anchoredPosition.y + icon.sizeDelta.y + CodexGrid.LockedGap, -text.anchoredPosition.y, 0.01f, "글이 자물쇠 바로 아래");
+                }
+                Assert.IsTrue(sizes.All(sz => sz == sizes[0]), "자물쇠 크기는 모든 칸에서 같다");
+                Assert.LessOrEqual(sizes[0].y, 14f, "작은 크기");
+            } finally {
+                Object.DestroyImmediate(host);
+            }
         }
     }
 }

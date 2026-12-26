@@ -20,27 +20,26 @@ namespace Erth.UI {
         private static readonly Color UnknownText = new Color(0.58f, 0.69f, 0.76f, 1f);
         private static readonly Color LockedText = new Color(0.45f, 0.54f, 0.62f, 1f);   // 조건 글자는 더 흐리게
 
-        public const float LockedLineHeight = 22f;   // 조건 글 두 줄
-        public const float LockedGap = 3f;
+        public const float LockedGap = 4f;      // 자물쇠와 글 사이
+        public const float LockedMinLine = 11f;  // 글 한 줄의 최소 높이
+        public const string LockIconName = "Lock Icon";
+        public const string LockTextName = "Lock Text";
 
-        /// <summary>잠긴 칸 안의 자물쇠 + 조건 글 묶음 자리 — 묶음이 칸 수직 가운데. 위에서 내려온 거리와 자물쇠 정수 배율.</summary>
+        /// <summary>잠긴 칸 안의 자물쇠 + 조건 글 묶음 자리 — 묶음이 칸 수직 가운데. 위에서 내려온 거리. 자물쇠는 어떤 칸에서도 원래 크기 그대로.</summary>
         public readonly struct LockStack {
             public readonly float LockTop, LineTop;
-            public readonly int Scale;
 
-            public LockStack(float lockTop, float lineTop, int scale) {
+            public LockStack(float lockTop, float lineTop) {
                 LockTop = lockTop;
                 LineTop = lineTop;
-                Scale = scale;
             }
         }
 
-        public static LockStack LockedStack(float cardHeight, Vector2 lockSize) {
-            // 두 배가 글과 함께 칸에 들어가면 두 배, 아니면 그대로 (도트가 뭉개지지 않게 정수배)
-            int scale = lockSize.y * 2f + LockedGap + LockedLineHeight <= cardHeight - 2f * Pad ? 2 : 1;
-            float group = lockSize.y * scale + LockedGap + LockedLineHeight;
+        public static LockStack LockedStack(float cardHeight, Vector2 lockSize, float lineHeight) {
+            float line = Mathf.Max(lineHeight, LockedMinLine);
+            float group = lockSize.y + LockedGap + line;
             float top = (cardHeight - group) * 0.5f;
-            return new LockStack(top, top + lockSize.y * scale + LockedGap, scale);
+            return new LockStack(top, top + lockSize.y + LockedGap);
         }
 
         /// <summary>격자가 구역 칸(루트 기준 사각형, 위 가운데 원점)을 빈틈없이 채우게 폭 · 줄 높이 · 위에서 내려올 거리를 정한다.</summary>
@@ -78,18 +77,21 @@ namespace Erth.UI {
             return holder;
         }
 
-        // 잠긴 칸: 자물쇠를 크게, 조건 글을 바로 아래에 붙여 둘이 한 묶음으로 칸 가운데에 둔다
+        // 잠긴 칸: 작은 자물쇠 + 바로 아래 조건 글, 둘을 한 묶음으로 칸 수직 가운데에 둔다 (글이 두 줄이어도 묶음 전체가 가운데)
         private static void FillLocked(RectTransform card, CodexCard c, float w, float h) {
             var top = new Vector2(0.5f, 1f);
             var lockSprite = WorldArt.Lock();
-            var stack = LockedStack(h, lockSprite.rect.size);
-            var padlock = UiKit.Picture(card, "Lock", top, new Vector2(0f, -stack.LockTop), lockSprite.rect.size * stack.Scale, lockSprite);
-            padlock.raycastTarget = false;
-            var line = UiKit.Label(card, "Line", top, new Vector2(0f, -stack.LineTop), new Vector2(w - 4f, LockedLineHeight), LineSize, TextAnchor.UpperCenter, LockedText, c.Line);
+            var line = UiKit.Label(card, LockTextName, top, Vector2.zero, new Vector2(w - 4f, LockedMinLine), LineSize, TextAnchor.UpperCenter, LockedText, c.Line);
             UiKit.SetOutline(line, false);
+            float lineHeight = Mathf.Ceil(line.preferredHeight);
+            var stack = LockedStack(h, lockSprite.rect.size, lineHeight);
+            line.rectTransform.sizeDelta = new Vector2(w - 4f, Mathf.Max(lineHeight, LockedMinLine));
+            line.rectTransform.anchoredPosition = new Vector2(0f, -stack.LineTop);
+            var padlock = UiKit.Picture(card, LockIconName, top, new Vector2(0f, -stack.LockTop), lockSprite.rect.size, lockSprite);
+            padlock.raycastTarget = false;
         }
 
-        private static void Fill(RectTransform card, CodexCard c, float w, float h) {
+        public static void Fill(RectTransform card, CodexCard c, float w, float h) {
             var back = card.gameObject.AddComponent<Image>();
             back.color = c.IsFound ? FoundBack : UnknownBack;
             back.raycastTarget = false;
