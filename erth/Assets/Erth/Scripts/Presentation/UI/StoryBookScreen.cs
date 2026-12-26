@@ -27,7 +27,6 @@ namespace Erth.UI {
     public sealed class StoryBookScreen {
         private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
         private static readonly Color DoneBack = new Color(0.17f, 0.31f, 0.24f, 1f);
-        private static readonly Color SelectEdge = new Color(0.85f, 0.9f, 1f, 0.9f);   // 선택 표시는 1px 밝은 테두리
         private static readonly Color DimLabel = new Color(0.58f, 0.69f, 0.76f, 1f);
         public const string NowLabelName = "Now Label";
         public const string NowLabelText = "지금 할 일";
@@ -205,7 +204,7 @@ namespace Erth.UI {
                     icon.color = StatChip;
                     icon.rectTransform.sizeDelta = new Vector2(8f, 8f);
                 }
-                var level = Line(card.transform, "Level", new Vector2(8f, 6f), new Vector2(cells[i].size.x - 32f, 20f), 16, TextAnchor.MiddleCenter, UiKit.Paper, view.talentLevels[i].ToString());
+                var level = Line(card.transform, "Level", new Vector2(8f, 6f), new Vector2(cells[i].size.x - 32f, 20f), 12, TextAnchor.MiddleCenter, UiKit.Paper, "Lv " + view.talentLevels[i]);   // 이름(10)보다 살짝만 크게
                 UiKit.SetOutline(level, false);
                 Line(card.transform, "Name", new Vector2(0f, -12f), new Vector2(cells[i].size.x, 14f), 10, TextAnchor.MiddleCenter, UiKit.Gold, GrowthService.NameOf(id));
             }
@@ -240,20 +239,9 @@ namespace Erth.UI {
             fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
         }
 
-        // 지금 칸을 알리는 금색 테두리 (네 변)
+        // 지금 칸을 알리는 1px 연한 테두리 (네 변)
         private static void Edge(RectTransform card) {
-            const float w = 1f;
-            var gold = SelectEdge;
-            var sides = new[] { (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -w), Vector2.zero), (new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, w)),
-                (new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(w, 0f)), (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-w, 0f), Vector2.zero) };
-            foreach (var (min, max, offMin, offMax) in sides) {
-                var edge = UiKit.Fill(card, "Edge", gold);
-                edge.raycastTarget = false;
-                edge.rectTransform.anchorMin = min;
-                edge.rectTransform.anchorMax = max;
-                edge.rectTransform.offsetMin = offMin;
-                edge.rectTransform.offsetMax = offMax;
-            }
+            UiKit.SetSelectEdge(card, true);
         }
     }
 }

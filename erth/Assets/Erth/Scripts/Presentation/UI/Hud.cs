@@ -59,7 +59,7 @@ namespace Erth.UI {
         public Text lvArrow;
         public GameObject questDot;   // 오늘 의뢰를 아직 안 열어 봤으면 켜진다
 
-        private const float PanelMargin = 6f, LvPanelHeight = 36f;   // 날짜 · 행사 두 줄
+        private const float PanelMargin = 6f, PanelGap = 2f, LvPanelHeight = 36f;   // 날짜 · 행사 두 줄
         private bool lvOpen, questOpen, objectivePinned;
         private int questSeenDay = -1;
         private bool hasGoalNews;   // 새 목표를 아직 목표 창에서 안 봤으면
@@ -270,8 +270,8 @@ namespace Erth.UI {
         }
 
         /// <summary>
-        /// 편집하려고 화면 밖에 펼쳐 둔 창(날짜 · 의뢰 · 목표)은 실행 때 아이콘 줄 아래, 화면 오른쪽 끝에서 연다.
-        /// 화면 안에 놓은 창은 놓은 자리 그대로.
+        /// 편집하려고 화면 밖에 펼쳐 둔 창(날짜 · 의뢰 · 목표)은 실행 때 누른 아이콘 바로 아래, 아이콘 왼쪽 끝에 맞춰 연다.
+        /// 화면 안에 놓은 창은 놓은 자리 그대로. 아이콘의 실제 자리(월드 위치)를 기준으로 한다.
         /// </summary>
         public void DockPanels() {
             if (canvas == null || lvArrow == null) {
@@ -279,18 +279,29 @@ namespace Erth.UI {
             }
             Canvas.ForceUpdateCanvases();
             var space = (RectTransform)canvas.transform;
-            float top = Mathf.Min(Bounds(space, (RectTransform)lvArrow.transform.parent).yMin,
-                Bounds(space, (RectTransform)questButton.transform).yMin,
-                Bounds(space, (RectTransform)objectiveButton.transform).yMin) - 2f;
+            var lvIcon = (RectTransform)lvArrow.transform.parent;
+            var requestIcon = (RectTransform)questButton.transform;
+            var objectiveIcon = (RectTransform)objectiveButton.transform;
+            float top = Mathf.Min(Bounds(space, lvIcon).yMin, Bounds(space, requestIcon).yMin, Bounds(space, objectiveIcon).yMin) - PanelGap;
             var screen = space.rect;
-            foreach (var panel in new[] { lvPanel.transform, requestBox.transform, questTitle.transform.parent }) {
+            var docks = new[] { (lvPanel.transform, lvIcon), (requestBox.transform, requestIcon), (questTitle.transform.parent, objectiveIcon) };
+            foreach (var (panel, icon) in docks) {
                 var window = (RectTransform)panel;
                 var now = Bounds(space, window);
                 if (now.xMin >= screen.xMin && now.xMax <= screen.xMax && now.yMin >= screen.yMin && now.yMax <= screen.yMax) {
                     continue;
                 }
-                window.position += space.TransformVector(new Vector2(screen.xMax - PanelMargin - now.xMax, top - now.yMax));
+                var target = DockedTopLeft(Bounds(space, icon), top, now.size, screen, PanelMargin);
+                window.position += space.TransformVector(new Vector2(target.x - now.xMin, target.y - now.yMax));
             }
+        }
+
+        /// <summary>창의 왼쪽 위 자리: 아이콘 왼쪽 끝에 맞추고 화면 가장자리에서 안쪽으로 보정한다. top 은 아이콘 줄 아래 높이.</summary>
+        public static Vector2 DockedTopLeft(Rect icon, float top, Vector2 size, Rect screen, float margin) {
+            float x = Mathf.Min(icon.xMin, screen.xMax - margin - size.x);
+            x = Mathf.Max(x, screen.xMin + margin);
+            float y = Mathf.Max(top, screen.yMin + margin + size.y);
+            return new Vector2(x, y);
         }
 
         private static Rect Bounds(RectTransform space, RectTransform r) {

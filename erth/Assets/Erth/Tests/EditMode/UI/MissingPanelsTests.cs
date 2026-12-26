@@ -89,7 +89,7 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual(Deep(row, "Page 2").GetComponent<Image>().color, now.GetComponent<Image>().color, "다른 칸과 같은 어두운 카드 색");
                 Assert.AreEqual(StoryBookScreen.NowLabelText, now.Find(StoryBookScreen.NowLabelName).GetComponent<Text>().text);
                 Assert.AreEqual(Color.white, now.Find("Now Title").GetComponent<Text>().color);
-                var selected = Deep(row, "Page 2").Cast<Transform>().Where(c => c.name == "Edge").ToList();
+                var selected = Deep(row, "Page 2").Cast<Transform>().Where(c => c.name == UiKit.SelectEdgeName).ToList();
                 Assert.AreEqual(4, selected.Count, "지금 이야기 칸만 테두리");
                 Assert.AreEqual(1f, selected.Max(e => Mathf.Max(Mathf.Abs(((RectTransform)e).offsetMin.x), Mathf.Abs(((RectTransform)e).offsetMin.y), Mathf.Abs(((RectTransform)e).offsetMax.x), Mathf.Abs(((RectTransform)e).offsetMax.y))), 0.001f, "1px");
                 Assert.IsFalse(row.Find("Level Label").gameObject.activeSelf, "레벨 글은 숨김");
