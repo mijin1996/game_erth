@@ -533,6 +533,10 @@ namespace Erth.UI {
                 return;
             }
             settingsArranged = true;
+            if (IsBaked(settings)) {
+                AdoptSettings();
+                return;
+            }
             var ys = SettingsLayout.Rows();
             var center = new Vector2(0.5f, 0.5f);
             var rowSize = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
@@ -717,14 +721,7 @@ namespace Erth.UI {
             }
             var stats = CodexCards.ClearStats(min, g.Kills, g.Grazes, g.Combos, g.Village.VillageLevel, g.Village.Charm, g.FoundCombos.Count, g.Data.Magic.Combos.Count);
             clearGrid = CodexGrid.Build(clear.transform, "Clear Stats", ClearGridTop, ClearGridWidth, 4, ClearCardHeight, stats);
-            // 씬에 저장된 옛 자리는 덮어쓴다 (기록 카드 아래로) — 씬에 새 자리를 구워 두면 이 덮어쓰기를 걷어낸다
-            foreach (var (button, y) in new[] { (keepButton, -100f), (clearTitleButton, -132f) }) {
-                ((RectTransform)button.transform).anchoredPosition = new Vector2(0f, y);
-                CardButton.ApplyPlain(button);
-            }
-            var clearMessage = clearText.rectTransform;
-            clearMessage.anchoredPosition = new Vector2(0f, -45f);
-            clearMessage.sizeDelta = new Vector2(500f, 60f);
+            ApplyClearLayout();   // 씬에 구워진 자리가 있으면 그대로 둔다
             ShowEndingArt(isEnding);
             clearText.text = isEnding ? "잿빛 왕에게 불씨를 나눠 주었어요. 이야기는 끝났지만 섬은 계속 자라요 — 마을과 도감을 마음껏 채워 보세요." : "이야기책을 모두 채웠어요. 마을과 도감은 계속 채울 수 있어요.";
             g.Sfx.Play("win");

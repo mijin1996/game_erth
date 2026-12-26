@@ -31,6 +31,7 @@ namespace Erth.EditorTools {
             bool changed = false;
             if (overlays != null && overlays.canvas != null) {
                 changed |= PlaceStoryBook(overlays);
+                changed |= overlays.BakeLayouts();   // 끝 창 · 설정 창의 자리를 씬에 굽는다 (한 번 구우면 이후 열 때 덮어쓰지 않는다)
             }
             if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
                 hud.EnsureWarn();
