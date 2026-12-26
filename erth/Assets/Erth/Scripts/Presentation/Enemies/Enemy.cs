@@ -103,7 +103,7 @@ namespace Erth.Enemies {
             e.sr = body.AddComponent<SpriteRenderer>();
             var markGo = new GameObject("Mark");
             markGo.transform.SetParent(go.transform, false);
-            markGo.transform.localPosition = new Vector3(0f, def.IsBoss ? 2.4f : 0.95f, 0f);
+            markGo.transform.localPosition = new Vector3(0f, MarkHeight(def.IsBoss), 0f);
             e.markRenderer = markGo.AddComponent<SpriteRenderer>();
             e.markRenderer.sortingOrder = 29000;
             go.AddComponent<YSort>();
@@ -626,13 +626,19 @@ namespace Erth.Enemies {
             return Def.Pattern == BulletPattern.Charge && FileArt.Boar() == null ? new Color(0.72f, 0.5f, 0.3f) : Color.white;
         }
 
+        public const float MarkHeightNormal = 0.95f;
+        public const float MarkHeightBoss = 2.4f;
+
+        /// <summary>머리 위 속성 구슬의 높이 — 흔들리지 않고 늘 같다.</summary>
+        public static float MarkHeight(bool isBoss) => isBoss ? MarkHeightBoss : MarkHeightNormal;
+
         private void RefreshMark() {
             var g = Game.I;
             var spec = Mark.IsActive(Time.time) ? g.Data.Magic.FindElement(Mark.Element) : null;
             markRenderer.enabled = spec != null && !(Mark.ExpiresAt - Time.time < 1f && Mathf.FloorToInt(Time.time * 10f) % 2 == 0);
             if (spec != null) {
                 markRenderer.sprite = SpellArt.MarkOrb(spec);
-                markRenderer.transform.localPosition = new Vector3(0f, (IsBoss ? 2.4f : 0.95f) + Mathf.Sin(Time.time * 5f) * Map.Px, 0f);
+                markRenderer.transform.localPosition = new Vector3(0f, MarkHeight(IsBoss), 0f);   // 흔들리지 않는 고정 높이
             }
         }
 
