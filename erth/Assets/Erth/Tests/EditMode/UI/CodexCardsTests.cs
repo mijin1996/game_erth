@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
@@ -76,6 +77,56 @@ namespace Erth.Tests.UI {
             var cards = CodexCards.Collection(0, 0);
             var sea = cards.First(c => c.Item == ItemId.Seafish);
             StringAssert.Contains("바다", sea.Line);
+        }
+
+        private static ElementSpec Element(string id, string spell, UnlockType type, int value) {
+            return new ElementSpec(id, id, id, spell, SpellShape.Bolt, new[] { "#111111", "#222222", "#333333" }, 3, 4, 1f, 1f, 1f, 0f, 0f, type, value, "설명", "배웠다");
+        }
+
+        [Test]
+        public void 못_연_속성_마법_칸은_이름을_가리고_자물쇠와_열리는_조건_한_줄만_보인다() {
+            var elements = new[] { Element("fire", "불꽃", UnlockType.Page, 2), Element("wind", "바람", UnlockType.Stage, 0) };
+
+            var cards = CodexCards.Elements(elements, new HashSet<string>(), i => "곰 아저씨네 빵 냄새");
+
+            foreach (var card in cards) {
+                Assert.IsTrue(card.IsLocked, card.Line);
+                Assert.IsEmpty(card.Title, "이름은 가린다");
+                StringAssert.DoesNotContain("아직", card.Title + card.Line);
+                StringAssert.DoesNotContain("?", card.Title + card.Line);
+            }
+            Assert.AreEqual("'곰 아저씨네 빵 냄새' 완성 시", cards[0].Line);
+            Assert.AreEqual("하루를 만나면", cards[1].Line);
+        }
+
+        [Test]
+        public void 연_속성_마법_칸은_자물쇠가_없고_이름_설명_마나가_그대로다() {
+            var cards = CodexCards.Elements(new[] { Element("fire", "불꽃", UnlockType.Page, 2) }, new HashSet<string> { "fire" }, i => "");
+
+            Assert.IsFalse(cards[0].IsLocked);
+            Assert.AreEqual("불꽃", cards[0].Title);
+            Assert.AreEqual("설명 · 마나 3", cards[0].Line);
+        }
+
+        [Test]
+        public void 못_찾은_조합_마법_칸은_이름만_가리고_재료는_그대로_보인다() {
+            var combos = new[] { new ComboSpec("fire", "wind", "blaze", "불길", ComboShape.Burst, 5, 1f, 1f, 1, new[] { "#444444" }) };
+
+            var cards = CodexCards.Combos(combos, id => id == "fire" ? "불꽃" : "바람", new HashSet<string>());
+            var found = CodexCards.Combos(combos, id => id == "fire" ? "불꽃" : "바람", new HashSet<string> { "blaze" });
+
+            Assert.IsTrue(cards[0].IsLocked);
+            Assert.IsEmpty(cards[0].Title);
+            Assert.AreEqual("불꽃 + 바람", cards[0].Line);
+            Assert.IsFalse(found[0].IsLocked);
+            Assert.AreEqual("불길", found[0].Title);
+        }
+
+        [Test]
+        public void 수집_도감의_못_얻은_칸은_자물쇠가_아니라_실루엣_그대로다() {
+            foreach (var card in CodexCards.Collection(0, 0)) {
+                Assert.IsFalse(card.IsLocked, card.Line);
+            }
         }
     }
 }

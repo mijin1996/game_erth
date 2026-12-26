@@ -465,8 +465,9 @@ namespace Erth.UI {
 
         private void RefreshSettings() {
             var s = Game.I.Settings;
-            UiKit.SetButtonText(difficultyButton, CharacterCreator.DifficultyLabel(Game.I.DifficultyRule));
             ArrangeSettings();
+            UiKit.SetButtonText(difficultyButton, "난이도");
+            difficultyPill.text = SettingsLayout.DifficultyValue(Game.I.DifficultyRule);
             musicText.text = $"{Mathf.RoundToInt(s.Music * 100f)}%";
             sfxText.text = $"{Mathf.RoundToInt(s.Sfx * 100f)}%";
             FillPips(musicPips, s.Music);
@@ -478,7 +479,7 @@ namespace Erth.UI {
         }
 
         private Image[] musicPips, sfxPips;
-        private Text shakePill, fullPill;
+        private Text shakePill, fullPill, difficultyPill;
         private bool settingsArranged;
         private static readonly Color PipOn = new Color(1f, 0.82f, 0.25f, 1f);
         private static readonly Color PipOff = new Color(0.1f, 0.11f, 0.19f, 1f);
@@ -530,9 +531,9 @@ namespace Erth.UI {
             }
             musicPips = pipSets[0];
             sfxPips = pipSets[1];
-            shakePill = ToggleRow(shakeButton, ys[2], "shake", Pal.Hex("#f4a261"));
-            fullPill = ToggleRow(fullButton, ys[3], "full", Pal.Hex("#5fb4e8"));
-            CardRow(difficultyButton, ys[4], "level", Pal.Hex("#e8432f"));
+            shakePill = ValueRow(shakeButton, ys[2], UiKit.Good);
+            fullPill = ValueRow(fullButton, ys[3], UiKit.Good);
+            difficultyPill = ValueRow(difficultyButton, ys[4], UiKit.Gold);
             LinkSettingsRows();
         }
 
@@ -549,20 +550,20 @@ namespace Erth.UI {
             }
         }
 
-        private static Button CardRow(Button b, float y, string icon, Color chip) {
+        // 이름은 줄 가운데, 값은 오른쪽 (음량 퍼센트와 같은 오른쪽 끝). 색 칩 · 그림 없이 글자만
+        private static Text ValueRow(Button b, float y, Color valueColor) {
             var r = (RectTransform)b.transform;
             r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
             r.anchoredPosition = new Vector2(0f, y);
             r.sizeDelta = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
-            CardButton.Apply(b, icon, chip);
-            return b;
-        }
-
-        private static Text ToggleRow(Button b, float y, string icon, Color chip) {
-            CardRow(b, y, icon, chip);
-            var pill = UiKit.Label(b.transform, "Value", new Vector2(1f, 0.5f), new Vector2(-34f, 0f), new Vector2(60f, 20f), 12, TextAnchor.MiddleRight, UiKit.Good, "켜짐");
-            pill.alignment = TextAnchor.MiddleRight;
-            return pill;
+            CardButton.ApplyPlain(b);
+            var name = b.GetComponentInChildren<Text>();
+            name.fontSize = CardButton.NameSize;
+            name.alignment = TextAnchor.MiddleCenter;
+            var anchor = new Vector2(0.5f, 0.5f);
+            var value = UiKit.Label(b.transform, "Value", anchor, new Vector2(SettingsLayout.ValueRight - SettingsLayout.ValueWidth * 0.5f, 0f), new Vector2(SettingsLayout.ValueWidth, 20f), 12, TextAnchor.MiddleRight, valueColor, "");
+            value.alignment = TextAnchor.MiddleRight;
+            return value;
         }
 
         private void LinkSettingsRows() {
