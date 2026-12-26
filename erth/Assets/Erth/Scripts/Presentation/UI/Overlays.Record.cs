@@ -16,7 +16,8 @@ namespace Erth.UI {
         private bool recordFromPause, recordSwitching, recordWired;
         private readonly object recordPauseKey = new object();   // 게임 중에 B 로 열었을 때의 멈춤 표
 
-        private Button recordHaru, recordBranch;
+        private GoalScreen goalScreen;
+        private Button recordHaru;
 
         public bool IsRecordOpen { get; private set; }
 
@@ -34,16 +35,15 @@ namespace Erth.UI {
             WireRecord();
         }
 
-        // 일시정지에서 옮겨 온 하루와 함께 · 목표 갈래: 탭 줄 양옆의 작은 단추 (해금됐을 때만 보인다)
+        // 일시정지에서 옮겨 온 하루와 함께: 탭 줄 오른쪽의 작은 단추 (동료 기능이라 목표 탭에 넣지 않고, 탭을 늘리지도 않는다)
         private void EnsureRecordExtras() {
-            if (recordHaru != null && recordBranch != null) {
+            if (recordHaru != null) {
                 return;
             }
             var strip = recordTabs.Strip;
-            recordHaru = strip.Find("Haru") != null ? strip.Find("Haru").GetComponent<Button>() : ExtraButton(strip, "Haru", -RecordLayout.ExtraCenterX);
-            recordBranch = strip.Find("Branch") != null ? strip.Find("Branch").GetComponent<Button>() : ExtraButton(strip, "Branch", RecordLayout.ExtraCenterX);
+            var found = strip.Find("Haru");
+            recordHaru = found != null ? found.GetComponent<Button>() : ExtraButton(strip, "Haru", RecordLayout.ExtraCenterX);
             recordHaru.gameObject.SetActive(false);
-            recordBranch.gameObject.SetActive(false);
             recordWired = false;
         }
 
@@ -59,9 +59,6 @@ namespace Erth.UI {
             bool hasHaru = g.Mode == GameMode.Solo && g.Companion.Joined;
             recordHaru.gameObject.SetActive(hasHaru);
             UiKit.SetButtonText(recordHaru, "하루와 함께: " + (g.Companion.Resting ? "꺼짐" : "켜짐"));
-            recordBranch.gameObject.SetActive(g.IsBranchUnlocked);
-            var spec = BranchService.Find(g.Data.Branches, g.Branch.Selected);
-            UiKit.SetButtonText(recordBranch, "목표 갈래: " + (spec == null ? "고르기" : spec.Name));
         }
 
         /// <summary>탭 · 재능 칸의 누름 소리 — 씬에서 불러온 버튼에도 붙도록 Bind 가 한 번 부른다.</summary>
@@ -73,7 +70,6 @@ namespace Erth.UI {
                 button.onClick.AddListener(() => playClick());
             }
             recordHaru.onClick.AddListener(() => playClick());
-            recordBranch.onClick.AddListener(() => playClick());
         }
 
         private void WireRecord() {
@@ -86,13 +82,6 @@ namespace Erth.UI {
                     return;
                 }
                 ToggleHaru();
-                RefreshRecordExtras(Game.I);
-            });
-            recordBranch.onClick.AddListener(() => {
-                if (Game.I == null) {
-                    return;
-                }
-                NextBranch();
                 RefreshRecordExtras(Game.I);
             });
             for (int i = 0; i < recordTabs.Tabs.Length; i++) {
@@ -154,6 +143,10 @@ namespace Erth.UI {
                     storyBook.Open();
                     UiKit.Select(storyBook.CloseButton);
                     break;
+                case RecordTab.Goal:
+                    ShowGoal(g);
+                    UiKit.Select(goalScreen.Rows[goalScreen.FirstRow(g.Branch)]);
+                    break;
                 case RecordTab.Magic:
                     codexText.gameObject.SetActive(false);
                     BuildCodexCards(g);
@@ -172,10 +165,37 @@ namespace Erth.UI {
             RefreshRecordExtras(g);
         }
 
+        // 목표 창은 게임 데이터(갈래)가 있어야 만들 수 있어 처음 열 때 만든다 (씬에 있으면 그것을 쓴다)
+        private void EnsureGoal(Game g) {
+            if (goalScreen != null && goalScreen.Root != null) {
+                return;
+            }
+            goalScreen = GoalScreen.Build(canvas.transform, g.Data.Branches, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
+            for (int i = 0; i < goalScreen.Rows.Length; i++) {
+                int row = i;
+                goalScreen.Rows[i].onClick.AddListener(() => playClick());
+                goalScreen.Rows[i].onClick.AddListener(() => {
+                    var game = Game.I;
+                    if (game == null) {
+                        return;
+                    }
+                    game.SelectBranch(goalScreen.IdAt(row));
+                    ShowGoal(game);
+                    UiKit.Select(goalScreen.Rows[row]);
+                });
+            }
+        }
+
+        private void ShowGoal(Game g) {
+            EnsureGoal(g);
+            goalScreen.Show(g.Data.Branches, g.Branch, g.Village.Count, g.IsBranchUnlocked);
+        }
+
         private void HideRecordContent(Game g) {
             storyBook.Close();
             codex.SetActive(false);
             talentScreen.Hide();
+            goalScreen?.Hide();
             if (g.LifeScreen != null && g.LifeScreen.IsOpen) {
                 recordSwitching = true;   // 탭을 옮기려고 닫는 것은 기록 창을 닫는 일이 아니다
                 g.LifeScreen.Close();
