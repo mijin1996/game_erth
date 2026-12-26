@@ -58,11 +58,11 @@ namespace Erth.Story {
             var w = g.Data.World;
             // 할머니 · 보리 자리는 플레이 씬 MapPreview 의 표식(옮기면 그대로), 없으면 기본 자리
             var grandmaSpot = MapMarker.PositionOr(MapMarkerKind.Grandma, g.Map.Fire + new Vector2(-28f, -2f) * Map.Px);
-            grandma = Npc.Create(transform, "grandma", new[] { WorldArt.Grandma(0), WorldArt.Grandma(1) }, grandmaSpot, 1.3f);
+            grandma = Npc.Create(transform, "grandma", new[] { WorldArt.Grandma(0), WorldArt.Grandma(1) }, grandmaSpot, GrandmaMarkerHeight);
             // 모모는 모닥불 그 자체 — 몸 스프라이트 없이 대화 지점만 둔다.
             momo = Npc.Create(transform, "momo", new Sprite[] { null }, g.Map.Fire + Vector2.down * 0.3f, 0.9f);
             var haruFrames = HeroArt.Build(Look.Haru, g.Data.Look);
-            haru = Npc.Create(transform, "haru", haruFrames.Idle, g.Map.Tile(w.Ruin.X, w.Ruin.Y) + Vector2.down * 0.3f, 1.6f);
+            haru = Npc.Create(transform, "haru", haruFrames.Idle, g.Map.Tile(w.Ruin.X, w.Ruin.Y) + Vector2.down * 0.3f, HaruMarkerHeight);
             haru.SetFps(2.2f);
             haru.transform.localScale = new Vector3(-1f, 1f, 1f);
             bori = Npc.Create(transform, "bori", new[] { WorldArt.Bori(0, false), WorldArt.Bori(1, false) }, BoriSpot(), 1.6f);
@@ -96,7 +96,13 @@ namespace Erth.Story {
         }
 
         /// <summary>안내 화살표가 가리킬 할머니 자리.</summary>
-        public Vector2 GrandmaPosition => grandma.transform.position;
+        private const float GrandmaMarkerHeight = 1.3f, HaruMarkerHeight = 1.6f;
+
+        /// <summary>안내 화살표가 가리킬 자리: 머리 위 말풍선보다 위.</summary>
+        public Vector2 GrandmaMarkTop => (Vector2)grandma.transform.position + Vector2.up * Npc.BubbleTop(GrandmaMarkerHeight);
+
+        /// <summary>폐허에서 기다리는 하루 머리 위 말풍선보다 위.</summary>
+        public Vector2 HaruMarkTop => (Vector2)haru.transform.position + Vector2.up * Npc.BubbleTop(HaruMarkerHeight);
 
         public void PlayIntro() {
             if (story.Stage == StoryStage.Intro) {
