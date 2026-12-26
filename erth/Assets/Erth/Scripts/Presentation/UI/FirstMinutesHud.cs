@@ -18,12 +18,16 @@ namespace Erth.UI {
         private const float RewardFade = 0.4f;
         private const int RewardFontSize = 34;
         private const float ArrowBob = 5f;               // 화살표가 까딱이는 폭 (px)
-        private const float ArrowLift = 1.5f;            // 대상 위로 띄우는 높이 (칸)
+        private const float ArrowGap = 0.15f;            // 가리킬 자리(말풍선 · 머리 위)에서 더 띄우는 높이 (칸)
         private const float EdgeInset = 0.07f;           // 화면 밖일 때 가장자리에서 들이는 정도 (화면 비율)
-        private const float ArrowScale = 4f;             // 도트 한 칸 = 화면 4px
+        private const float ArrowScale = 2f;             // 도트 한 칸 = 기준 화면 2px (11×9 도트 → 22×18)
+        private const int ArrowDotsWide = 11, ArrowDotsHigh = 9;
         private const int KeySize = 44;
 
-        private Canvas canvas;
+        /// <summary>화살표 기본 크기 (기준 화면 px). 씬의 `Guide Arrow` 크기가 있으면 그 값이 우선.</summary>
+        public static readonly Vector2 DefaultArrowSize = new Vector2(ArrowDotsWide, ArrowDotsHigh) * ArrowScale;
+
+        public Canvas canvas;
         private RectTransform moveRoot, keyRoot;
         private CanvasGroup moveGroup;
         private Image arrow;
@@ -55,29 +59,41 @@ namespace Erth.UI {
 
         // ---------- 만들기 ----------
         private void Build() {
-            // 씬에 같은 이름 캔버스가 있으면 그것을 쓴다 (없을 때만 만든다)
-            var placed = transform.Find("FirstMinutesCanvas");
-            canvas = placed != null ? placed.GetComponent<Canvas>() : UiKit.MakeCanvas(transform, "FirstMinutesCanvas", CanvasOrder);
+            if (canvas == null) {
+                var placed = transform.Find("FirstMinutesCanvas");
+                canvas = placed != null ? placed.GetComponent<Canvas>() : UiKit.MakeCanvas(transform, "FirstMinutesCanvas", CanvasOrder);
+            }
             canvas.GetComponent<GraphicRaycaster>().enabled = false;   // 눌림은 뒤 화면으로
             UiKit.FitDevice(canvas);
-            var c = new Vector2(0.5f, 0.5f);
-            moveRoot = Piece("Move Hint") ?? UiKit.Area(canvas.transform, "Move Hint", c, Vector2.zero, new Vector2(1f, 1f));
-            moveGroup = moveRoot.GetComponent<CanvasGroup>() ?? moveRoot.gameObject.AddComponent<CanvasGroup>();
-            keyRoot = Piece("Key Hint") ?? UiKit.Area(canvas.transform, "Key Hint", c, Vector2.zero, new Vector2(1f, 1f));
-            var arrowRect = Piece("Guide Arrow") ?? UiKit.Area(canvas.transform, "Guide Arrow", c, Vector2.zero, new Vector2(1f, 1f));
-            arrow = arrowRect.GetComponent<Image>() ?? arrowRect.gameObject.AddComponent<Image>();
-            arrow.sprite = ArrowSprite();
-            arrow.color = UiKit.Gold;
-            arrow.raycastTarget = false;
-            arrow.rectTransform.sizeDelta = new Vector2(arrow.sprite.rect.width, arrow.sprite.rect.height) * ArrowScale;
-            var placedReward = Piece("Reward");
-            reward = placedReward != null ? placedReward.GetComponent<Text>() : UiKit.Label(canvas.transform, "Reward", c, Vector2.zero, new Vector2(520f, 60f), RewardFontSize, TextAnchor.MiddleCenter, UiKit.Gold);
-            UiKit.SetOutline(reward, false);
-            reward.horizontalOverflow = HorizontalWrapMode.Overflow;
+            CreateLayout(canvas.transform);
+            // 그림은 실행 때 그리므로 비어 있을 때만 채운다 (크기 · 색은 씬 값 그대로)
+            if (arrow.sprite == null) {
+                arrow.sprite = ArrowSprite();
+            }
             moveRoot.gameObject.SetActive(false);
             keyRoot.gameObject.SetActive(false);
             arrow.gameObject.SetActive(false);
             reward.gameObject.SetActive(false);
+        }
+
+        /// <summary>안내 조각을 canvasT 아래에 놓는다 — 이미 있는 조각은 그대로 둔다 (씬에서 고친 크기 · 색이 우선). 편집기(씬에 빠진 조각 채우기)와 실행 때 같이 쓴다.</summary>
+        public void CreateLayout(Transform canvasT) {
+            canvas = canvasT.GetComponent<Canvas>();
+            var c = new Vector2(0.5f, 0.5f);
+            moveRoot = Piece("Move Hint") ?? UiKit.Area(canvasT, "Move Hint", c, Vector2.zero, new Vector2(1f, 1f));
+            moveGroup = moveRoot.GetComponent<CanvasGroup>() ?? moveRoot.gameObject.AddComponent<CanvasGroup>();
+            keyRoot = Piece("Key Hint") ?? UiKit.Area(canvasT, "Key Hint", c, Vector2.zero, new Vector2(1f, 1f));
+            var arrowRect = Piece("Guide Arrow");
+            if (arrowRect == null) {
+                arrowRect = UiKit.Area(canvasT, "Guide Arrow", c, Vector2.zero, DefaultArrowSize);
+                arrowRect.gameObject.AddComponent<Image>().color = UiKit.Gold;
+            }
+            arrow = arrowRect.GetComponent<Image>() ?? arrowRect.gameObject.AddComponent<Image>();
+            arrow.raycastTarget = false;
+            var placedReward = Piece("Reward");
+            reward = placedReward != null ? placedReward.GetComponent<Text>() : UiKit.Label(canvasT, "Reward", c, Vector2.zero, new Vector2(520f, 60f), RewardFontSize, TextAnchor.MiddleCenter, UiKit.Gold);
+            UiKit.SetOutline(reward, false);
+            reward.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
 
         private RectTransform Piece(string name) {
@@ -89,7 +105,7 @@ namespace Erth.UI {
             if (arrowSprite != null) {
                 return arrowSprite;
             }
-            const int width = 11, headRows = 6, shaftRows = 3;
+            const int width = ArrowDotsWide, headRows = 6, shaftRows = ArrowDotsHigh - 6;
             int height = headRows + shaftRows;
             var tex = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < height; y++) {
@@ -110,7 +126,7 @@ namespace Erth.UI {
             if (g == null || !g.Running) {
                 return;
             }
-            if (canvas == null) {
+            if (arrow == null) {
                 Build();
             }
             // 대화 · 메뉴가 열려 있으면 모두 숨김 (보상 말은 닫힌 뒤에 보인다)
@@ -199,7 +215,7 @@ namespace Erth.UI {
             if (!target.HasValue || Camera.main == null) {
                 return;
             }
-            var view = Camera.main.WorldToViewportPoint(target.Value + Vector2.up * ArrowLift);
+            var view = Camera.main.WorldToViewportPoint(target.Value + Vector2.up * ArrowGap);
             bool inside = view.z > 0f && view.x > EdgeInset && view.x < 1f - EdgeInset && view.y > EdgeInset && view.y < 1f - EdgeInset;
             var rect = arrow.rectTransform;
             var anchor = new Vector2(view.x, view.y);

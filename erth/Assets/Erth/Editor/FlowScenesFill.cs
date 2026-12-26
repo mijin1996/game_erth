@@ -165,6 +165,7 @@ namespace Erth.EditorTools {
             changed |= FillTouch(scene);
             changed |= FillBuildArrows(scene);
             changed |= FillGuide(scene);
+            changed |= FillFirstMinutes(scene);
             if (changed) {
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
@@ -358,6 +359,18 @@ namespace Erth.EditorTools {
             guide.canvas = UiKit.MakeCanvas(guide.transform, "GuideCanvas", 120);
             guide.CreateLayout(guide.canvas.transform);
             EditorUtility.SetDirty(guide);
+            return true;
+        }
+
+        // 첫 5분 안내 조각(노란 화살표 · 움직이기 그림 자리 · 보상 글)을 씬에 놓는다. 크기 · 색은 씬에서 고치고, 코드는 위치만 정한다
+        private static bool FillFirstMinutes(Scene scene) {
+            var hud = FindOrAddSlot<FirstMinutesHud>(scene, SceneNames.FirstMinutes);
+            if (hud == null || hud.canvas != null) {
+                return false;
+            }
+            hud.canvas = UiKit.MakeCanvas(hud.transform, "FirstMinutesCanvas", 40);
+            hud.CreateLayout(hud.canvas.transform);
+            EditorUtility.SetDirty(hud);
             return true;
         }
 
