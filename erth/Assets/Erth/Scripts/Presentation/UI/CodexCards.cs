@@ -95,6 +95,7 @@ namespace Erth.UI {
                 new ControlCard { Key = "E", Line = "속성 바꾸기 · 요리" },
                 new ControlCard { Key = "Q", Line = "무기 바꾸기" },
                 new ControlCard { Key = "Z", Line = "건설" },
+                new ControlCard { Key = "B", Line = "기록 (이야기 · 마법 · 수집 · 재능)" },
                 new ControlCard { Key = "Esc", Line = "메뉴" },
                 new ControlCard { Key = "마우스", Line = "왼쪽 공격 · 오른쪽 마법" },
                 new ControlCard { Key = "패드", Line = "X 공격 · A 점프 · B 구르기" },

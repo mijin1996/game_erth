@@ -1,0 +1,185 @@
+using Erth.Domain.Model;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Erth.UI {
+    /// <summary>
+    /// 기록 창 — 이야기 · 마법 · 수집 · 재능 탭. 내용은 기존 창(이야기책 · 조작·마법 도감 · 수집 도감)을 그대로 쓰고,
+    /// 재능만 새 목록 창이다. 아래의 탭 줄이 다른 창 위에 떠서 탭 이동을 맡는다. 일시정지의 '기록' 카드 또는 키 B 로 연다.
+    /// </summary>
+    public sealed partial class Overlays {
+        private RecordTabs recordTabs;
+        private TalentScreen talentScreen;
+        private RecordTab recordTab;
+        private bool recordFromPause, recordSwitching, recordWired;
+        private readonly object recordPauseKey = new object();   // 게임 중에 B 로 열었을 때의 멈춤 표
+
+        public bool IsRecordOpen { get; private set; }
+
+        /// <summary>탭 줄과 재능 창이 씬에 없으면 만든다 (있으면 그대로). 편집기 메뉴에서도 부른다.</summary>
+        public void EnsureRecord(Transform canvasT) {
+            if (recordTabs == null || recordTabs.Strip == null) {
+                recordTabs = RecordTabs.Build(canvasT, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
+                recordWired = false;
+            }
+            if (talentScreen == null || talentScreen.Root == null) {
+                talentScreen = TalentScreen.Build(canvasT, (parent, name, pos, size, text) => MenuButton(parent, name, new Vector2(0.5f, 0.5f), pos, size, text, null));
+                recordWired = false;
+            }
+            WireRecord();
+        }
+
+        /// <summary>탭 · 재능 칸의 누름 소리 — 씬에서 불러온 버튼에도 붙도록 Bind 가 한 번 부른다.</summary>
+        private void AddRecordClickSounds() {
+            foreach (var button in recordTabs.Tabs) {
+                button.onClick.AddListener(() => playClick());
+            }
+            foreach (var button in talentScreen.Cells) {
+                button.onClick.AddListener(() => playClick());
+            }
+        }
+
+        private void WireRecord() {
+            if (recordWired) {
+                return;
+            }
+            recordWired = true;
+            for (int i = 0; i < recordTabs.Tabs.Length; i++) {
+                var tab = (RecordTab)i;
+                recordTabs.Tabs[i].onClick.AddListener(() => SelectRecordTab(tab));
+            }
+            for (int i = 0; i < talentScreen.Cells.Length; i++) {
+                int cell = i;
+                talentScreen.Cells[i].onClick.AddListener(() => {
+                    var g = Game.I;
+                    if (g == null) {
+                        return;
+                    }
+                    g.SelectTalentFocus(cell - 1);
+                    talentScreen.Show(g.Growth);
+                    UiKit.Select(talentScreen.Cells[cell]);
+                });
+            }
+        }
+
+        /// <summary>일시정지 창의 '기록' 카드: 일시정지 창을 가리고 기록 창을 연다. 닫으면 일시정지로 돌아온다.</summary>
+        private void OpenRecordFromPause() {
+            recordFromPause = true;
+            pause.SetActive(false);
+            BeginRecord();
+        }
+
+        private void TryOpenRecordFromGame() {
+            var g = Game.I;
+            if (g == null || !g.Running || g.Paused || g.Dialogue.IsOpen || g.Build.IsOpen || IsCoveringScreenOpen || (photo != null && photo.IsOpen)) {
+                return;
+            }
+            recordFromPause = false;
+            g.RequestPause(recordPauseKey);
+            BeginRecord();
+        }
+
+        private void BeginRecord() {
+            IsRecordOpen = true;
+            bookGroup = 0;
+            ShowRecordTab(RecordLayout.FirstTab);
+        }
+
+        /// <summary>탭을 바꾼다 — 지금 탭의 창을 조용히 닫고 새 탭의 창을 연다.</summary>
+        public void SelectRecordTab(RecordTab tab) {
+            if (!IsRecordOpen) {
+                return;
+            }
+            ShowRecordTab(tab);
+        }
+
+        private void ShowRecordTab(RecordTab tab) {
+            var g = Game.I;
+            HideRecordContent(g);
+            recordTab = tab;
+            switch (tab) {
+                case RecordTab.Story:
+                    ShowBook(g);
+                    storyBook.Open();
+                    UiKit.Select(storyBook.CloseButton);
+                    break;
+                case RecordTab.Magic:
+                    codexText.gameObject.SetActive(false);
+                    BuildCodexCards(g);
+                    Open(codex);
+                    UiKit.Select(codexClose);
+                    break;
+                case RecordTab.Collection:
+                    g.LifeScreen.OpenBook(OnRecordLifeClosed);
+                    break;
+                default:
+                    talentScreen.Show(g.Growth);
+                    UiKit.Select(talentScreen.Cells[TalentScreen.FocusCell(g.Growth)]);
+                    break;
+            }
+            recordTabs.Show(tab);
+        }
+
+        private void HideRecordContent(Game g) {
+            storyBook.Close();
+            codex.SetActive(false);
+            talentScreen.Hide();
+            if (g.LifeScreen != null && g.LifeScreen.IsOpen) {
+                recordSwitching = true;   // 탭을 옮기려고 닫는 것은 기록 창을 닫는 일이 아니다
+                g.LifeScreen.Close();
+                recordSwitching = false;
+            }
+        }
+
+        private void OnRecordLifeClosed() {
+            if (!recordSwitching && IsRecordOpen) {
+                CloseRecord();
+            }
+        }
+
+        /// <summary>기록 창을 닫고 원래 화면(일시정지 창 또는 게임)으로 돌아간다.</summary>
+        public void CloseRecord() {
+            if (!IsRecordOpen) {
+                return;
+            }
+            var g = Game.I;
+            IsRecordOpen = false;
+            HideRecordContent(g);
+            recordTabs.Hide();
+            if (recordFromPause) {
+                Open(pause);
+                UiKit.Select(bookButton);   // 나온 자리(기록 카드)에 선택을 돌려둔다
+            } else {
+                g.ReleasePause(recordPauseKey);
+            }
+        }
+
+        // 키 B 로 열고 닫기, 열려 있는 동안 ← → · 패드 LB / RB 로 탭 옮기기
+        private void UpdateRecordInput() {
+            var k = Keyboard.current;
+            if (k != null && k.bKey.wasPressedThisFrame) {
+                if (IsRecordOpen) {
+                    CloseRecord();
+                } else {
+                    TryOpenRecordFromGame();
+                }
+                return;
+            }
+            if (!IsRecordOpen) {
+                return;
+            }
+            int step = 0;
+            if (k != null) {
+                step += (k.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (k.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+            }
+            foreach (var pad in Gamepad.all) {
+                step += (pad.rightShoulder.wasPressedThisFrame ? 1 : 0) - (pad.leftShoulder.wasPressedThisFrame ? 1 : 0);
+            }
+            if (step != 0) {
+                playClick();
+                SelectRecordTab(RecordLayout.Step(recordTab, step > 0 ? 1 : -1));
+            }
+        }
+    }
+}

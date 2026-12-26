@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Erth.Tests.UI {
     public class PauseLayoutTests {
-        private static readonly string[] AllKeys = { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Branch", "Haru", "Talent", "Title" };
+        private static readonly string[] AllKeys = { "Resume", "Book", "Settings", "Photo", "Branch", "Haru", "Title" };
 
         private static Rect RectOf(PauseLayout.Slot s) {
             return new Rect(s.pos - s.size * 0.5f, s.size);
@@ -46,7 +46,7 @@ namespace Erth.Tests.UI {
             var grid = slots.FindAll(s => s.key != "Resume" && s.key != "Title");
             var xs = new HashSet<float>();
 
-            Assert.AreEqual(8, grid.Count);
+            Assert.AreEqual(5, grid.Count);
             foreach (var s in grid) {
                 Assert.AreEqual(grid[0].size, s.size);
                 xs.Add(s.pos.x);
@@ -73,15 +73,15 @@ namespace Erth.Tests.UI {
             }
             Assert.AreEqual(PauseLayout.ContentWidth, title.size.x);
             Assert.AreEqual(0f, title.pos.x);
-            Assert.Greater(slots.Find(s => s.key == "Talent").pos.y - title.pos.y, title.size.y);   // 격자와 떨어져 따로 한 줄
+            Assert.Greater(slots.Find(s => s.key == "Haru").pos.y - title.pos.y, title.size.y);   // 격자와 떨어져 따로 한 줄
         }
 
         [Test]
         public void 없는_카드는_자리를_비우지_않고_위로_당겨_채운다() {
-            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Codex", "Settings", "Title" });
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Settings", "Title" });
 
             Assert.AreEqual(4, few.Count);
-            var codex = few.Find(s => s.key == "Codex");
+            var codex = few.Find(s => s.key == "Book");
             var settings = few.Find(s => s.key == "Settings");
             Assert.AreEqual(codex.pos.y, settings.pos.y, 0.001f);   // 첫 줄에 둘
             Assert.Less(few.Find(s => s.key == "Title").pos.y, codex.pos.y);
@@ -113,15 +113,15 @@ namespace Erth.Tests.UI {
         [Test]
         public void 방향키는_같은_줄_다음_칸_또는_바로_위아래로_옮긴다() {
             var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
-            // 0 Resume / 1 Book · 2 Codex / 3 Settings · 4 Dex / 5 Photo · 6 Branch / 7 Haru · 8 Talent / 9 Title
+            // 0 Resume / 1 Book · 2 Settings / 3 Photo · 4 Branch / 5 Haru / 6 Title
             Assert.AreEqual(1, PauseLayout.Neighbor(slots, 0, Vector2Int.down));
             Assert.AreEqual(0, PauseLayout.Neighbor(slots, 1, Vector2Int.up));
             Assert.AreEqual(2, PauseLayout.Neighbor(slots, 1, Vector2Int.right));
             Assert.AreEqual(3, PauseLayout.Neighbor(slots, 1, Vector2Int.down));
             Assert.AreEqual(4, PauseLayout.Neighbor(slots, 2, Vector2Int.down));
             Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 1, Vector2Int.left));
-            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 9, Vector2Int.down));
-            Assert.AreEqual(7, PauseLayout.Neighbor(slots, 9, Vector2Int.up));   // 같은 거리면 앞쪽 카드
+            Assert.AreEqual(-1, PauseLayout.Neighbor(slots, 6, Vector2Int.down));
+            Assert.AreEqual(5, PauseLayout.Neighbor(slots, 6, Vector2Int.up));
         }
 
         [Test]
@@ -191,7 +191,7 @@ namespace Erth.Tests.UI {
 
         [Test]
         public void 카드가_적으면_창이_줄고_타이틀이_마지막_줄_바로_아래에_붙고_가운데에_놓인다() {
-            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Codex", "Settings", "Dex", "Photo", "Title" });
+            var few = PauseLayout.Cards(new HashSet<string> { "Resume", "Book", "Settings", "Title" });
             var all = PauseLayout.Cards(new HashSet<string>(AllKeys));
 
             var fewFrame = PauseLayout.FrameFor(few);

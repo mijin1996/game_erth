@@ -61,6 +61,14 @@ namespace Erth {
             }
         }
 
+        /// <summary>기록 창의 재능 칸: 집중 재능을 직접 고른다 (-1 = 집중 없음).</summary>
+        public void SelectTalentFocus(int talentIndex) {
+            if (GrowthService.SelectFocus(Growth, talentIndex) is Result<GrowthState, GrowthError>.Success ok) {
+                Growth = ok.Data;
+                Save();
+            }
+        }
+
         /// <summary>일시정지의 재능 버튼: 집중 재능을 다음으로.</summary>
         public void CycleTalentFocus() {
             if (GrowthService.SelectFocus(Growth, GrowthService.NextFocus(Growth)) is Result<GrowthState, GrowthError>.Success ok) {

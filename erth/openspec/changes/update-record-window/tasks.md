@@ -1,0 +1,5 @@
+- [x] 탭 이름 · 순서 · 이동 규칙 (`RecordLayout`) 과 테스트
+- [x] 탭 줄 (`RecordTabs`), 재능 목록 창 (`TalentScreen`), `Game.SelectTalentFocus`
+- [x] `Overlays.Record` — 일시정지 '기록' 카드 · 키 B, ← → · LB / RB 탭 이동, Esc / X 로 원래 화면
+- [x] 일시정지 카드 정리 (`PauseLayout.Order`), 수집 도감 잠긴 칸
+- [ ] Play 에서 확인: 탭 이동 · 패드 · 터치, 일시정지에서 열고 닫기

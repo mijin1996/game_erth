@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>플레이 씬의 전체 화면 메뉴: 일시정지 · 설정 · 조작/마법 도감 · 잠자기 · 하루 정산 · 1권 완성. (타이틀 · 캐릭터 만들기는 각자 씬)</summary>
-    public sealed class Overlays : MonoBehaviour {
+    public sealed partial class Overlays : MonoBehaviour {
         [Header("화면 조각 (하이어라키에서 고치기 — 화면마다 체크를 켜서 보며 고쳐요)")]
         public Canvas canvas;
         /// <summary>버튼 누름 소리 (테스트에서는 바꿔 끼운다).</summary>
@@ -60,6 +60,7 @@ namespace Erth.UI {
             EnsureSummaryCard();
             EnsureMorningButton();
             EnsureStoryBook(canvas.transform);
+            EnsureRecord(canvas.transform);
             if (!bound) {
                 bound = true;
                 Bind();
@@ -82,6 +83,7 @@ namespace Erth.UI {
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureStoryBook(t);
+            EnsureRecord(t);
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root }) {
                 screen.SetActive(false);
             }
@@ -187,6 +189,10 @@ namespace Erth.UI {
         private bool IsBookOpen => storyBook != null && storyBook.IsOpen;
 
         private void CloseBook() {
+            if (IsRecordOpen) {
+                CloseRecord();
+                return;
+            }
             storyBook.Close();
             Open(pause);
             UiKit.Select(bookButton);
@@ -248,15 +254,21 @@ namespace Erth.UI {
         /// <summary>일시정지 창을 한 장으로 짠다 (씬에 저장된 옛 자리 · 옛 조각은 덮어쓰거나 숨긴다). 틀 · 요약 · 이야기책 카드는 없을 때만 더한다.</summary>
         private void ArrangePause(Game g) {
             if (bookButton == null) {
-                bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "이야기책", null);
+                bookButton = MenuButton(pause.transform, "Story Book", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "기록", null);
                 bookButton.onClick.AddListener(() => {
                     playClick();
-                    bookGroup = 0;
-                    OpenBook();
+                    OpenRecordFromPause();
                 });
+            }
+            // 조작·마법 도감 · 수집 도감 · 재능 집중은 기록 창의 탭으로 옮겼다 — 일시정지 창에서는 숨긴다
+            foreach (var moved in new[] { codexButton, dexButton, talentButton }) {
+                if (moved != null) {
+                    moved.gameObject.SetActive(false);
+                }
             }
             EnsurePauseWindow();
             statusLine.text = StatusText(g);
+            UiKit.SetButtonText(bookButton, "기록");
             var cards = new Dictionary<string, Button> {
                 { "Resume", resumeButton }, { "Book", bookButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
                 { "Photo", photoButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
@@ -670,6 +682,10 @@ namespace Erth.UI {
         }
 
         private void CloseCodex() {
+            if (IsRecordOpen) {
+                CloseRecord();
+                return;
+            }
             var g = Game.I;
             codex.SetActive(false);
             g.ReleasePause(codex);
@@ -719,6 +735,10 @@ namespace Erth.UI {
         public bool IsCoveringScreenOpen => clear.activeSelf || (bigGoal != null && bigGoal.activeSelf);
 
         public void HideAll() {
+            if (IsRecordOpen) {
+                CloseRecord();
+                recordTabs.Hide();
+            }
             settings.SetActive(false);
             if (clear.activeSelf) {
                 clear.SetActive(false);
@@ -918,6 +938,7 @@ namespace Erth.UI {
                 keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton }) {
                 button.onClick.AddListener(() => playClick());
             }
+            AddRecordClickSounds();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             photoButton.onClick.AddListener(OpenPhotoMode);
@@ -1038,7 +1059,7 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
-            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen) {
+            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen) {
                 OpenPause();
             }
         }
@@ -1047,6 +1068,7 @@ namespace Erth.UI {
             if (summary != null && summary.activeSelf && CloseSummaryOnConfirm(ConfirmPressed())) {
                 return;
             }
+            UpdateRecordInput();
             if (!PausePressed()) {
                 return;
             }
@@ -1059,6 +1081,10 @@ namespace Erth.UI {
                 return;
             }
             if (Game.I != null && Game.I.LifeScreen != null && (Game.I.LifeScreen.IsOpen || Time.frameCount - Game.I.LifeScreen.ClosedFrame <= 1)) {
+                return;
+            }
+            if (IsRecordOpen) {
+                CloseRecord();
                 return;
             }
             if (IsBookOpen) {
