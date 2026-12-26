@@ -374,9 +374,9 @@ namespace Erth.Story {
             switch (story.Stage) {
                 case StoryStage.Intro:
                 case StoryStage.TalkToGrandma:
-                    return ("프롤로그", "할머니에게 말 걸기 (모닥불 왼쪽)");
+                    return ("프롤로그", "할머니에게 말 걸기");
                 case StoryStage.PlantFlower:
-                    return ("프롤로그", "마을 땅에 꽃밭 심기 (건설 Z)");
+                    return ("프롤로그", "마을 땅에 꽃밭 심기");
                 case StoryStage.FindForest:
                     return ("프롤로그", "동쪽 폐허에서 이야기 속 숲 찾기");
                 case StoryStage.Book:

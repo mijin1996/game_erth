@@ -2058,7 +2058,7 @@
                 {
                     "title": "나루터를 고쳐요",
                     "grandma": "섬 남쪽 나루터가 낡았구나. 나무 20개로 고치면 배가 다시 뜰 거란다.",
-                    "objective": "섬 남쪽 나루터 고치기 (나무 20)",
+                    "objective": "섬 남쪽 나루터 고치기",
                     "type": "repairRegion",
                     "target": "sea",
                     "count": 0,

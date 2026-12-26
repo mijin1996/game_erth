@@ -160,26 +160,10 @@ namespace Erth {
         }
 
         private string GuideObjective(GuideStep step) {
-            var f = Facts();
             string press = ControlHints.Name(GuideAction.Attack, TouchControls.Enabled, "F", "공격");
             string cook = ControlHints.Name(GuideAction.Element, TouchControls.Enabled, "E", "속성");
-            string crop = LifeService.NameOf(SeedCrop);
-            switch (step) {
-                case GuideStep.Grandma: return "할머니에게 말 걸기 (모닥불 왼쪽)";
-                case GuideStep.Flower: return "마을 땅에 꽃밭 1개 심기 (건설)";
-                case GuideStep.House: return "집 짓기 (나무 6) — 나무는 결계 밖 동쪽";
-                case GuideStep.Fields: return $"밭 4칸 만들기 {System.Math.Min(f.Fields, GuideService.FieldGoal)}/{GuideService.FieldGoal}";
-                case GuideStep.Plant: return $"{crop} 4칸 심고 물 주기 {System.Math.Min(f.WateredPlots, GuideService.FieldGoal)}/{GuideService.FieldGoal}";
-                case GuideStep.Sleep1:
-                case GuideStep.Sleep2: return $"집 앞에서 {press} → 잠자기";
-                case GuideStep.Water: return "밭에 물 주기";
-                case GuideStep.Forest: return "동쪽 폐허에서 이야기 속 숲 찾기";
-                case GuideStep.Raid: return $"연습 침공 막기 — {ControlHints.Name(GuideAction.Magic, TouchControls.Enabled, "V", "마법")} 마법을 하루와 섞기";
-                case GuideStep.Harvest: return $"작물 거두기 {System.Math.Min(f.Crops + 2 * f.Dishes, GuideService.CropGoal)}/{GuideService.CropGoal}";
-                case GuideStep.Cook: return $"모닥불에서 {cook} → 요리하기";
-                case GuideStep.Shop: return "상점 짓기 (나무 8 · 돌 4)";
-                default: return $"상점에서 {press} → 팔기 → 진열하기 (손님이 사 가요)";
-            }
+            string magic = ControlHints.Name(GuideAction.Magic, TouchControls.Enabled, "V", "마법");
+            return GuideText.WithHint(GuideText.Objective(step, Facts(), press, cook, magic, LifeService.NameOf(SeedCrop)), GuideText.Hint(step));
         }
     }
 }
