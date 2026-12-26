@@ -27,7 +27,10 @@ namespace Erth.UI {
     public sealed class StoryBookScreen {
         private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
         private static readonly Color DoneBack = new Color(0.17f, 0.31f, 0.24f, 1f);
-        private static readonly Color NowBack = new Color(0.24f, 0.2f, 0.12f, 1f);
+        private static readonly Color SelectEdge = new Color(0.85f, 0.9f, 1f, 0.9f);   // 선택 표시는 1px 밝은 테두리
+        private static readonly Color DimLabel = new Color(0.58f, 0.69f, 0.76f, 1f);
+        public const string NowLabelName = "Now Label";
+        public const string NowLabelText = "지금 할 일";
         private static readonly Color BarBack = new Color(0.07f, 0.08f, 0.14f, 1f);
         private static readonly Color StatChip = new Color(0.48f, 0.84f, 0.76f, 1f);
 
@@ -38,7 +41,7 @@ namespace Erth.UI {
         public Button SwitchButton { get; private set; }
         public bool IsOpen => Root != null && Root.activeSelf;
 
-        private Text title, progressLabel, progressCount, nowTitle, nowLine, levelLabel, footer, zones;
+        private Text title, progressLabel, progressCount, nowTitle, nowLine, nowLabel, levelLabel, footer, zones;
         private RectTransform progressFill, xpFill;
         private RectTransform pageRow, statRow;
 
@@ -68,6 +71,7 @@ namespace Erth.UI {
             progressFill = (RectTransform)t.Find("Progress Bar/Fill");
             nowTitle = t.Find("Now Card/Now Title").GetComponent<Text>();
             nowLine = t.Find("Now Card/Now Line").GetComponent<Text>();
+            CalmNowCard((RectTransform)t.Find("Now Card"));
             statRow = (RectTransform)t.Find("Stats");
             levelLabel = t.Find("Level Label").GetComponent<Text>();
             xpFill = (RectTransform)t.Find("Xp Bar/Fill");
@@ -82,7 +86,7 @@ namespace Erth.UI {
             var t = Root.transform;
             UiKit.Box(t, "Window Frame", Center, Vector2.zero, StoryBookLayout.WindowSize, Pal.Hex("#7a4a2a")).raycastTarget = false;
             UiKit.Box(t, "Window Inner", Center, Vector2.zero, StoryBookLayout.InnerSize, Pal.Hex("#1b1e36")).raycastTarget = false;
-            var heading = Line(t, "Title", StoryBookLayout.TitlePos, StoryBookLayout.TitleSize, 18, TextAnchor.MiddleCenter, UiKit.Gold, "할머니의 이야기책");
+            var heading = Line(t, "Title", StoryBookLayout.TitlePos, StoryBookLayout.TitleSize, 18, TextAnchor.MiddleCenter, UiKit.Gold, "이야기");
             UiKit.SetOutline(heading, true);
             Divider(t, StoryBookLayout.DividerY);
 
@@ -91,11 +95,12 @@ namespace Erth.UI {
             UiKit.Area(t, "Pages", Center, StoryBookLayout.PageRowPos, Vector2.zero);
             Bar(t, "Progress Bar", StoryBookLayout.ProgressBarPos, new Color(0.65f, 0.94f, 0.44f, 1f));
 
-            var now = UiKit.Box(t, "Now Card", Center, StoryBookLayout.NowPos, StoryBookLayout.NowSize, NowBack);
+            // 정보 칸이라 다른 칸과 같은 어두운 카드 — 노란 테두리 · 갈색 채움 없이 작은 라벨 + 흰 내용 글
+            var now = UiKit.Box(t, "Now Card", Center, StoryBookLayout.NowPos, StoryBookLayout.NowSize, Back);
             now.raycastTarget = false;
-            Edge(now.rectTransform);
-            Line(now.transform, "Now Title", new Vector2(0f, 12f), new Vector2(StoryBookLayout.NowSize.x - 20f, 16f), 13, TextAnchor.MiddleCenter, UiKit.Gold, "");
-            Line(now.transform, "Now Line", new Vector2(0f, -8f), new Vector2(StoryBookLayout.NowSize.x - 20f, 26f), 11, TextAnchor.UpperCenter, UiKit.Paper, "");
+            Line(now.transform, "Now Title", new Vector2(0f, 5f), new Vector2(StoryBookLayout.NowSize.x - 20f, 16f), 13, TextAnchor.MiddleCenter, Color.white, "");
+            Line(now.transform, "Now Line", new Vector2(0f, -12f), new Vector2(StoryBookLayout.NowSize.x - 20f, 20f), 11, TextAnchor.UpperCenter, Color.white, "");
+            Line(now.transform, NowLabelName, new Vector2(0f, 18f), new Vector2(StoryBookLayout.NowSize.x - 20f, 12f), 9, TextAnchor.MiddleCenter, DimLabel, NowLabelText);
 
             UiKit.Area(t, "Stats", Center, StoryBookLayout.StatRowPos, Vector2.zero);
             Line(t, "Level Label", StoryBookLayout.XpLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleCenter, UiKit.Paper, "");
@@ -112,14 +117,15 @@ namespace Erth.UI {
 
         /// <summary>값을 칸마다 채운다 (열 때마다 부른다).</summary>
         public void Show(StoryBookView view) {
-            title.text = "할머니의 이야기책";
+            title.text = "이야기";
             progressLabel.text = "이야기 진행  ·  " + view.groupName;
             int done = view.pages.FindAll(p => p.done).Count;
             progressCount.text = $"{done}/{view.pages.Count}";
             SetFill(progressFill, StoryBookLayout.Fill(done, view.pages.Count));
             FillPages(view);
 
-            nowTitle.text = view.allDone ? "이야기를 다 읽었어요" : "지금 할 일  ·  " + view.nowTitle;
+            nowLabel.gameObject.SetActive(!view.allDone);
+            nowTitle.text = view.allDone ? "이야기를 다 읽었어요" : view.nowTitle;
             nowLine.text = view.allDone ? "" : view.nowLine;
             FillStats(view);
             // 레벨 · XP 는 화면 위 Lv 에 이미 있어 이야기 탭에서는 보이지 않는다
@@ -134,6 +140,23 @@ namespace Erth.UI {
                 UiKit.SetButtonText(SwitchButton, "다른 이야기 ▶");
                 SwitchButton.GetComponentInChildren<Text>().fontSize = 11;
             }
+        }
+
+        // 씬에 구워진 옛 '지금 할 일' 칸도 같은 모습으로: 노란 테두리를 끄고 어두운 카드 색, 작은 라벨 + 흰 글
+        private void CalmNowCard(RectTransform card) {
+            card.GetComponent<Image>().color = Back;
+            foreach (Transform child in card) {
+                if (child.name == "Edge") {
+                    child.gameObject.SetActive(false);
+                }
+            }
+            var label = card.Find(NowLabelName);
+            nowLabel = label != null ? label.GetComponent<Text>()
+                : Line(card, NowLabelName, new Vector2(0f, 18f), new Vector2(StoryBookLayout.NowSize.x - 20f, 12f), 9, TextAnchor.MiddleCenter, DimLabel, NowLabelText);
+            nowTitle.color = Color.white;
+            nowLine.color = Color.white;
+            nowTitle.rectTransform.anchoredPosition = new Vector2(0f, 5f);
+            nowLine.rectTransform.anchoredPosition = new Vector2(0f, -12f);
         }
 
         public void Open() {
@@ -152,10 +175,10 @@ namespace Erth.UI {
                 bool done = view.pages[i].done;
                 bool isNow = !done && !nowMarked;
                 nowMarked |= isNow;
-                var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, done ? DoneBack : isNow ? NowBack : Back);
+                var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, done ? DoneBack : Back);
                 card.raycastTarget = false;
                 if (isNow) {
-                    Edge(card.rectTransform);
+                    Edge(card.rectTransform);   // 지금 이야기 = 1px 밝은 테두리
                 }
                 // 번호는 두지 않는다 — 끝낸 이야기만 ✓, 이름은 칸 가운데
                 if (done) {
@@ -219,9 +242,10 @@ namespace Erth.UI {
 
         // 지금 칸을 알리는 금색 테두리 (네 변)
         private static void Edge(RectTransform card) {
-            var gold = new Color(1f, 0.82f, 0.25f, 1f);
-            var sides = new[] { (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -2f), Vector2.zero), (new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f)),
-                (new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(2f, 0f)), (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-2f, 0f), Vector2.zero) };
+            const float w = 1f;
+            var gold = SelectEdge;
+            var sides = new[] { (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -w), Vector2.zero), (new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, w)),
+                (new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(w, 0f)), (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-w, 0f), Vector2.zero) };
             foreach (var (min, max, offMin, offMax) in sides) {
                 var edge = UiKit.Fill(card, "Edge", gold);
                 edge.raycastTarget = false;

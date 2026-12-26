@@ -373,6 +373,7 @@ namespace Erth.Village {
                     var renderer = found.gameObject.AddComponent<SpriteRenderer>();
                     renderer.sprite = WorldArt.BuildArrow();
                     renderer.sortingOrder = ArrowOrder;
+                    renderer.color = new Color(1f, 1f, 1f, 0.7f);   // 반투명
                     renderer.enabled = false;
                 }
                 arrows[i] = found.GetComponent<SpriteRenderer>();

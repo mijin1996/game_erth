@@ -213,13 +213,15 @@ namespace Erth.Art {
         }
 
         /// <summary>건설 자리의 방향 화살표 (위를 본다).</summary>
+        public static readonly Color32 ArrowColor = Pal.Hex("#e6eeff");   // 노랑 대신 연한 푸른 흰색
+
         public static Sprite BuildArrow() {
             return Cached("ui_arrow", () => {
                 var p = new PixelCanvas(5, 5);
-                p.Rect(2, 0, 1, 1, Pal.Gold);
-                p.Rect(1, 1, 3, 1, Pal.Gold);
-                p.Rect(0, 2, 5, 1, Pal.Gold);
-                p.Rect(1, 3, 3, 2, Pal.Gold);
+                p.Rect(2, 0, 1, 1, ArrowColor);
+                p.Rect(1, 1, 3, 1, ArrowColor);
+                p.Rect(0, 2, 5, 1, ArrowColor);
+                p.Rect(1, 3, 3, 2, ArrowColor);
                 return p.ToSprite(new Vector2(0.5f, 0.5f));
             });
         }

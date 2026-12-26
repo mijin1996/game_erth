@@ -26,8 +26,8 @@ namespace Erth.UI {
         public static readonly Vector2 BarSize = new Vector2(ContentWidth, 8f);
         public static readonly Vector2 ProgressBarPos = At(0f, 52f);
 
-        public static readonly Vector2 NowPos = At(0f, 14f);
-        public static readonly Vector2 NowSize = new Vector2(ContentWidth, 46f);
+        public static readonly Vector2 NowPos = At(0f, 12f);
+        public static readonly Vector2 NowSize = new Vector2(ContentWidth, 52f);
 
         public static readonly Vector2 StatRowPos = At(0f, -40f);
         public static readonly Vector2 StatRowSize = new Vector2(ContentWidth, 44f);

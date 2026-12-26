@@ -160,6 +160,7 @@ namespace Erth.UI {
             var img = Box(parent, name, anchor, pos, size, Theme.button);
             Shape(img, Theme.Button);
             var b = img.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;   // 꺼진 캔버스 아래에서 만들면 Awake 가 늦어 비어 있다
             // 색 바꿈은 곱하기라 흰색 = 원래 색, 회색 = 눌림
             var colors = b.colors;
             colors.normalColor = Color.white;

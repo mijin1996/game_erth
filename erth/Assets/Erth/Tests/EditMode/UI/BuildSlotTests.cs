@@ -102,5 +102,43 @@ namespace Erth.Tests.UI {
             Assert.AreSame(placed[0], BuildMode.Nearest(placed, "flower", 0, 0));
             Assert.IsNull(BuildMode.Nearest(placed, "lamp", 0, 0));
         }
+
+        [Test]
+        public void 고른_건설_칸은_노란_채움이_아니라_어두운_칸에_1px_밝은_테두리다() {
+            var host = new GameObject("host", typeof(RectTransform));
+            try {
+                var bar = Bar(host);
+                var slot = bar.slots[0];
+                var image = slot.GetComponent<Image>();
+
+                slot.SetSelected(true);
+                Assert.AreEqual(UiKit.Theme.ghostButton, image.color, "채움은 다른 칸과 같은 어두운 색");
+                var edges = slot.transform.Cast<Transform>().Where(c => c.name == BuildSlot.SelectEdgeName).ToList();
+                Assert.AreEqual(4, edges.Count);
+                foreach (var edge in edges) {
+                    Assert.IsTrue(edge.gameObject.activeSelf);
+                    var r = (RectTransform)edge;
+                    Assert.AreEqual(1f, Mathf.Max(Mathf.Abs(r.offsetMin.x), Mathf.Abs(r.offsetMin.y), Mathf.Abs(r.offsetMax.x), Mathf.Abs(r.offsetMax.y)), 0.001f, "1px");
+                    Assert.Less(edge.GetComponent<Image>().color.r + edge.GetComponent<Image>().color.g, 2f * 0.95f + 0.01f);
+                    Assert.Less(Mathf.Abs(edge.GetComponent<Image>().color.r - 1f) + Mathf.Abs(edge.GetComponent<Image>().color.g - 0.82f), 0.5f + 1f, "노랑이 아닌 연한 색");
+                    Assert.Greater(edge.GetComponent<Image>().color.b, 0.8f, "노랑(파랑 성분 낮음)이 아님");
+                }
+
+                slot.SetSelected(false);
+                Assert.IsTrue(slot.transform.Cast<Transform>().Where(c => c.name == BuildSlot.SelectEdgeName).All(c => !c.gameObject.activeSelf));
+                Assert.AreEqual(1, slot.transform.Cast<Transform>().Count(c => c.name == BuildSlot.SelectEdgeName) / 4, "테두리는 한 벌만 만든다");
+            } finally {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void 건설_화살표_그림에는_금색이_없다() {
+            var color = Erth.Art.WorldArt.ArrowColor;
+            var gold = Erth.Art.Pal.Gold;
+
+            Assert.IsFalse(color.r == gold.r && color.g == gold.g && color.b == gold.b, "노란 화살표");
+            Assert.Greater(color.b, 200, "연한 푸른 흰색");
+        }
     }
 }

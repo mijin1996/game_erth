@@ -972,7 +972,7 @@ namespace Erth.UI {
                     bool isBuilt = def.IsDeco ? g.Village.Count(def.Id) > 0 : lv > 0;
                     slot.Show(def.Name, def.Desc, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
                     bool on = i == g.Build.Index;
-                    UiKit.Highlight(slot.GetComponent<Button>(), on);
+                    slot.SetSelected(on);
                     if (on) {
                         buildBar.detail.text = $"{def.Name}: {def.Desc}  ·  " +
                             BuildKeys(g.TouchControls.Enabled);

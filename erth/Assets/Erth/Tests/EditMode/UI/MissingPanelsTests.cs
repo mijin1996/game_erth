@@ -57,6 +57,10 @@ namespace Erth.Tests.UI {
             }
         }
 
+        private static Transform Deep(Transform root, string name) {
+            return root.GetComponentsInChildren<Transform>(true).First(c => c.name == name);
+        }
+
         [Test]
         public void 이야기_칸에는_번호가_없고_이름만_보이며_끝낸_칸만_체크가_붙는다() {
             var canvas = new GameObject("canvas", typeof(RectTransform));
@@ -79,6 +83,15 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual("Page 1", checks[0].transform.parent.name);
                 Assert.IsTrue(row.GetComponentsInChildren<Text>(true).Any(t => t.name == "Name" && t.text == "곰 아저씨네 빵 냄새"));
                 Assert.AreEqual("다른 이야기 ▶", book.SwitchButton.GetComponentInChildren<Text>().text);
+                Assert.AreEqual("이야기", row.Find("Title").GetComponent<Text>().text);
+                var now = row.GetComponentsInChildren<Transform>(true).First(c => c.name == "Now Card");
+                Assert.AreEqual(0, now.Cast<Transform>().Count(c => c.name == "Edge" && c.gameObject.activeSelf), "지금 할 일 칸에 노란 테두리 없음");
+                Assert.AreEqual(Deep(row, "Page 2").GetComponent<Image>().color, now.GetComponent<Image>().color, "다른 칸과 같은 어두운 카드 색");
+                Assert.AreEqual(StoryBookScreen.NowLabelText, now.Find(StoryBookScreen.NowLabelName).GetComponent<Text>().text);
+                Assert.AreEqual(Color.white, now.Find("Now Title").GetComponent<Text>().color);
+                var selected = Deep(row, "Page 2").Cast<Transform>().Where(c => c.name == "Edge").ToList();
+                Assert.AreEqual(4, selected.Count, "지금 이야기 칸만 테두리");
+                Assert.AreEqual(1f, selected.Max(e => Mathf.Max(Mathf.Abs(((RectTransform)e).offsetMin.x), Mathf.Abs(((RectTransform)e).offsetMin.y), Mathf.Abs(((RectTransform)e).offsetMax.x), Mathf.Abs(((RectTransform)e).offsetMax.y))), 0.001f, "1px");
                 Assert.IsFalse(row.Find("Level Label").gameObject.activeSelf, "레벨 글은 숨김");
                 Assert.IsFalse(row.Find("Xp Bar").gameObject.activeSelf, "XP 막대는 숨김");
             } finally {
