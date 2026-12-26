@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
 using Erth.UI;
+using UnityEngine;
 
 namespace Erth {
     /// <summary>Game 의 첫 1시간 안내: 목표 판단 · 보상 · 목표 글 (규칙은 GuideService).</summary>
@@ -42,24 +43,23 @@ namespace Erth {
             Save();
         }
 
+        // 큰 두 단어와 효과음이 보상의 얼굴, 골드 · 옷은 짧은 알림으로만
         private void Reward(GuideStep step) {
             string gift = GiveClothes(GuideService.GiftOf(step));
+            FirstMinutes.ShowReward(GuideService.RewardWord(step));
             switch (step) {
-                case GuideStep.Flower:
-                    Hud.Toast("완료! 할머니: 밤이슬은 피해야지. 나무를 해 와서 집부터 짓자.");
-                    break;
-                case GuideStep.Forest:
-                    break;   // 만남 대화와 새 마법 알림이 대신한다
                 case GuideStep.Raid:
                     Wallet.Add("gold", Data.Invasion.Practice.Reward);
-                    Hud.Toast($"연습 침공을 막았어요! +{Data.Invasion.Practice.Reward}골드 · 밤 침공도 이렇게 막아요{gift}");
+                    Hud.Toast($"+{Data.Invasion.Practice.Reward}골드{gift}");
                     break;
                 case GuideStep.Fields:
                     Wallet.Add("gold", GuideService.SeedGift);
-                    Hud.Toast($"완료! +{GuideService.SeedGift}골드 · 할머니: 씨앗값이다. 굶으면 아무것도 못 해.");
+                    Hud.Toast($"씨앗값 +{GuideService.SeedGift}골드");
                     break;
                 default:
-                    Hud.Toast("완료!" + gift);
+                    if (gift.Length > 0) {
+                        Hud.Toast("선물" + gift);
+                    }
                     break;
             }
             Sfx.Play(Erth.Fx.SoundBank.Reward);
@@ -149,21 +149,35 @@ namespace Erth {
             return DoneObjectives(GuideProgress.Step, titles, done);
         }
 
-        /// <summary>안내 중이면 왼쪽 위 목표를 이것으로 바꾼다.</summary>
+        /// <summary>안내 중이면 왼쪽 위 목표를 이것으로 바꾼다: 제목은 진행 점, 내용은 12자 안팎 한 줄.</summary>
         public bool TryGuideText(out (string title, string objective) text) {
             text = default;
             if (!GuideService.IsActive(GuideProgress)) {
                 return false;
             }
-            text = ($"할 일 {GuideService.NumberOf(GuideProgress.Step)}/{GuideService.Count}", GuideObjective(GuideProgress.Step));
+            var step = GuideProgress.Step;
+            text = (GuideService.Dots(step), GuideText.WithHint(GuideText.Objective(step, Facts()), GuideText.Hint(step)));
             return true;
         }
 
-        private string GuideObjective(GuideStep step) {
-            string press = ControlHints.Name(GuideAction.Attack, TouchControls.Enabled, "F", "공격");
-            string cook = ControlHints.Name(GuideAction.Element, TouchControls.Enabled, "E", "속성");
-            string magic = ControlHints.Name(GuideAction.Magic, TouchControls.Enabled, "V", "마법");
-            return GuideText.WithHint(GuideText.Objective(step, Facts(), press, cook, magic, LifeService.NameOf(SeedCrop)), GuideText.Hint(step));
+        /// <summary>화살표가 가리킬 월드 자리. 없으면 null.</summary>
+        public Vector2? GuideTargetPosition(GuideTarget target) {
+            switch (target) {
+                case GuideTarget.Grandma: return Director.GrandmaPosition;
+                case GuideTarget.Ruin: return Map.Tile(Data.World.Ruin.X, Data.World.Ruin.Y);
+                case GuideTarget.Campfire: return Map.Fire;
+                case GuideTarget.Home:
+                    var house = Village.Find(HouseId);
+                    if (house == null) {
+                        return Map.Fire;
+                    }
+                    int size = Data.FindBuilding(HouseId).Size;
+                    return Map.Tile(house.X, house.Y + size) + new Vector2(size / 2f, -0.3f);
+                default: return null;
+            }
         }
+
+        /// <summary>잠자기 키 그림을 보일 자리: 집 문 앞.</summary>
+        public bool IsAtSleepSpot(Vector2 pos) => HouseNear(pos) != null;
     }
 }

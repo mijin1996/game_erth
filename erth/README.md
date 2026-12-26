@@ -30,6 +30,7 @@
 | `Menus (Overlays)` 아래 `OverlayCanvas` | 일시정지 · 설정 · 도감 · 1권 완성 · 잠자기 · 큰 목표 · 하루 정산 화면 7개 — 처음엔 모두 꺼져 있으니 이름 앞 체크를 켜서 보며 옮기고 고침 (빠진 조각은 **erth → 씬에 빠진 조각 채우기**) · 일시정지의 `사진 모드`는 열 때 `PhotoCanvas`가 만들어짐 (씬에 놓이지 않음) · 하루 사건은 화면 없이 알림 한 줄 |
 | `TouchControls` 아래 `TouchCanvas` | 휴대폰 · 태블릿 터치 버튼 7개와 일시정지 — 위치 · 크기 · 색을 고침 (PC에서는 꺼져 있음) |
 | `ControlsGuide` 아래 `GuideCanvas` | 처음 플레이 조작 익히기 화면 — 처음엔 꺼져 있으니 `Guide` 앞 체크를 켜서 보며 고침. 키 칸은 실행 때 단계마다 그려짐 |
+| `FirstMinutes (FirstMinutesHud)` | 첫 5분 안내 — 움직이기 키 그림 · 갈 곳 위 노란 화살표 · 단계 보상 두 단어 · 잠자기 키 그림. 씬에 놓지 않고 ▶ 때 `FirstMinutesCanvas` 가 만들어짐 (무엇을 보일지는 `GuideService`) |
 | `BuildBar Canvas` | Z 건설 막대 — 칸 · 글자 · 그림을 옮기고 고침 (화면 폭에 맞춘 전체 위치는 실행 때 잡음) |
 | `Player1 (PlayerSlot)` · `Player2 Haru (PlayerSlot)` | 시작 위치 — 옮기면 새 게임이 거기서 시작, ▶ 때 그대로 플레이어가 됨 |
 

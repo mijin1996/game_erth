@@ -3,6 +3,7 @@ using Erth.Domain.Common;
 using Erth.Domain.Model;
 using Erth.Fx;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Erth.UI {
@@ -30,8 +31,14 @@ namespace Erth.UI {
         [Header("소리 (씬에 놓인 Sound (Sfx) 오브젝트)")]
         public Sfx sfx;
 
+        private const string SkipLabel = "건너뛰기";
+        private const int SkipCanvasOrder = 60;
+        private static readonly Vector2 SkipSize = new Vector2(96f, 30f);
+        private static readonly Vector2 SkipMargin = new Vector2(-12f, -12f);
+
         private GameConfig config;
         private Sprite[] hero;
+        private bool isLeaving;
 
         private void Awake() {
             Application.targetFrameRate = 60;
@@ -52,11 +59,21 @@ namespace Erth.UI {
         private void Start() {
             var lines = config?.Story.FindDialogue(IntroDialogueId)?.Lines;
             if (dialogue == null || lines == null || lines.Count == 0) {
-                GoPlay();
+                Leave();
                 return;
             }
             dialogue.Host = new PrologueHost(config.Look, sfx);
-            dialogue.Show(lines, GoPlay);
+            dialogue.Show(lines, Leave);
+            MakeSkipButton();
+        }
+
+        // 건너뛰기는 늘 보인다 (대화창의 Skip 은 같은 일이라 감춘다). 오른쪽 위, 안전 영역 안
+        private void MakeSkipButton() {
+            dialogue.skipButton.gameObject.SetActive(false);
+            var canvas = UiKit.MakeCanvas(transform, "SkipCanvas", SkipCanvasOrder);
+            UiKit.FitDevice(canvas);
+            var button = UiKit.MakeButton(canvas.transform, "Skip Prologue", Vector2.one, SkipMargin, SkipSize, SkipLabel, Leave);
+            UiKit.Ghost(button);
         }
 
         private void Update() {
@@ -64,9 +81,24 @@ namespace Erth.UI {
             TitleScreen.Cycle(heroImage, hero, t * IdleFps);
             TitleScreen.Cycle(grandmaImage, grandmaFrames, t * IdleFps);
             TitleScreen.Cycle(fireImage, fireFrames, t * FireFps);
+            if (WantsSkip()) {
+                Leave();
+            }
         }
 
-        private static void GoPlay() {
+        // Esc · 패드 Start — 대화를 끝까지 본 것과 같이 플레이로 간다
+        private static bool WantsSkip() {
+            var kb = Keyboard.current;
+            var pad = Gamepad.current;
+            return (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
+        }
+
+        // 끝까지 봤든 건너뛰었든 한 번만 간다 (이야기는 TalkToGrandma 부터)
+        private void Leave() {
+            if (isLeaving) {
+                return;
+            }
+            isLeaving = true;
             GameSession.FinishPrologue();
             SceneFlow.ToPlay();
         }

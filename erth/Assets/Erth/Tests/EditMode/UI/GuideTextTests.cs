@@ -9,7 +9,7 @@ namespace Erth.Tests.UI {
         [Test]
         public void 할_일_패널_글에는_괄호가_없다() {
             foreach (GuideStep step in Enum.GetValues(typeof(GuideStep))) {
-                string text = GuideText.Objective(step, Nothing, "F", "E", "V 마법", "딸기");
+                string text = GuideText.Objective(step, Nothing);
                 string hint = GuideText.Hint(step);
 
                 Assert.IsFalse(text.Contains("(") || text.Contains(")"), step + ": " + text);
@@ -46,12 +46,11 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 진행_숫자와_눌러야_할_키는_목표_글에_들어간다() {
+        public void 진행_숫자는_목표_글에_들어간다() {
             var facts = Nothing with { Fields = 2 };
 
-            StringAssert.Contains("2/4", GuideText.Objective(GuideStep.Fields, facts, "F", "E", "V 마법", "딸기"));
-            StringAssert.Contains("F", GuideText.Objective(GuideStep.Sell, facts, "F", "E", "V 마법", "딸기"));
-            StringAssert.Contains("딸기", GuideText.Objective(GuideStep.Plant, facts, "F", "E", "V 마법", "딸기"));
+            StringAssert.Contains("2/4", GuideText.Objective(GuideStep.Fields, facts));
+            Assert.AreEqual("집 앞에서 잠자기", GuideText.Objective(GuideStep.Sleep1, facts));
         }
 
         [Test]
