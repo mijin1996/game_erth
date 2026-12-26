@@ -1,3 +1,4 @@
+using Erth.UI;
 using Erth.Art;
 using Erth.Combat;
 using Erth.Domain.Common;
@@ -337,13 +338,13 @@ namespace Erth.Player {
             var learned = G.LearnedMagic;
             if (learned.Count == 0) {
                 if (!IsAi) {
-                    G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요");
+                    G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요", ToastKind.Warn);
                 }
                 return;
             }
             if (learned.Count == 1) {
                 if (!IsAi) {
-                    G.Hud.Toast("이야기를 진행하면 새 속성을 배워요");
+                    G.Hud.Toast("이야기를 진행하면 새 속성을 배워요", ToastKind.Warn);
                 }
                 return;
             }
@@ -367,7 +368,7 @@ namespace Erth.Player {
                     break;
                 case Result<ElementSpec, MagicError>.Failure { Error: MagicError.NotLearned }:
                     if (!IsAi) {
-                        G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요");
+                        G.Hud.Toast("아직 마법을 몰라요 — 이야기를 진행하면 모모가 가르쳐 줘요", ToastKind.Warn);
                     }
                     break;
             }

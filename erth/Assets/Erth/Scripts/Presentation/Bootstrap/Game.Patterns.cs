@@ -1,3 +1,4 @@
+using Erth.UI;
 using System.Collections.Generic;
 using System.Linq;
 using Erth.Art;
@@ -47,13 +48,13 @@ namespace Erth {
         // 말을 걸 때마다 다음 무늬(없음 포함). 안 산 무늬는 값을 낸다
         private void CyclePattern() {
             if (!PatternService.IsOpen(regions)) {
-                Hud.Toast(PatternService.Notice(PatternError.Locked));
+                Hud.Toast(PatternService.Notice(PatternError.Locked), ToastKind.Warn);
                 return;
             }
             int next = PatternService.NextIndex(pattern, Data.Patterns.Count);
             var result = PatternService.Wear(Data.Patterns, pattern, next, Wallet.Get("gold"), regions);
             if (result is Result<PatternWear, PatternError>.Failure fail) {
-                Hud.Toast(PatternService.Notice(fail.Error));
+                Hud.Toast(PatternService.Notice(fail.Error), ToastKind.Warn);
                 return;
             }
             var wear = ((Result<PatternWear, PatternError>.Success)result).Data;

@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using Erth.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Erth.EditorTools {
+    /// <summary>
+    /// 플레이 씬에 아직 없는 창(이야기책 · 경고 상자)을 씬에 만든다. 이미 있는 창은 건드리지 않고, 새 창은 펼쳐 둔 창들 맨 오른쪽에 놓는다.
+    /// 열려 있는 씬을 고치므로 저장은 직접 하고, 되돌리려면 Ctrl+Z.
+    /// </summary>
+    public static class MissingPanelsMenu {
+        private const string Menu = "erth/빠진 창 씬에 만들기 (플레이 씬)";
+
+        [MenuItem(Menu, false, 37)]
+        private static void Run() {
+            Create(SceneManager.GetActiveScene());
+        }
+
+        public static bool Create(Scene scene) {
+            if (Application.isPlaying || !scene.isLoaded) {
+                return false;
+            }
+            Overlays overlays = null;
+            Hud hud = null;
+            foreach (var root in scene.GetRootGameObjects()) {
+                overlays = overlays != null ? overlays : root.GetComponentInChildren<Overlays>(true);
+                hud = hud != null ? hud : root.GetComponentInChildren<Hud>(true);
+            }
+            bool changed = false;
+            if (overlays != null && overlays.canvas != null) {
+                changed |= PlaceStoryBook(overlays);
+            }
+            if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
+                hud.EnsureWarn();
+                changed = true;
+            }
+            if (changed) {
+                EditorSceneManager.MarkSceneDirty(scene);
+            }
+            return changed;
+        }
+
+        private static bool PlaceStoryBook(Overlays overlays) {
+            var canvasT = overlays.canvas.transform;
+            if (canvasT.Find(StoryBookScreen.PanelName) != null) {
+                return false;
+            }
+            var placed = new List<Vector2>();
+            foreach (RectTransform child in canvasT) {
+                if (child.name.EndsWith(" Panel")) {
+                    placed.Add(child.anchoredPosition);
+                }
+            }
+            var book = overlays.EnsureStoryBook(canvasT);
+            var rect = (RectTransform)book.Root.transform;
+            rect.anchoredPosition = PanelGrid.NextColumn(placed);
+            book.Root.SetActive(true);   // 편집 화면에서 보이게 — 실행 때는 꺼진다
+            Undo.RegisterCreatedObjectUndo(book.Root, Menu);
+            return true;
+        }
+    }
+}

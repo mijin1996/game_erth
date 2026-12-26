@@ -82,6 +82,18 @@ namespace Erth.UI {
             }
             bound = true;
             FitCanvas();   // 창 자리를 캔버스 크기로 정하므로 맨 먼저
+            EnsureParts();
+            Bind();
+            BindBuildBar(canvas.transform);
+            if (Application.isPlaying) {
+                SafeAreaFitter.Fit(canvas);
+                SafeAreaFitter.Fit(buildBar);
+            }
+            Show(false);
+        }
+
+        /// <summary>없는 조각만 만든다. 씬(하이어라키 · 인스펙터)에 놓인 위치 · 크기 · 순서 · 배율은 덮어쓰지 않는다.</summary>
+        public void EnsureParts() {
             EnsureCompactLayout();
             EnsureQuestIcon();
             EnsureEnvelope();
@@ -91,14 +103,6 @@ namespace Erth.UI {
             EnsureSmallMarks();
             EnsureLvArrow();
             EnsureGroups();
-            EnsureIconOrder();
-            Bind();
-            BindBuildBar(canvas.transform);
-            if (Application.isPlaying) {
-                SafeAreaFitter.Fit(canvas);
-                SafeAreaFitter.Fit(buildBar);
-            }
-            Show(false);
         }
 
         /// <summary>HUD 조각을 만든다 (씬에 미리 놓을 때와 실행 때 없을 때 같은 모양).</summary>
@@ -486,33 +490,6 @@ namespace Erth.UI {
                 | Group("Goal", (RectTransform)objectiveButton.transform, (RectTransform)questTitle.transform.parent, "Flag");
         }
 
-        /// <summary>
-        /// 아이콘 줄은 왼쪽부터 편지 → 목표(깃발) → 달력. 자리(좌표)와 크기는 그대로 두고 누가 어느 자리에 서는지만 바꾼다.
-        /// 지금 자리를 왼쪽부터 세 칸으로 읽어 다시 나눠 주므로 두 번 불러도 같다.
-        /// </summary>
-        public bool EnsureIconOrder() {
-            if (questButton == null || objectiveButton == null || lvArrow == null) {
-                return false;
-            }
-            var mail = (RectTransform)questButton.transform;
-            var goal = (RectTransform)objectiveButton.transform;
-            var calendar = (RectTransform)lvArrow.transform.parent;
-            var pieces = new[] { mail, goal, calendar };
-            var slots = new[] { CenterOf(mail), CenterOf(goal), CenterOf(calendar) };
-            System.Array.Sort(slots, (x, y) => x.x.CompareTo(y.x));
-            bool changed = false;
-            for (int i = 0; i < pieces.Length; i++) {
-                changed |= CenterOf(pieces[i]) != slots[i];
-                pieces[i].anchoredPosition += slots[i] - CenterOf(pieces[i]);
-            }
-            return changed;
-        }
-
-        // 피벗이 달라도 같은 눈금으로 재려고 가운데 좌표로 비교한다
-        private static Vector2 CenterOf(RectTransform r) {
-            return r.anchoredPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - r.pivot, r.rect.size);
-        }
-
         private bool Group(string name, RectTransform button, RectTransform panel, params string[] oldIcons) {
             if (Deep(canvas.transform, name + " Group") != null) {
                 return false;
@@ -853,10 +830,65 @@ namespace Erth.UI {
             }
         }
 
-        public void Toast(string text) {
+        /// <summary>알림 한 줄. Warn(못 하는 일)은 화면 가운데 붉은 글자로 1.5초, Info 는 위쪽 알림 줄에 차례로.</summary>
+        public void Toast(string text, ToastKind kind = ToastKind.Info) {
+            if (kind == ToastKind.Warn) {
+                EnsureWarn();
+                warn.Show(text);
+                return;
+            }
             if (toasts.Count < 4 && !toasts.Contains(text) && toast.text != text) {
                 toasts.Enqueue(text);
             }
+        }
+
+        private readonly WarnBanner warn = new WarnBanner();
+        private Text warnText;
+        private GameObject warnBox;
+        private const float WarnShade = 0.6f;
+
+        // 가운데 경고 상자 — 반투명 검정 바탕 + 붉은 글자 (처음 쓸 때 만든다)
+        public void EnsureWarn() {
+            if (warnBox != null) {
+                return;
+            }
+            var placed = Deep(canvas.transform, "Warn");   // 씬에 놓은 상자가 있으면 자리 · 모양 그대로 쓴다
+            if (placed != null) {
+                warnBox = placed.gameObject;
+                warnText = Deep(placed, "Text").GetComponent<Text>();
+                warnBox.SetActive(false);
+                return;
+            }
+            var center = new Vector2(0.5f, 0.5f);
+            var box = UiKit.Box(canvas.transform, "Warn", center, WarnBanner.Pos, WarnBanner.Size, new Color(0f, 0f, 0f, WarnShade));
+            box.raycastTarget = false;
+            warnBox = box.gameObject;
+            warnText = UiKit.Label(box.transform, "Text", center, Vector2.zero, WarnBanner.Size - new Vector2(12f, 4f), 16, TextAnchor.MiddleCenter, UiKit.Bad);
+            warnBox.SetActive(false);
+        }
+
+        private void UpdateWarn() {
+            if (warnBox == null) {
+                return;
+            }
+            warn.Tick(Time.unscaledDeltaTime);
+            warnBox.SetActive(warn.IsVisible);
+            if (warn.IsVisible) {
+                warnText.text = warn.Text;
+                var box = warnBox.GetComponent<Image>();
+                box.color = new Color(0f, 0f, 0f, WarnShade * warn.Alpha);
+                warnText.color = new Color(UiKit.Bad.r, UiKit.Bad.g, UiKit.Bad.b, warn.Alpha);
+            }
+        }
+
+        /// <summary>건설 막대가 화면에서 차지하는 칸(픽셀). 막대가 없거나 접혀 안 보이면 빈 칸.</summary>
+        public Rect BuildBarScreenRect() {
+            if (buildBar == null || buildBar.bar == null || !buildBar.bar.gameObject.activeInHierarchy) {
+                return default;
+            }
+            var corners = new Vector3[4];
+            buildBar.bar.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         public void ShowBuildBar(bool on) {
@@ -934,6 +966,7 @@ namespace Erth.UI {
             UpdateBoss();
             UpdateObjective(g, title + objective);
             UpdateToast();
+            UpdateWarn();
             // 터치 화면에는 일시정지 버튼이 따로 있고, 건설 중에는 아래를 건설 막대가 쓴다
             settingsButton.gameObject.SetActive(!g.TouchControls.Enabled && !g.Build.IsOpen);
         }

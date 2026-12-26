@@ -4,13 +4,14 @@ using Erth.Domain.Model;
 using Erth.Domain.Service;
 
 namespace Erth.UI {
-    /// <summary>도감 카드 한 칸의 내용 (그리는 일은 CodexGrid). 못 찾은 칸은 이름 대신 "아직"과 단서 한 줄.</summary>
+    /// <summary>도감 카드 한 칸의 내용 (그리는 일은 CodexGrid). 못 찾은 칸은 이름 대신 "아직"과 단서 한 줄, 못 연 마법 칸은 자물쇠와 조건 한 줄.</summary>
     public sealed class CodexCard {
         public string Title, Line;
         public bool IsFound;
         public ItemId? Item;           // 그림이 있는 물건 (행사 기념 · 마법은 없음)
         public string AccentHex = "#e8c060";   // 그림이 없는 칸의 색
         public bool HasIcon = true;
+        public bool IsLocked;          // 아직 못 연 마법 칸 — 자물쇠 + 열리는 조건 (이름은 가린다)
     }
 
     /// <summary>조작 카드: 키 조각 글자 + 한 줄 설명.</summary>
@@ -108,11 +109,12 @@ namespace Erth.UI {
             var cards = new List<CodexCard>();
             foreach (var e in elements) {
                 bool has = learned.Contains(e.Id);
-                string how = e.UnlockType == UnlockType.Page ? $"'{pageTitle(e.UnlockValue)}' 완성" : "하루를 만나면";
+                string how = e.UnlockType == UnlockType.Page ? $"'{pageTitle(e.UnlockValue)}' 완성 시" : "하루를 만나면";
                 cards.Add(new CodexCard {
-                    Title = has ? e.Spell : UnknownTitle,
+                    Title = has ? e.Spell : "",
                     Line = has ? $"{e.Desc} · 마나 {e.ManaCost}" : how,
                     IsFound = has,
+                    IsLocked = !has,
                     AccentHex = e.Colors.Count > 2 ? e.Colors[2] : KeepsakeAccent,
                 });
             }
@@ -125,9 +127,10 @@ namespace Erth.UI {
             foreach (var c in combos) {
                 bool has = foundIds.Contains(c.Id);
                 cards.Add(new CodexCard {
-                    Title = has ? c.Name : UnknownTitle,
+                    Title = has ? c.Name : "",
                     Line = $"{elementName(c.A)} + {elementName(c.B)}",
                     IsFound = has,
+                    IsLocked = !has,
                     AccentHex = c.Colors.Count > 0 ? c.Colors[0] : KeepsakeAccent,
                 });
             }

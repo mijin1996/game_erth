@@ -121,6 +121,37 @@ namespace Erth.Art {
             });
         }
 
+        /// <summary>도감의 못 연 칸 자물쇠 — 회청색 평면 도트, 외곽선 없음 (11×13).</summary>
+        public static Sprite Lock() {
+            return Cached("ui_lock", () => {
+                string[] rows = {
+                    "...sssss...",
+                    "..sssssss..",
+                    "..ss...ss..",
+                    "..ss...ss..",
+                    "..ss...ss..",
+                    "bbbbbbbbbbb",
+                    "bbbbbbbbbbb",
+                    "bbbbkkkbbbb",
+                    "bbbbkkkbbbb",
+                    "bbbbbkbbbbb",
+                    "bbbbbkbbbbb",
+                    "bbbbbbbbbbb",
+                    "bbbbbbbbbbb"
+                };
+                var p = new PixelCanvas(11, 13);
+                for (int y = 0; y < rows.Length; y++) {
+                    for (int x = 0; x < rows[y].Length; x++) {
+                        char c = rows[y][x];
+                        if (c != '.') {
+                            p.Rect(x, y, 1, 1, Pal.Hex(c == 's' ? "#94b0c2" : c == 'b' ? "#6f8aa0" : "#1b1e36"));
+                        }
+                    }
+                }
+                return p.ToSprite(Center);
+            });
+        }
+
         public static Sprite Flag() {
             return Cached("ui_flag", () => {
                 string[] rows = {

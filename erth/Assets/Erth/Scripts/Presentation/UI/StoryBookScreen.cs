@@ -42,41 +42,71 @@ namespace Erth.UI {
         private RectTransform progressFill, xpFill;
         private RectTransform pageRow, statRow;
 
+        public const string PanelName = "Story Book Panel";
+
+        /// <summary>씬에 이미 놓인 창이 있으면 그대로 쓰고(자리 · 크기 · 색은 건드리지 않는다), 없을 때만 만든다.</summary>
         public static StoryBookScreen Build(Transform canvasT, Func<Transform, string, Vector2, Vector2, string, Button> makeButton) {
             var screen = new StoryBookScreen();
-            screen.Create(canvasT, makeButton);
+            var placed = canvasT.Find(PanelName);
+            if (placed == null) {
+                screen.Create(canvasT, makeButton);
+            } else {
+                screen.Root = placed.gameObject;
+                screen.Bind();
+                screen.Root.SetActive(false);
+            }
             return screen;
         }
 
+        // 이름으로 조각을 찾아 잇는다 — 방금 만든 창이든 씬에 저장된 창이든 같은 길
+        private void Bind() {
+            var t = Root.transform;
+            title = t.Find("Title").GetComponent<Text>();
+            progressLabel = t.Find("Progress Label").GetComponent<Text>();
+            progressCount = t.Find("Progress Count").GetComponent<Text>();
+            pageRow = (RectTransform)t.Find("Pages");
+            progressFill = (RectTransform)t.Find("Progress Bar/Fill");
+            nowTitle = t.Find("Now Card/Now Title").GetComponent<Text>();
+            nowLine = t.Find("Now Card/Now Line").GetComponent<Text>();
+            statRow = (RectTransform)t.Find("Stats");
+            levelLabel = t.Find("Level Label").GetComponent<Text>();
+            xpFill = (RectTransform)t.Find("Xp Bar/Fill");
+            footer = t.Find("Footer").GetComponent<Text>();
+            zones = t.Find("Zones").GetComponent<Text>();
+            CloseButton = t.Find("Close").GetComponent<Button>();
+            SwitchButton = t.Find("Switch").GetComponent<Button>();
+        }
+
         private void Create(Transform canvasT, Func<Transform, string, Vector2, Vector2, string, Button> makeButton) {
-            Root = UiKit.Fill(canvasT, "Story Book Panel", new Color(0.06f, 0.06f, 0.1f, 0.85f)).gameObject;
+            Root = UiKit.Fill(canvasT, PanelName, new Color(0.06f, 0.06f, 0.1f, 0.85f)).gameObject;
             var t = Root.transform;
             UiKit.Box(t, "Window Frame", Center, Vector2.zero, StoryBookLayout.WindowSize, Pal.Hex("#7a4a2a")).raycastTarget = false;
             UiKit.Box(t, "Window Inner", Center, Vector2.zero, StoryBookLayout.InnerSize, Pal.Hex("#1b1e36")).raycastTarget = false;
-            title = Line(t, "Title", StoryBookLayout.TitlePos, StoryBookLayout.TitleSize, 18, TextAnchor.MiddleCenter, UiKit.Gold, "할머니의 이야기책");
-            UiKit.SetOutline(title, true);
+            var heading = Line(t, "Title", StoryBookLayout.TitlePos, StoryBookLayout.TitleSize, 18, TextAnchor.MiddleCenter, UiKit.Gold, "할머니의 이야기책");
+            UiKit.SetOutline(heading, true);
             Divider(t, StoryBookLayout.DividerY);
 
-            progressLabel = Line(t, "Progress Label", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleLeft, UiKit.Paper, "이야기 진행");
-            progressCount = Line(t, "Progress Count", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleRight, UiKit.Gold, "");
-            pageRow = UiKit.Area(t, "Pages", Center, StoryBookLayout.PageRowPos, Vector2.zero);
-            progressFill = Bar(t, "Progress Bar", StoryBookLayout.ProgressBarPos, new Color(0.65f, 0.94f, 0.44f, 1f));
+            Line(t, "Progress Label", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleLeft, UiKit.Paper, "이야기 진행");
+            Line(t, "Progress Count", StoryBookLayout.ProgressLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleRight, UiKit.Gold, "");
+            UiKit.Area(t, "Pages", Center, StoryBookLayout.PageRowPos, Vector2.zero);
+            Bar(t, "Progress Bar", StoryBookLayout.ProgressBarPos, new Color(0.65f, 0.94f, 0.44f, 1f));
 
             var now = UiKit.Box(t, "Now Card", Center, StoryBookLayout.NowPos, StoryBookLayout.NowSize, NowBack);
             now.raycastTarget = false;
             Edge(now.rectTransform);
-            nowTitle = Line(now.transform, "Now Title", new Vector2(0f, 12f), new Vector2(StoryBookLayout.NowSize.x - 20f, 16f), 13, TextAnchor.MiddleCenter, UiKit.Gold, "");
-            nowLine = Line(now.transform, "Now Line", new Vector2(0f, -8f), new Vector2(StoryBookLayout.NowSize.x - 20f, 26f), 11, TextAnchor.UpperCenter, UiKit.Paper, "");
+            Line(now.transform, "Now Title", new Vector2(0f, 12f), new Vector2(StoryBookLayout.NowSize.x - 20f, 16f), 13, TextAnchor.MiddleCenter, UiKit.Gold, "");
+            Line(now.transform, "Now Line", new Vector2(0f, -8f), new Vector2(StoryBookLayout.NowSize.x - 20f, 26f), 11, TextAnchor.UpperCenter, UiKit.Paper, "");
 
-            statRow = UiKit.Area(t, "Stats", Center, StoryBookLayout.StatRowPos, Vector2.zero);
-            levelLabel = Line(t, "Level Label", StoryBookLayout.XpLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleCenter, UiKit.Paper, "");
-            xpFill = Bar(t, "Xp Bar", StoryBookLayout.XpBarPos, new Color(0.37f, 0.71f, 0.91f, 1f));
-            footer = Line(t, "Footer", StoryBookLayout.FooterPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
-            zones = Line(t, "Zones", StoryBookLayout.ZonesPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            UiKit.Area(t, "Stats", Center, StoryBookLayout.StatRowPos, Vector2.zero);
+            Line(t, "Level Label", StoryBookLayout.XpLabelPos, StoryBookLayout.LabelSize, 11, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            Bar(t, "Xp Bar", StoryBookLayout.XpBarPos, new Color(0.37f, 0.71f, 0.91f, 1f));
+            Line(t, "Footer", StoryBookLayout.FooterPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
+            Line(t, "Zones", StoryBookLayout.ZonesPos, StoryBookLayout.FooterSize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
 
-            CloseButton = makeButton(t, "Close", StoryBookLayout.ClosePos, StoryBookLayout.CloseSize, "X");
-            SwitchButton = makeButton(t, "Switch", StoryBookLayout.SwitchPos, StoryBookLayout.SwitchSize, "");
-            CardButton.ApplyPlain(SwitchButton);
+            makeButton(t, "Close", StoryBookLayout.ClosePos, StoryBookLayout.CloseSize, "X");
+            var switchButton = makeButton(t, "Switch", StoryBookLayout.SwitchPos, StoryBookLayout.SwitchSize, "");
+            CardButton.ApplyPlain(switchButton);
+            Bind();
             Root.SetActive(false);
         }
 

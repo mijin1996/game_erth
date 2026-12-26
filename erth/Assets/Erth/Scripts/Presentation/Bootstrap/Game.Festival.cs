@@ -114,7 +114,7 @@ namespace Erth {
                     Save();
                     break;
                 default:
-                    Hud.Toast("이번 계절 기념품은 이미 받았어요");
+                    Hud.Toast("이번 계절 기념품은 이미 받았어요", ToastKind.Warn);
                     break;
             }
             return true;

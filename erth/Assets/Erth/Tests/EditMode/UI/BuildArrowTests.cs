@@ -31,17 +31,94 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(distances[0], distances[3], 0.001f);
         }
 
+        private static readonly string[] BuildingIds = { "house", "shop", "smith", "tower", "library", "mill", "quarry", "spring", "fountain", "field", "flower", "lamp", "flag", "fence" };
+
+        // 그림 파일 속 실제로 칠해진 칸(투명하지 않은 픽셀)의 사각형 — 시험이 따로 센다
+        private static Bounds PaintedByHand(SpriteRenderer r) {
+            var sprite = r.sprite;
+            var pixels = sprite.texture.GetPixels32();
+            int w = sprite.texture.width;
+            int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+            for (int y = (int)sprite.rect.yMin; y < (int)sprite.rect.yMax; y++) {
+                for (int x = (int)sprite.rect.xMin; x < (int)sprite.rect.xMax; x++) {
+                    if (pixels[y * w + x].a > 25) {
+                        minX = Mathf.Min(minX, x);
+                        maxX = Mathf.Max(maxX, x);
+                        minY = Mathf.Min(minY, y);
+                        maxY = Mathf.Max(maxY, y);
+                    }
+                }
+            }
+            float ppu = sprite.pixelsPerUnit;
+            var min = r.transform.TransformPoint(new Vector3((minX - sprite.pivot.x - sprite.rect.xMin) / ppu, (minY - sprite.pivot.y - sprite.rect.yMin) / ppu, 0f));
+            var max = r.transform.TransformPoint(new Vector3((maxX + 1 - sprite.pivot.x - sprite.rect.xMin) / ppu, (maxY + 1 - sprite.pivot.y - sprite.rect.yMin) / ppu, 0f));
+            var b = new Bounds((min + max) * 0.5f, Vector3.zero);
+            b.SetMinMax(min, max);
+            return b;
+        }
+
+        [TestCaseSource(nameof(BuildingIds))]
+        public void 화살표는_건물_그림이_실제로_칠해진_사각형_네_변_가운데에서_같은_간격이다(string id) {
+            var go = new GameObject("ghost");
+            try {
+                var r = go.AddComponent<SpriteRenderer>();
+                r.sprite = Erth.Art.WorldArt.Building(id, 1);
+                go.transform.position = new Vector3(3.5f, 7.25f, 0f);
+
+                var painted = PaintedByHand(r);
+                var drawn = BuildMode.DrawnBounds(r);
+
+                Assert.AreEqual(painted.center.x, drawn.center.x, 0.001f, id + " 가운데 x");
+                Assert.AreEqual(painted.center.y, drawn.center.y, 0.001f, id + " 가운데 y");
+                var up = BuildMode.ArrowCenter(drawn, 0);
+                var down = BuildMode.ArrowCenter(drawn, 1);
+                var left = BuildMode.ArrowCenter(drawn, 2);
+                var right = BuildMode.ArrowCenter(drawn, 3);
+                Assert.AreEqual(painted.center.x, up.x, 0.001f, id + " 위는 윗변 가운데");
+                Assert.AreEqual(painted.center.x, down.x, 0.001f, id + " 아래는 아랫변 가운데");
+                Assert.AreEqual(painted.center.y, left.y, 0.001f, id + " 왼쪽은 왼변 가운데");
+                Assert.AreEqual(painted.center.y, right.y, 0.001f, id + " 오른쪽은 오른변 가운데");
+                float gap = up.y - painted.max.y;
+                Assert.Greater(gap, 0f, id);
+                Assert.AreEqual(gap, painted.min.y - down.y, 0.001f, id + " 아래 간격");
+                Assert.AreEqual(gap, painted.min.x - left.x, 0.001f, id + " 왼쪽 간격");
+                Assert.AreEqual(gap, right.x - painted.max.x, 0.001f, id + " 오른쪽 간격");
+            } finally {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [Test]
-        public void 그림_위쪽의_빈_여백은_건물_자리에_넣지_않는다() {
-            // 건물 그림은 폭 2, 높이 2.5 (위 0.5는 빈 여백)
-            var picture = new Bounds(new Vector3(10f, 11.25f, 0f), new Vector3(2f, 2.5f, 0f));
+        public void 간격은_큰_건물일수록_넓고_작은_건물도_최소_간격이_있다() {
+            var small = new Bounds(Vector3.zero, new Vector3(0.5f, 0.5f, 0f));
+            var big = new Bounds(Vector3.zero, new Vector3(2f, 2f, 0f));
 
-            var footprint = BuildMode.Footprint(picture);
+            float smallGap = BuildMode.ArrowCenter(small, 0).y - small.max.y;
+            float bigGap = BuildMode.ArrowCenter(big, 0).y - big.max.y;
 
-            Assert.AreEqual(2f, footprint.size.x, 0.001f);
-            Assert.AreEqual(2f, footprint.size.y, 0.001f);
-            Assert.AreEqual(picture.min.y, footprint.min.y, 0.001f);
-            Assert.AreEqual(11f, footprint.center.y, 0.001f);
+            Assert.Greater(smallGap, 0.25f);
+            Assert.AreEqual(0.5f, bigGap, 0.001f);   // 2칸의 4분의 1
+        }
+
+        [Test]
+        public void 화면_가장자리나_아래_막대에_가리는_화살표는_보이는_영역_안으로_밀린다() {
+            var screen = new Rect(0f, 0f, 20f, 12f);
+            var bar = new Rect(2f, 0f, 16f, 3f);
+            var view = BuildMode.VisibleArea(screen, bar);
+
+            Assert.AreEqual(3f, view.yMin, 0.001f);
+            Assert.AreEqual(12f, view.yMax, 0.001f);
+            Assert.AreEqual(new Vector2(10f, 3.5f), BuildMode.KeepInView(new Vector2(10f, 1f), view, 0.5f));   // 막대 뒤 → 막대 위로
+            Assert.AreEqual(new Vector2(19.5f, 6f), BuildMode.KeepInView(new Vector2(25f, 6f), view, 0.5f));    // 오른쪽 밖 → 안쪽
+            Assert.AreEqual(new Vector2(8f, 6f), BuildMode.KeepInView(new Vector2(8f, 6f), view, 0.5f));        // 보이면 그대로
+        }
+
+        [Test]
+        public void 막대가_위에_붙은_터치_화면에서는_막대_아래가_보이는_영역이다() {
+            var view = BuildMode.VisibleArea(new Rect(0f, 0f, 20f, 12f), new Rect(1f, 9f, 16f, 3f));
+
+            Assert.AreEqual(0f, view.yMin, 0.001f);
+            Assert.AreEqual(9f, view.yMax, 0.001f);
         }
     }
 }

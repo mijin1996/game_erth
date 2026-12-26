@@ -120,14 +120,14 @@ namespace Erth {
             if (result is Result<RegionState, TravelError>.Success ok) {
                 MoveToRegion(ok.Data, spec.Landing, IsAway ? "섬으로 돌아왔어요" : spec.Name + "에 도착했어요");
             } else if (result is Result<RegionState, TravelError>.Failure fail) {
-                Hud.Toast(RegionService.Notice(fail.Error));
+                Hud.Toast(RegionService.Notice(fail.Error), ToastKind.Warn);
             }
         }
 
         private void RepairPier(RegionSpec spec) {
             var cost = new[] { new Cost(WoodRes, spec.RepairWood) };
             if (Wallet.Spend(cost) is Result<Unit, WalletError>.Failure) {
-                Hud.Toast($"나루터를 고치려면 나무 {spec.RepairWood}개가 필요해요");
+                Hud.Toast($"나루터를 고치려면 나무 {spec.RepairWood}개가 필요해요", ToastKind.Warn);
                 return;
             }
             UnlockRegion(spec.Id);

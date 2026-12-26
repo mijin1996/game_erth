@@ -16,6 +16,7 @@ namespace Erth.UI {
         private static readonly Color UnknownBack = new Color(0.1f, 0.11f, 0.19f, 1f);
         private static readonly Color Silhouette = new Color(0.04f, 0.04f, 0.08f, 1f);
         private static readonly Color UnknownText = new Color(0.58f, 0.69f, 0.76f, 1f);
+        private static readonly Color LockedText = new Color(0.45f, 0.54f, 0.62f, 1f);   // 조건 글자는 더 흐리게
 
         /// <summary>격자 한 덩어리를 만들어 돌려준다(높이는 sizeDelta.y). top 은 부모 위 가운데에서 내려온 거리.</summary>
         public static RectTransform Build(Transform parent, string name, float top, float width, int columns, float cardHeight, IList<CodexCard> cards) {
@@ -41,7 +42,12 @@ namespace Erth.UI {
             float y = -IconTop;
             if (c.HasIcon) {
                 float icon = c.Item != null ? IconSize : SmallIconSize;
-                if (c.Item != null) {
+                if (c.IsLocked) {
+                    var lockSprite = WorldArt.Lock();
+                    var padlock = UiKit.Picture(card, "Lock", top, new Vector2(0f, y), lockSprite.rect.size, lockSprite);
+                    padlock.raycastTarget = false;
+                    icon = lockSprite.rect.size.y;
+                } else if (c.Item != null) {
                     var pic = UiKit.Picture(card, "Icon", top, new Vector2(0f, y), new Vector2(icon, icon), WorldArt.Item(c.Item.Value));
                     pic.color = c.IsFound ? Color.white : Silhouette;
                 } else {
@@ -55,7 +61,7 @@ namespace Erth.UI {
                 c.IsFound ? UiKit.Gold : UnknownText, c.Title);
             UiKit.SetOutline(title, false);
             var line = UiKit.Label(card, "Line", top, new Vector2(0f, y - 13f), new Vector2(w - 4f, h + y - 13f), LineSize, TextAnchor.UpperCenter,
-                c.IsFound ? UiKit.Paper : UnknownText, c.Line);
+                c.IsFound ? UiKit.Paper : c.IsLocked ? LockedText : UnknownText, c.Line);
             UiKit.SetOutline(line, false);
         }
     }
