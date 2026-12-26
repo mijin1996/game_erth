@@ -122,8 +122,9 @@ namespace Erth.UI {
             nowTitle.text = view.allDone ? "이야기를 다 읽었어요" : "지금 할 일  ·  " + view.nowTitle;
             nowLine.text = view.allDone ? "" : view.nowLine;
             FillStats(view);
-            levelLabel.text = view.levelText;
-            SetFill(xpFill, view.xpNeed <= 0 ? 1f : StoryBookLayout.Fill(view.xpInto, view.xpNeed));
+            // 레벨 · XP 는 화면 위 Lv 에 이미 있어 이야기 탭에서는 보이지 않는다
+            levelLabel.gameObject.SetActive(false);
+            xpFill.parent.gameObject.SetActive(false);
             footer.text = view.footer;
             zones.text = view.zones;
             zones.gameObject.SetActive(!string.IsNullOrEmpty(view.zones));

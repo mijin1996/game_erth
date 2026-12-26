@@ -131,9 +131,9 @@ namespace Erth.UI {
             return groupCount <= 0 ? 0 : (current + 1) % groupCount;
         }
 
-        /// <summary>요약 한 줄 — 레벨 · XP, 계절 날짜, 시각.</summary>
-        public static string Status(string levelText, string season, int dayOfSeason, int hour, int minute) {
-            return $"{levelText}  ·  {season} {dayOfSeason}일 · {hour:00}:{minute:00}";
+        /// <summary>요약 한 줄 — 계절 날짜, 시각 (레벨 · XP 는 화면 위 Lv 에 있다).</summary>
+        public static string Status(string season, int dayOfSeason, int hour, int minute) {
+            return $"{season} {dayOfSeason}일 · {hour:00}:{minute:00}";
         }
     }
 }

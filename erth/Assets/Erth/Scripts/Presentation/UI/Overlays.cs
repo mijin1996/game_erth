@@ -331,7 +331,7 @@ namespace Erth.UI {
             var dn = g.DayNight;
             int hour = Mathf.FloorToInt(dn.Hour);
             int minute = Mathf.FloorToInt((dn.Hour - hour) * 60f);
-            return PauseLayout.Status(GrowthService.LevelText(g.Growth), DayClockService.SeasonName(dn.Clock.Day), DayClockService.DayOfSeason(dn.Clock.Day), hour, minute);
+            return PauseLayout.Status(DayClockService.SeasonName(dn.Clock.Day), DayClockService.DayOfSeason(dn.Clock.Day), hour, minute);
         }
 
         // 바깥 틀 · 안 틀 · 제목 · 구분선 · 요약 줄 (옛 이야기 상자와 재능 요약 글은 숨긴다)

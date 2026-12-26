@@ -104,10 +104,10 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 요약_한_줄은_레벨_계절_날짜_시각이다() {
-            var line = PauseLayout.Status("레벨 1 · XP 8/20", "봄", 3, 6, 5);
+        public void 요약_한_줄은_계절_날짜_시각이다() {
+            var line = PauseLayout.Status("봄", 3, 6, 5);
 
-            Assert.AreEqual("레벨 1 · XP 8/20  ·  봄 3일 · 06:05", line);
+            Assert.AreEqual("봄 3일 · 06:05", line);   // 레벨 · XP 는 화면 위 Lv 에 이미 있다
         }
 
         [Test]

@@ -79,6 +79,8 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual("Page 1", checks[0].transform.parent.name);
                 Assert.IsTrue(row.GetComponentsInChildren<Text>(true).Any(t => t.name == "Name" && t.text == "곰 아저씨네 빵 냄새"));
                 Assert.AreEqual("다른 이야기 ▶", book.SwitchButton.GetComponentInChildren<Text>().text);
+                Assert.IsFalse(row.Find("Level Label").gameObject.activeSelf, "레벨 글은 숨김");
+                Assert.IsFalse(row.Find("Xp Bar").gameObject.activeSelf, "XP 막대는 숨김");
             } finally {
                 Object.DestroyImmediate(canvas);
             }
