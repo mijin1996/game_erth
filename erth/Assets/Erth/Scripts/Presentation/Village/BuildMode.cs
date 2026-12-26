@@ -162,7 +162,7 @@ namespace Erth.Village {
             if (owner == null) {
                 return;
             }
-            int arrow = ArrowAt(world, Footprint(ghost.bounds));
+            int arrow = ArrowAt(world, DrawnBounds(ghost));
             if (arrow >= 0) {
                 Step(Steps[arrow]);
                 return;
@@ -226,17 +226,56 @@ namespace Erth.Village {
         private static readonly float[] Angles = { 0f, 180f, 90f, -90f };
         private static readonly Vector2Int[] Steps = { new Vector2Int(0, -1), new Vector2Int(0, 1), new Vector2Int(-1, 0), new Vector2Int(1, 0) };   // 칸 번호는 아래로 커진다
 
-        /// <summary>건물 그림에서 실제 자리(폭 × 폭 정사각형)만 — 그림 위쪽 빈 여백 때문에 위 화살표만 멀어지지 않게.</summary>
-        public static Bounds Footprint(Bounds picture) {
-            float side = picture.size.x;
-            return new Bounds(new Vector3(picture.center.x, picture.min.y + side * 0.5f, picture.center.z), new Vector3(side, side, 0f));
+        private static readonly Dictionary<Sprite, Rect> PaintedCache = new Dictionary<Sprite, Rect>();
+        private const byte PaintedAlpha = 25;
+
+        /// <summary>건물 그림에서 실제로 칠해진 곳(투명하지 않은 픽셀)의 세계 좌표 사각형 — 그림 위쪽 빈 여백과 아래 빈 줄 때문에 화살표 기준이 어긋나지 않게.</summary>
+        public static Bounds DrawnBounds(SpriteRenderer picture) {
+            var sprite = picture.sprite;
+            var painted = PaintedPixels(sprite);
+            float ppu = sprite.pixelsPerUnit;
+            var min = picture.transform.TransformPoint(new Vector3((painted.xMin - sprite.pivot.x) / ppu, (painted.yMin - sprite.pivot.y) / ppu, 0f));
+            var max = picture.transform.TransformPoint(new Vector3((painted.xMax - sprite.pivot.x) / ppu, (painted.yMax - sprite.pivot.y) / ppu, 0f));
+            var bounds = new Bounds();
+            bounds.SetMinMax(min, max);
+            return bounds;
         }
 
-        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데.</summary>
+        // 그림 안(그림 칸 왼쪽 아래 기준 픽셀)에서 칠해진 사각형. 읽을 수 없는 그림이면 그림 전체
+        private static Rect PaintedPixels(Sprite sprite) {
+            if (PaintedCache.TryGetValue(sprite, out var cached)) {
+                return cached;
+            }
+            var whole = new Rect(0f, 0f, sprite.rect.width, sprite.rect.height);
+            var found = whole;
+            if (sprite.texture.isReadable) {
+                var pixels = sprite.texture.GetPixels32();
+                int stride = sprite.texture.width;
+                int x0 = (int)sprite.rect.xMin, y0 = (int)sprite.rect.yMin;
+                int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+                for (int y = 0; y < (int)sprite.rect.height; y++) {
+                    for (int x = 0; x < (int)sprite.rect.width; x++) {
+                        if (pixels[(y0 + y) * stride + x0 + x].a > PaintedAlpha) {
+                            minX = Mathf.Min(minX, x);
+                            maxX = Mathf.Max(maxX, x);
+                            minY = Mathf.Min(minY, y);
+                            maxY = Mathf.Max(maxY, y);
+                        }
+                    }
+                }
+                if (maxX >= 0) {
+                    found = Rect.MinMaxRect(minX, minY, maxX + 1, maxY + 1);
+                }
+            }
+            PaintedCache[sprite] = found;
+            return found;
+        }
+
+        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데. 네 방향 모두 가운데에서 같은 거리(긴 쪽 기준).</summary>
         public static Vector2 ArrowCenter(Bounds building, int side) {
             var dir = Sides[side];
-            var reach = new Vector2(building.extents.x + ArrowGap, building.extents.y + ArrowGap);
-            return (Vector2)building.center + Vector2.Scale(dir, reach);
+            float reach = Mathf.Max(building.extents.x, building.extents.y) + ArrowGap;
+            return (Vector2)building.center + dir * reach;
         }
 
         /// <summary>누른 곳의 화살표 (0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽), 없으면 -1.</summary>
@@ -275,7 +314,7 @@ namespace Erth.Village {
         }
 
         private void PlaceArrows() {
-            var bounds = Footprint(ghost.bounds);
+            var bounds = DrawnBounds(ghost);
             for (int i = 0; i < arrows.Length; i++) {
                 var a = arrows[i];
                 if (a.sprite == null) {
