@@ -43,7 +43,7 @@ namespace Erth.UI {
 
         /// <summary>0~1 음량이 열 칸 중 몇 칸을 채우는지 (반올림, 범위 밖은 자른다).</summary>
         public static int FilledPips(float value) {
-            return Mathf.Clamp(Mathf.RoundToInt(value * PipCount), 0, PipCount);
+            return UiCard.FilledCells(value, PipCount);
         }
 
         public static float PipX(int index) {

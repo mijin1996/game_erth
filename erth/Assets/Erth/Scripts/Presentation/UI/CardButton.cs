@@ -10,10 +10,10 @@ namespace Erth.UI {
     /// </summary>
     public sealed class CardButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler {
         public const float SelectedScale = 1.04f;
-        public const int NameSize = 12;
+        public const int NameSize = UiType.Name;
         private const float IconSize = 16f;
         private const float IconInset = 8f;
-        private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color Back = UiCard.Back;
 
         private Color baseColor = Back;   // 고르지 않았을 때의 바탕 (Tint 로 바뀐다)
         private Color? baseText;   // 고르지 않았을 때의 글자색 (비면 기본 글자색 — 생성자에서 테마를 읽지 않게)

@@ -9,7 +9,7 @@ namespace Erth.UI {
     /// <summary>이웃 창: 주민 카드 격자 (이름 · 호감 하트 · 단계 · 좋아하는 것 · 생일 · 소식). 열 때마다 다시 그린다.</summary>
     public static class FriendsScreen {
         public const string CardsName = "Cards";
-        private static readonly Color MetBack = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color MetBack = UiCard.Back;
         private static readonly Color LockedBack = new Color(0.1f, 0.11f, 0.19f, 1f);
         private static readonly Color Dim = new Color(0.58f, 0.69f, 0.76f, 1f);
         private static readonly Color BarBack = new Color(0.07f, 0.08f, 0.14f, 1f);

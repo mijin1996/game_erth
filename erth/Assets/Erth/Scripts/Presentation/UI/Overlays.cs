@@ -528,8 +528,8 @@ namespace Erth.UI {
         private Image[] musicPips, sfxPips;
         private Text shakePill, fullPill, difficultyPill;
         private bool settingsArranged;
-        private static readonly Color PipOn = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color PipOff = new Color(0.1f, 0.11f, 0.19f, 1f);
+        private static readonly Color PipOn = UiCard.BarOn;
+        private static readonly Color PipOff = UiCard.BackDim;
 
         private static void FillPips(Image[] pips, float value) {
             int filled = SettingsLayout.FilledPips(value);
@@ -559,10 +559,10 @@ namespace Erth.UI {
             var steppers = new[] { (musicText, musicDown, musicUp, "음악", ys[0]), (sfxText, sfxDown, sfxUp, "효과음", ys[1]) };
             var pipSets = new List<Image[]>();
             foreach (var (percent, down, up, label, y) in steppers) {
-                var row = UiKit.Box(settings.transform, label + " Row", center, new Vector2(0f, y), rowSize, new Color(0.17f, 0.19f, 0.31f, 1f));
+                var row = UiKit.Box(settings.transform, label + " Row", center, new Vector2(0f, y), rowSize, UiCard.Back);
                 row.raycastTarget = false;
                 row.transform.SetAsFirstSibling();
-                var name = UiKit.Label(row.transform, "Name", center, new Vector2(SettingsLayout.NameX, 0f), new Vector2(SettingsLayout.NameWidth, 20f), 12, TextAnchor.MiddleLeft, UiKit.Paper, label);
+                var name = UiKit.Label(row.transform, "Name", center, new Vector2(SettingsLayout.NameX, 0f), new Vector2(SettingsLayout.NameWidth, 20f), UiType.Name, TextAnchor.MiddleLeft, UiKit.Paper, label);
                 name.alignment = TextAnchor.MiddleLeft;
                 Place(down, row.transform, SettingsLayout.DownX, y);
                 Place(up, row.transform, SettingsLayout.UpX, y);
@@ -571,7 +571,7 @@ namespace Erth.UI {
                 pr.anchorMin = pr.anchorMax = center;
                 pr.anchoredPosition = new Vector2(SettingsLayout.PercentX, 0f);
                 pr.sizeDelta = new Vector2(SettingsLayout.PercentWidth, 20f);
-                percent.fontSize = 12;
+                percent.fontSize = UiType.Name;
                 percent.alignment = TextAnchor.MiddleRight;
                 var pips = new Image[SettingsLayout.PipCount];
                 for (int i = 0; i < pips.Length; i++) {
