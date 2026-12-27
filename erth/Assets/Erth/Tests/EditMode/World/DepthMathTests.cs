@@ -1,5 +1,6 @@
 using Erth.World;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Erth.Tests.World {
     /// <summary>입체 효과 계산 (add-depth-look): 낮밤 보간 · 범위 자르기 · 띠 높이 · 비네트 상한.</summary>
@@ -74,6 +75,48 @@ namespace Erth.Tests.World {
             Assert.AreEqual(DepthMath.Step(0.500f), DepthMath.Step(0.505f), 0.00001f);
             Assert.AreNotEqual(DepthMath.Step(0.50f), DepthMath.Step(0.54f));
             Assert.AreEqual(1f, DepthMath.Step(1.3f), 0.00001f);
+        }
+
+        [Test]
+        public void 아랫면_그늘은_낮에_가장_세고_밤에는_절반이다() {
+            Assert.AreEqual(0.3f, DepthMath.BottomAlpha(0f, 0.3f), 0.0001f);
+            Assert.AreEqual(0.15f, DepthMath.BottomAlpha(1f, 0.3f), 0.0001f);
+            Assert.AreEqual(0.3f, DepthMath.BottomAlpha(-3f, 0.3f), 0.0001f);
+        }
+
+        [Test]
+        public void 불빛_깜빡임은_정해진_폭을_넘지_않고_폭이_0이면_없다() {
+            for (float t = 0f; t < 20f; t += 0.37f) {
+                Assert.LessOrEqual(Mathf.Abs(DepthMath.Flicker(t, 0.1f, 1.3f) - 1f), 0.1f + 0.0001f);
+            }
+            Assert.AreEqual(1f, DepthMath.Flicker(5f, 0f, 2f), 0.0001f);
+        }
+
+        [Test]
+        public void 낮은_메모리_기기에서는_부가_효과를_끈다() {
+            Assert.IsTrue(DepthMath.UseExtras(4096, 3000));
+            Assert.IsTrue(DepthMath.UseExtras(3000, 3000));
+            Assert.IsFalse(DepthMath.UseExtras(2048, 3000));
+            Assert.IsTrue(DepthMath.UseExtras(0, 3000));   // 알 수 없으면 켠다
+        }
+
+        [Test]
+        public void 부가_효과가_꺼지면_불빛은_원래_밝기다() {
+            Assert.AreEqual(1.5f, DepthMath.LightScale(true, 1.5f), 0.0001f);
+            Assert.AreEqual(1f, DepthMath.LightScale(false, 1.5f), 0.0001f);
+            Assert.AreEqual(0f, DepthMath.LightScale(true, -1f), 0.0001f);
+        }
+
+        [Test]
+        public void 아랫면_띠는_그림_아래쪽만_자른다() {
+            var tex = new Texture2D(8, 20);
+            var src = Sprite.Create(tex, new Rect(0, 0, 8, 20), new Vector2(0.5f, 0f), 16f);
+            var cut = TopLight.Cut(src, 0.2f, true);
+            Assert.AreEqual(4f, cut.rect.height, 0.0001f);
+            Assert.AreEqual(0f, cut.rect.y, 0.0001f);
+            var top = TopLight.Cut(src, 0.2f, false);
+            Assert.AreEqual(16f, top.rect.y, 0.0001f);
+            Object.DestroyImmediate(tex);
         }
     }
 }

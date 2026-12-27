@@ -7,6 +7,7 @@ namespace Erth.World {
         public const int MinBandPixels = 2;
         public const float MinShadowWidth = 0.2f;
         private const float NightStep = 0.02f;
+        private const float NightBottomScale = 0.5f;
 
         public static float ShadowAlpha(float night, float dayAlpha, float nightAlpha) {
             return Mathf.Lerp(dayAlpha, nightAlpha, Mathf.Clamp01(night));
@@ -33,6 +34,27 @@ namespace Erth.World {
 
         public static float BandAlpha(float night, float strength) {
             return strength * (1f - Mathf.Clamp01(night));
+        }
+
+        /// <summary>아랫면 그늘 투명도: 낮에 가장 세고 밤에는 절반 (밤은 전체가 어두워 대비가 덜 필요하다).</summary>
+        public static float BottomAlpha(float night, float strength) {
+            return strength * Mathf.Lerp(1f, NightBottomScale, Mathf.Clamp01(night));
+        }
+
+        /// <summary>불빛 깜빡임 배율 (1 ± amount 안): 느린 두 물결을 섞어 불꽃처럼 흔들리되 폭은 아주 작게. seed 로 불빛마다 어긋나게.</summary>
+        public static float Flicker(float time, float amount, float seed) {
+            float wave = 0.6f * Mathf.Sin(time * 7.3f + seed * 3.1f) + 0.4f * Mathf.Sin(time * 12.9f + seed * 1.7f);
+            return 1f + Mathf.Max(0f, amount) * wave;
+        }
+
+        /// <summary>메모리가 모자란 기기(저사양)는 부가 효과(아랫면 그늘 · 불빛 보강)를 끈다. 메모리를 모르면(0 이하) 켠다.</summary>
+        public static bool UseExtras(int systemMemoryMb, int minMemoryMb) {
+            return systemMemoryMb <= 0 || systemMemoryMb >= minMemoryMb;
+        }
+
+        /// <summary>점 불빛 세기 배율: 보강(boost)은 부가 효과가 켜졌을 때만, 꺼지면 원래 밝기(1). 불빛 자체는 등불 안전 지대라 끄지 않는다.</summary>
+        public static float LightScale(bool extras, float boost) {
+            return extras ? Mathf.Max(0f, boost) : 1f;
         }
 
         /// <summary>비네트 세기: 상한(0.5) 안에서 밤에는 nightScale 배로 줄인다.</summary>

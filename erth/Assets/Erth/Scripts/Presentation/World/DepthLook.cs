@@ -13,30 +13,45 @@ namespace Erth.World {
         public static DepthLook I { get; private set; }
 
         [Header("바닥 그림자 (빛은 왼쪽 위)")]
-        public Color shadowColor = new Color(0.10f, 0.07f, 0.18f, 1f);
+        public Color shadowColor = new Color(0.08f, 0.05f, 0.16f, 1f);
         [Tooltip("낮 그림자 투명도")]
-        [Range(0f, 1f)] public float dayAlpha = 0.34f;
+        [Range(0f, 1f)] public float dayAlpha = 0.5f;
         [Tooltip("밤 그림자 투명도 (낮보다 약하게)")]
-        [Range(0f, 1f)] public float nightAlpha = 0.14f;
+        [Range(0f, 1f)] public float nightAlpha = 0.22f;
         [Tooltip("물체 그림 너비에 대한 그림자 너비 비율")]
         [Range(0.3f, 1.5f)] public float shadowWidthRatio = 0.85f;
         [Tooltip("그림자 높이 / 너비")]
-        [Range(0.1f, 0.8f)] public float aspect = 0.32f;
+        [Range(0.1f, 0.8f)] public float aspect = 0.38f;
         [Tooltip("낮에 오른쪽으로 밀리는 정도 (그림자 너비의 비율)")]
-        [Range(0f, 0.5f)] public float dayShift = 0.12f;
+        [Range(0f, 0.5f)] public float dayShift = 0.18f;
         [Tooltip("낮에 가로로 늘어나는 배율 (밤은 1)")]
-        [Range(1f, 2f)] public float dayStretch = 1.25f;
+        [Range(1f, 2f)] public float dayStretch = 1.4f;
 
         [Header("윗면 밝은 띠 (건물 · 나무 · 바위 · 동굴)")]
         public Color topLightColor = new Color(1f, 0.98f, 0.88f, 1f);
         [Tooltip("낮 띠 세기 (밤에는 0)")]
-        [Range(0f, 0.6f)] public float topLightStrength = 0.24f;
+        [Range(0f, 0.6f)] public float topLightStrength = 0.38f;
         [Tooltip("그림 높이에 대한 띠 높이 비율 (최소 2픽셀)")]
         [Range(0.05f, 0.5f)] public float bandRatio = 0.2f;
 
+        [Header("아랫면 그늘 (윗면 띠와 한 쌍 — 위는 밝고 아래는 어두워 덩어리로 보인다)")]
+        public Color bottomShadeColor = new Color(0.12f, 0.07f, 0.26f, 1f);
+        [Tooltip("낮 그늘 세기 (밤에는 절반)")]
+        [Range(0f, 0.6f)] public float bottomShadeStrength = 0.3f;
+        [Tooltip("그림 높이에 대한 그늘 높이 비율 (최소 2픽셀)")]
+        [Range(0.05f, 0.5f)] public float bottomRatio = 0.25f;
+
+        [Header("불빛 (모닥불 · 등불 · 창문 · 마법)")]
+        [Tooltip("밤 점 불빛의 밝기 배율 (1 = 이전 밝기)")]
+        [Range(0.5f, 2.5f)] public float lightBoost = 1.5f;
+
+        [Header("저사양 (메모리가 모자란 기기는 아랫면 그늘 · 불빛 보강 · 깜빡임을 끈다)")]
+        [Tooltip("이 메모리(MB) 미만이면 부가 효과를 끈다 — 그림자 · 윗면 띠 · 비네트는 그대로")]
+        public int extrasMinMemoryMb = 3000;
+
         [Header("화면 가장자리 비네트")]
         [Tooltip("낮 세기 (0.5가 상한)")]
-        [Range(0f, 0.5f)] public float vignetteStrength = 0.2f;
+        [Range(0f, 0.5f)] public float vignetteStrength = 0.32f;
         [Tooltip("밤에 이 배율로 줄인다 (낮밤 색조와 겹쳐도 과하지 않게)")]
         [Range(0f, 1f)] public float vignetteNightScale = 0.5f;
         [Range(0.05f, 1f)] public float vignetteSmoothness = 0.5f;
@@ -44,10 +59,13 @@ namespace Erth.World {
         /// <summary>설정의 '입체 효과' (Game 이 넣어 준다).</summary>
         public bool Enabled { get; private set; } = true;
         public bool Active => Enabled && isActiveAndEnabled;
+        /// <summary>부가 효과(아랫면 그늘 · 불빛 보강 · 깜빡임)를 쓰는 기기인가 — 저사양이면 false.</summary>
+        public bool Extras => extras;
 
         private static readonly List<FloorShadow> Shadows = new List<FloorShadow>();
         private static readonly List<TopLight> Tops = new List<TopLight>();
 
+        private bool extras = true;
         private Vignette vignette;
         private Volume volume;
         private float lastNight = -1f;
@@ -72,6 +90,7 @@ namespace Erth.World {
 
         private void Awake() {
             I = this;
+            extras = DepthMath.UseExtras(SystemInfo.systemMemorySize, extrasMinMemoryMb);
             var volGo = new GameObject("Vignette Volume");
             volGo.transform.SetParent(transform, false);
             volume = volGo.AddComponent<Volume>();
@@ -117,13 +136,16 @@ namespace Erth.World {
             FloorShadow.Attach(root, body);
             if (top) {
                 TopLight.Attach(body);
+                if (I.extras) {
+                    TopLight.Attach(body, true);
+                }
             }
             I.dirty = true;
         }
 
         private static SpriteRenderer FindBody(GameObject root) {
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(true)) {
-                if (sr.name != FloorShadow.PieceName && sr.name != TopLight.PieceName) {
+                if (sr.name != FloorShadow.PieceName && sr.name != TopLight.PieceName && sr.name != TopLight.BottomPieceName) {
                     return sr;
                 }
             }

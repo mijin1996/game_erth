@@ -38,8 +38,10 @@ namespace Erth.World {
                 riftLights.Add(g.DayNight.AddPointLight(sr.transform, new Color(0.7f, 0.42f, 1f), 2.2f, 0.9f));
             }
             fire = Static("Campfire", WorldArt.Campfire(0), g.Map.Fire + Vector2.down * 0.4f, false);
-            g.DayNight.AddPointLight(fire.transform, new Color(1f, 0.6f, 0.25f), 4f, 1.3f);
+            g.DayNight.AddPointLight(fire.transform, new Color(1f, 0.6f, 0.25f), 4f, 1.3f, FlameFlicker);
         }
+
+        private const float FlameFlicker = 0.08f;   // 모닥불 불빛이 흔들리는 폭 (아주 약하게)
 
         // 씬에 놓인 나무 · 바위 표식(맵 편집)이 있으면 그 자리 그대로, 없으면 기본 자리
         private void BuildNodes(Game g) {
