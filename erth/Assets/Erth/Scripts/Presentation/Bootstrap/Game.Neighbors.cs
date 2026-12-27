@@ -20,6 +20,16 @@ namespace Erth {
 
         private bool NeighborsOpen => Story.Stage >= StoryStage.Book;   // 하루를 만난 뒤부터
 
+        /// <summary>이웃 창을 열 수 있는 때 (하루를 만난 뒤부터).</summary>
+        public bool HasNeighbors => NeighborsOpen;
+
+        /// <summary>이웃 창의 카드들 — 모든 주민, 아직 못 만난 주민은 가려서.</summary>
+        public List<FriendCard> FriendCardList() {
+            var here = PresentNeighbors();
+            int day = DayNight.Clock.Day;
+            return Data.Neighbors.Select(n => FriendCards.Of(n, here.Contains(n.Id), neighbors, day)).ToList();
+        }
+
         private void RestoreNeighbors(NeighborState state) {
             neighbors = state ?? NeighborState.None;
             announcedNeighborDay = 0;

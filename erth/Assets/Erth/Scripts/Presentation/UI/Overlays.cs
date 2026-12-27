@@ -56,12 +56,14 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureControlsButton();
+            EnsureFriendsButton();
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureSummaryCard();
             EnsureMorningButton();
             EnsureStoryBook(canvas.transform);
             EnsureRecord(canvas.transform);
+            EnsureFriends(canvas.transform);
             if (!bound) {
                 bound = true;
                 Bind();
@@ -82,11 +84,13 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureControlsButton();
+            EnsureFriendsButton();
+            EnsureFriends(t);
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureStoryBook(t);
             EnsureRecord(t);
-            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root }) {
+            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root, friends }) {
                 screen.SetActive(false);
             }
         }
@@ -262,11 +266,12 @@ namespace Erth.UI {
             if (oldBook != null) {
                 oldBook.gameObject.SetActive(false);
             }
+            friendsButton.gameObject.SetActive(g.HasNeighbors);   // 하루를 만난 뒤부터
             EnsurePauseWindow();
             statusLine.text = StatusText(g);
             var cards = new Dictionary<string, Button> {
                 { "Resume", resumeButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
-                { "Photo", photoButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
+                { "Photo", photoButton }, { "Friends", friendsButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
             };
             var visible = new HashSet<string>();
             foreach (var pair in cards) {
@@ -277,7 +282,7 @@ namespace Erth.UI {
             var slots = PauseLayout.Cards(visible);
             var chips = new Dictionary<string, Color> {
                 { "Codex", Pal.Hex("#5fb4e8") }, { "Settings", Pal.Hex("#c8c8d8") }, { "Dex", Pal.Hex("#a7f070") },
-                { "Photo", Pal.Hex("#f4a261") }, { "Branch", Pal.Hex("#ffd23f") }, { "Haru", Pal.Hex("#ff8fa3") }, { "Talent", Pal.Hex("#7ad7c1") }, { "Title", Pal.Hex("#e8432f") }
+                { "Photo", Pal.Hex("#f4a261") }, { "Friends", Pal.Hex("#ff8fa3") }, { "Branch", Pal.Hex("#ffd23f") }, { "Haru", Pal.Hex("#ff8fa3") }, { "Talent", Pal.Hex("#7ad7c1") }, { "Title", Pal.Hex("#e8432f") }
             };
             foreach (var pair in cards) {
                 if (pair.Value == null) {
@@ -744,6 +749,9 @@ namespace Erth.UI {
                 codex.SetActive(false);
                 Game.I.ReleasePause(codex);
             }
+            if (friends != null) {
+                friends.SetActive(false);
+            }
             if (storyBook != null) {
                 storyBook.Close();
             }
@@ -963,13 +971,15 @@ namespace Erth.UI {
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
                 musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
-                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton, controlsButton }) {
+                keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton, controlsButton, friendsButton, friendsClose }) {
                 button.onClick.AddListener(() => playClick());
             }
             AddRecordClickSounds();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             photoButton.onClick.AddListener(OpenPhotoMode);
+            friendsButton.onClick.AddListener(OpenFriends);
+            friendsClose.onClick.AddListener(CloseFriends);
             settingsButton.onClick.AddListener(() => OpenSettings(pause));
             UiKit.ConfirmTwice(titleButton, titleButton.GetComponentInChildren<Text>().text, () => Game.I.ReturnToTitle());
             haruButton.onClick.AddListener(ToggleHaru);
@@ -1021,7 +1031,7 @@ namespace Erth.UI {
         /// <summary>창을 닫는 버튼(X · 아직 · 아침 시작)을 모두 오른쪽 위 X 로.</summary>
         public bool EnsureCloseDocked() {
             bool changed = false;
-            foreach (var b in new[] { backButton, codexClose, notYetButton, okButton, bigGoalClose }) {
+            foreach (var b in new[] { backButton, codexClose, notYetButton, okButton, bigGoalClose, friendsClose }) {
                 changed |= UiKit.DockClose(b);
             }
             return changed;
@@ -1088,7 +1098,7 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
-            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen) {
+            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen && !IsFriendsOpen) {
                 OpenPause();
             }
         }
@@ -1118,6 +1128,10 @@ namespace Erth.UI {
             }
             if (IsBookOpen) {
                 CloseBook();
+                return;
+            }
+            if (IsFriendsOpen) {
+                CloseFriends();
                 return;
             }
             if (codex.activeSelf) {

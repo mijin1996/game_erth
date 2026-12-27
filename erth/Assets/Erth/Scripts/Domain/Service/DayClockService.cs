@@ -68,6 +68,11 @@ namespace Erth.Domain.Service {
             }
         }
 
+        /// <summary>계절 번호(0 봄 ~ 3 겨울)의 이름.</summary>
+        public static string SeasonNameOfIndex(int season) {
+            return SEASONS[((season % SEASONS.Length) + SEASONS.Length) % SEASONS.Length];
+        }
+
         public static string SeasonName(int day) {
             return SEASONS[(day - 1) / DAYS_PER_SEASON % SEASONS.Length];
         }

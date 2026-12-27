@@ -20,6 +20,26 @@ namespace Erth.Domain.Service {
         public const int GiftAffinity = 3;
         public const int FriendAffinity = 10;
 
+        // 호감 단계: 처음 만난 사이 → 친구 → 가까운 친구 → 둘도 없는 사이 (각 단계가 시작하는 호감)
+        private static readonly int[] StageStarts = { 0, FriendAffinity, 40, 80 };
+        private static readonly string[] StageNames = { "처음 만난 사이", "친구", "가까운 친구", "둘도 없는 사이" };
+        public static int StageCount => StageStarts.Length;
+
+        /// <summary>호감 점수가 속한 단계 (0 ~ StageCount-1). 범위 밖 점수는 끝 단계로 맞춘다.</summary>
+        public static int StageOf(int affinity) {
+            int stage = 0;
+            for (int i = 1; i < StageStarts.Length; i++) {
+                if (affinity >= StageStarts[i]) {
+                    stage = i;
+                }
+            }
+            return stage;
+        }
+
+        public static string StageName(int stage) {
+            return StageNames[Math.Max(0, Math.Min(StageNames.Length - 1, stage))];
+        }
+
         /// <summary>호감이 친구 기준 이상인 주민 수 (4권 3장).</summary>
         public static int FriendCount(NeighborState state) {
             int n = 0;
