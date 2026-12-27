@@ -8,6 +8,7 @@ using UnityEngine;
 namespace Erth.Enemies {
     /// <summary>균열에서 괴물이 나온다. 균열이 닫히면 숲 아무 데서나 조금만.</summary>
     public sealed class EnemySpawner : MonoBehaviour {
+        private const float SeasonalShare = 0.35f;   // 낮 출현 중 계절 몬스터 비율
         private float timer = 2f;
         private Enemy boss;
         private uint seed = 7;
@@ -33,7 +34,7 @@ namespace Erth.Enemies {
             for (int i = 0; i < wave.Count; i++) {
                 var r = rifts[i % rifts.Count];
                 Vector2 pos = g.Map.Tile(r.X, r.Y) + new Vector2(Random.Range(-18f, 18f), Random.Range(-18f, 10f)) * Map.Px;
-                var e = Enemy.Spawn(g.Data.FindEnemy(i % 2 == 0 ? "slime" : "red"), pos);
+                var e = Enemy.Spawn(g.Data.FindEnemy(SeasonMonsterService.InvasionEnemyId(g.CurrentSeason, i)), pos);
                 e.MakeInvader();
                 if (i == 0 && wave.HasElite) {
                     e.MakeElite(eliteHpMultiplier);
@@ -117,7 +118,11 @@ namespace Erth.Enemies {
                 return;
             }
             bool golden = g.IsGoldenWaiting && !Enemy.All.Exists(e => e.IsGolden);
-            var spawned = Enemy.Spawn(g.Data.FindEnemy(EarlyProtectionService.EnemyId(red && !golden ? "red" : "slime", g.IsEarlyProtected)), pos);
+            string id = red && !golden ? "red" : "slime";
+            if (!golden && !g.IsEarlyProtected && Rnd() < SeasonalShare) {
+                id = SeasonMonsterService.MonsterId(g.CurrentSeason);   // 낮 숲에서도 계절 몬스터가 섞여 나온다
+            }
+            var spawned = Enemy.Spawn(g.Data.FindEnemy(EarlyProtectionService.EnemyId(id, g.IsEarlyProtected)), pos);
             if (golden) {
                 spawned.MakeGolden(g.Data.Events.GoldenHpRate);
             }

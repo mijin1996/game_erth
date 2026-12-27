@@ -241,6 +241,7 @@ namespace Erth {
             RestoreVolumes(s.Volumes);
             RestoreLight(s.Light);
             RestorePattern(s.Pattern);
+            RestoreForge(s.Forge);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
@@ -289,7 +290,7 @@ namespace Erth {
                 Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus - LevelHp, Players[1].MaxHp - HpBonus - LevelHp,
                 Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
                 (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
-                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes, Light: light, Pattern: pattern);
+                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes, Light: light, Pattern: pattern, Forge: forge);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요", ToastKind.Warn);
             }
@@ -319,6 +320,7 @@ namespace Erth {
             RestoreVolumes(null);
             RestoreLight(null);
             RestorePattern(null);
+            RestoreForge(null);
             ResetPractice();
             HideLivingPieces();
             dayWood = 0;
@@ -416,6 +418,10 @@ namespace Erth {
                 AdvanceGuide();   // 진열한 것이 팔렸거나 날이 바뀌어 끝난 목표
                 if (string.IsNullOrEmpty(nightResult)) {   // 침공 결과음이 있는 날은 겹치지 않게
                     Sfx.Play(Erth.Fx.SoundBank.Morning);
+                }
+                string forged = ForgeNewDay();
+                if (forged.Length > 0) {
+                    nightResult = string.IsNullOrEmpty(nightResult) ? forged : nightResult + " / " + forged;
                 }
             } finally {
                 Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
@@ -569,6 +575,7 @@ namespace Erth {
                 ("지역", UpdateRegions),
                 ("볼륨", UpdateVolumes),
                 ("무늬 표식", UpdatePatternBadge),
+                ("대장간", () => UpdateForge(frameDelta)),
                 ("모닥불", () => UpdateCampfire(frameDelta)),
             };
         }

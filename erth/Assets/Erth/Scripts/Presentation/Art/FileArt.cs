@@ -41,6 +41,10 @@ namespace Erth.Art {
         // TalentId 순서 (검술 · 궁술 · 마법 · 농사 · 제작)
         private static readonly string[] TalentKeys = { "talent_sword", "talent_bow", "talent_magic", "talent_farm", "talent_craft" };
 
+        // 야간 재료 4종: 아이콘(테두리 16x16) · 월드 채집 지점(평면 색). 봄 · 여름 · 가을 · 겨울 순서
+        private static readonly string[] NightIconKeys = { "item_night_0", "item_night_1", "item_night_2", "item_night_3" };
+        private static readonly string[] NightSpotKeys = { "spot_night_0", "spot_night_1", "spot_night_2", "spot_night_3" };
+
         private static readonly string[] SeasonHatKeys = { "hat_spring", "hat_summer", "hat_autumn", "hat_winter" };
 
         // 메뉴 카드 아이콘 (CardButton 이 ui_card_이름 으로 찾는다)
@@ -57,6 +61,8 @@ namespace Erth.Art {
             WaterKey, SandKey, MudKey, BoatKey, PierKey, WispKey, TurtleKey, SueKeys[0], SueKeys[1],
             "npc_con_0", "npc_con_1", "portrait_con", "portrait_sue", "weapon_dagger", LightningWarnKey, LightningKey, WaveKey, "bullet_water_0", "bullet_water_1",
             "tile_market", "tile_snow", "tile_ash", PropKeys[0], PropKeys[1], LanternLitKey, EmberKey,
+            "enemy_spore_0", NightIconKeys[0], NightIconKeys[1], NightIconKeys[2], NightIconKeys[3],
+            NightSpotKeys[0], NightSpotKeys[1], NightSpotKeys[2], NightSpotKeys[3],
             EndingKey, CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
         };
 
@@ -129,6 +135,12 @@ namespace Erth.Art {
         public static Sprite Boar() => SpriteStore.Find("enemy_boar_0");
 
         public static Sprite ScaleBoss() => SpriteStore.Find("boss_scale_0");
+
+        public static Sprite Spore() => SpriteStore.Find("enemy_spore_0");
+
+        public static Sprite NightIcon(int kind) => kind >= 0 && kind < NightIconKeys.Length ? SpriteStore.Find(NightIconKeys[kind]) : null;
+
+        public static Sprite NightSpot(int kind) => kind >= 0 && kind < NightSpotKeys.Length ? SpriteStore.Find(NightSpotKeys[kind]) : null;
 
         public static Sprite Wraith() => SpriteStore.Find("enemy_wraith_0");
 
