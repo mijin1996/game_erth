@@ -27,7 +27,7 @@ namespace Erth.World {
         [Tooltip("낮에 가로로 늘어나는 배율 (밤은 1)")]
         [Range(1f, 2f)] public float dayStretch = 1.25f;
 
-        [Header("윗면 밝은 띠 (건물 · 나무 · 바위 · 폐허 · 동굴)")]
+        [Header("윗면 밝은 띠 (건물 · 나무 · 바위 · 동굴)")]
         public Color topLightColor = new Color(1f, 0.98f, 0.88f, 1f);
         [Tooltip("낮 띠 세기 (밤에는 0)")]
         [Range(0f, 0.6f)] public float topLightStrength = 0.24f;
@@ -36,7 +36,7 @@ namespace Erth.World {
 
         [Header("화면 가장자리 비네트")]
         [Tooltip("낮 세기 (0.5가 상한)")]
-        [Range(0f, 0.5f)] public float vignetteStrength = 0.26f;
+        [Range(0f, 0.5f)] public float vignetteStrength = 0.2f;
         [Tooltip("밤에 이 배율로 줄인다 (낮밤 색조와 겹쳐도 과하지 않게)")]
         [Range(0f, 1f)] public float vignetteNightScale = 0.5f;
         [Range(0.05f, 1f)] public float vignetteSmoothness = 0.5f;

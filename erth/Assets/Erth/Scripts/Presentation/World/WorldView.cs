@@ -30,7 +30,7 @@ namespace Erth.World {
             ground.sprite = WorldArt.Ground(g.Data.World, false);
             BuildNodes(g);
             var w = g.Data.World;
-            Static("Ruin", WorldArt.Ruin(), g.Map.Tile(w.Ruin.X, w.Ruin.Y), true);
+            Static("Ruin", WorldArt.Ruin(), g.Map.Tile(w.Ruin.X, w.Ruin.Y), false, false);   // 기둥 둘이 멀리 떨어진 넓은 그림이라 가운데 그림자가 어색하다
             Static("Cave", WorldArt.Cave(), g.Map.Tile(w.Cave.X, w.Cave.Y), true);
             foreach (var r in w.Rifts) {
                 var sr = Static("Rift", WorldArt.Rift(0), g.Map.Tile(r.X, r.Y), false, false);
