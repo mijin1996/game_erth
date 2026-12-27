@@ -44,7 +44,7 @@ namespace Erth.Data.Mapper {
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
                 NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d), LightFrom(d), new PatternState(Math.Max(0, d.patternOwned), Math.Max(0, d.patternWorn) - 1),
-                ForgeState.Restore(d.forgeMaterials, d.forgeLevels, d.forgeOrder - 1));
+                ForgeState.Restore(d.forgeMaterials, d.forgeLevels, d.forgeOrder - 1), HomeFrom(d));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -59,6 +59,28 @@ namespace Erth.Data.Mapper {
             return new VolumeState((d.volumes ?? Array.Empty<VolumeProgressDto>())
                 .Where(v => !string.IsNullOrEmpty(v.id))
                 .Select(v => new VolumeProgress(v.id, v.pages ?? Array.Empty<bool>(), Math.Max(0, v.catches), v.opened, Math.Max(0, v.sold), Math.Max(0, v.dishes))).ToArray());
+        }
+
+        // 집 칸이 없는 옛 저장은 빈 방. 방 안인지 · 겹침은 설정이 있어야 알아서 Game 이 HomeService.Sanitize 로 고른다
+        private static HomeState HomeFrom(SaveDto d) {
+            var ids = d.homeFurnitureId ?? Array.Empty<string>();
+            var xs = d.homeFurnitureX ?? Array.Empty<int>();
+            var ys = d.homeFurnitureY ?? Array.Empty<int>();
+            var placed = new List<PlacedFurniture>();
+            for (int i = 0; i < ids.Length && i < xs.Length && i < ys.Length; i++) {
+                if (!string.IsNullOrEmpty(ids[i])) {
+                    placed.Add(new PlacedFurniture(ids[i], xs[i], ys[i]));
+                }
+            }
+            var stockIds = d.homeStockId ?? Array.Empty<string>();
+            var counts = d.homeStockCount ?? Array.Empty<int>();
+            var stock = new List<FurnitureStock>();
+            for (int i = 0; i < stockIds.Length && i < counts.Length; i++) {
+                if (!string.IsNullOrEmpty(stockIds[i]) && counts[i] > 0) {
+                    stock.Add(new FurnitureStock(stockIds[i], counts[i]));
+                }
+            }
+            return new HomeState(placed, stock, (d.homeStorage ?? Array.Empty<int>()).Select(n => Math.Max(0, n)).ToArray());
         }
 
         // 등불 칸이 없는 옛 저장은 등불 없음
@@ -185,6 +207,12 @@ namespace Erth.Data.Mapper {
                     .Select(v => new VolumeProgressDto { id = v.Id, pages = v.Pages.ToArray(), catches = v.Catch, opened = v.IsOpened, sold = v.Sold, dishes = v.Dishes }).ToArray(),
                 patternOwned = (s.Pattern ?? PatternState.None).Owned,
                 patternWorn = (s.Pattern ?? PatternState.None).Worn + 1,
+                homeFurnitureId = (s.Home ?? HomeState.Empty).Placed.Select(f => f.Id).ToArray(),
+                homeFurnitureX = (s.Home ?? HomeState.Empty).Placed.Select(f => f.X).ToArray(),
+                homeFurnitureY = (s.Home ?? HomeState.Empty).Placed.Select(f => f.Y).ToArray(),
+                homeStockId = (s.Home ?? HomeState.Empty).Stock.Select(f => f.Id).ToArray(),
+                homeStockCount = (s.Home ?? HomeState.Empty).Stock.Select(f => f.Count).ToArray(),
+                homeStorage = (s.Home ?? HomeState.Empty).Storage.ToArray(),
                 forgeMaterials = (s.Forge ?? ForgeState.None).Materials.ToArray(),
                 forgeLevels = (s.Forge ?? ForgeState.None).Levels.ToArray(),
                 forgeOrder = (s.Forge ?? ForgeState.None).Pending + 1,

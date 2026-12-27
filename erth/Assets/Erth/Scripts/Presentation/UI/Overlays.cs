@@ -57,6 +57,7 @@ namespace Erth.UI {
             EnsureDifficultyButton();
             EnsureControlsButton();
             EnsureFriendsButton();
+            EnsureHomeEnterButton();
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureSummaryCard();
@@ -64,6 +65,7 @@ namespace Erth.UI {
             EnsureStoryBook(canvas.transform);
             EnsureRecord(canvas.transform);
             EnsureFriends(canvas.transform);
+            EnsureHome(canvas.transform);
             if (!bound) {
                 bound = true;
                 Bind();
@@ -86,11 +88,13 @@ namespace Erth.UI {
             EnsureControlsButton();
             EnsureFriendsButton();
             EnsureFriends(t);
+            EnsureHomeEnterButton();
+            EnsureHome(t);
             EnsureBranchButton();
             EnsureTalentButton();
             EnsureStoryBook(t);
             EnsureRecord(t);
-            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root, friends }) {
+            foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root, friends, home }) {
                 screen.SetActive(false);
             }
         }
@@ -752,6 +756,10 @@ namespace Erth.UI {
             if (friends != null) {
                 friends.SetActive(false);
             }
+            if (IsHomeOpen) {
+                home.SetActive(false);
+                Game.I.ReleasePause(home);
+            }
             if (storyBook != null) {
                 storyBook.Close();
             }
@@ -782,6 +790,7 @@ namespace Erth.UI {
             sleepButton.interactable = canSleep && !invading;
             // 집에서 열면 팁 버튼은 없다 (팁은 모모에게 말 걸기)
             tipButton.gameObject.SetActive(onTip != null);
+            homeEnterButton.gameObject.SetActive(onTip == null && Game.I.Data.Furniture.Count > 0);
             var title = sleep.transform.Find("Heading");
             if (title != null) {
                 title.GetComponent<Text>().text = onTip == null ? "포근한 우리 집" : "따뜻한 모닥불";
@@ -980,6 +989,7 @@ namespace Erth.UI {
             photoButton.onClick.AddListener(OpenPhotoMode);
             friendsButton.onClick.AddListener(OpenFriends);
             friendsClose.onClick.AddListener(CloseFriends);
+            BindHome();
             settingsButton.onClick.AddListener(() => OpenSettings(pause));
             UiKit.ConfirmTwice(titleButton, titleButton.GetComponentInChildren<Text>().text, () => Game.I.ReturnToTitle());
             haruButton.onClick.AddListener(ToggleHaru);
@@ -1098,7 +1108,7 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
-            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen && !IsFriendsOpen) {
+            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen && !IsFriendsOpen && !IsHomeOpen) {
                 OpenPause();
             }
         }
@@ -1128,6 +1138,10 @@ namespace Erth.UI {
             }
             if (IsBookOpen) {
                 CloseBook();
+                return;
+            }
+            if (IsHomeOpen) {
+                CloseHome();
                 return;
             }
             if (IsFriendsOpen) {

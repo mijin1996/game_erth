@@ -73,7 +73,8 @@ namespace Erth.Data.Mapper {
                 Zones(d.zones),
                 Regions(d.regions, d.world),
                 Volumes(d.volumes),
-                Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale));
+                Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale),
+                Home(d.home), Furniture(d.furniture));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -183,6 +184,26 @@ namespace Erth.Data.Mapper {
             }
             return new FinaleSpec(new GridPoint(d.emberX, d.emberY), d.emberHp, d.drainSeconds, d.emberReach, waves,
                 d.standSeconds, d.shieldOffSeconds, d.walkEvery, d.walkSeconds);
+        }
+
+        // home 이 없거나 값이 이상한 옛 데이터는 기본 10x8 방
+        private static HomeSpec Home(HomeDto d) {
+            if (d == null || d.width <= 0 || d.height <= 0 || d.maxFurniture <= 0 || d.storageCapacity <= 0) {
+                return HomeSpec.Default;
+            }
+            return new HomeSpec(d.width, d.height, d.maxFurniture, d.storageCapacity);
+        }
+
+        // furniture 가 없던 옛 데이터는 가구 없이 (크기가 0 이하이거나 번호가 겹치는 것은 뺀다)
+        private static IReadOnlyList<FurnitureSpec> Furniture(FurnitureDto[] dtos) {
+            var list = new List<FurnitureSpec>();
+            var seen = new HashSet<string>();
+            foreach (var f in dtos ?? Array.Empty<FurnitureDto>()) {
+                if (f != null && !string.IsNullOrEmpty(f.id) && f.width > 0 && f.height > 0 && seen.Add(f.id)) {
+                    list.Add(new FurnitureSpec(f.id, string.IsNullOrEmpty(f.name) ? f.id : f.name, f.width, f.height, Map(f.cost, ToModel)));
+                }
+            }
+            return list;
         }
 
         // patterns 가 없던 옛 데이터는 무늬 없이 (값이 0 이하이거나 이름이 없는 것은 뺀다)

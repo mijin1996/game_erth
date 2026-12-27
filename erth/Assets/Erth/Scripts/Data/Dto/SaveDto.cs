@@ -101,6 +101,13 @@ namespace Erth.Data.Dto {
         public int patternOwned;             // 4권: 산 무늬(비트)
         public int patternWorn;              // 입은 무늬 번호 + 1 (0 = 없음)
         public LanternDto[] lanterns;         // 4권: 켠 등불. 없으면 없음
+        // 개인 집 (없으면 빈 방): 놓은 가구 · 내 가구 · 보관 창고(ItemId 순서 개수)
+        public string[] homeFurnitureId;
+        public int[] homeFurnitureX;
+        public int[] homeFurnitureY;
+        public string[] homeStockId;
+        public int[] homeStockCount;
+        public int[] homeStorage;
         public int[] forgeMaterials;          // 야간 재료 4종 개수(봄~겨울). 없으면 0
         public int[] forgeLevels;             // 무기별 강화 단계(무기 목록 순서). 없으면 0
         public int forgeOrder;                // 주문한 무기 번호 + 1 (0 = 없음)

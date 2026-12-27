@@ -2229,5 +2229,7 @@
         "shieldOffSeconds": 8.0,
         "walkEvery": 20.0,
         "walkSeconds": 6.0
-    }
+    },
+    "home": {"width": 10, "height": 8, "maxFurniture": 40, "storageCapacity": 60},
+    "furniture": [{"id": "bed", "name": "침대", "width": 2, "height": 2, "cost": [{"res": "wood", "amount": 10}, {"res": "gold", "amount": 10}]}, {"id": "table", "name": "탁자", "width": 2, "height": 1, "cost": [{"res": "wood", "amount": 6}]}, {"id": "chair", "name": "의자", "width": 1, "height": 1, "cost": [{"res": "wood", "amount": 3}]}, {"id": "shelf", "name": "책장", "width": 2, "height": 1, "cost": [{"res": "wood", "amount": 8}, {"res": "gold", "amount": 5}]}, {"id": "rug", "name": "양탄자", "width": 2, "height": 2, "cost": [{"res": "gold", "amount": 12}]}, {"id": "lamp", "name": "스탠드", "width": 1, "height": 1, "cost": [{"res": "stone", "amount": 2}, {"res": "gold", "amount": 5}]}, {"id": "plant", "name": "화분", "width": 1, "height": 1, "cost": [{"res": "wood", "amount": 1}, {"res": "gold", "amount": 3}]}, {"id": "chest", "name": "보관함", "width": 1, "height": 1, "cost": [{"res": "wood", "amount": 5}, {"res": "stone", "amount": 2}]}, {"id": "dresser", "name": "서랍장", "width": 2, "height": 1, "cost": [{"res": "wood", "amount": 8}, {"res": "gold", "amount": 6}]}, {"id": "clock", "name": "시계", "width": 1, "height": 1, "cost": [{"res": "stone", "amount": 3}, {"res": "gold", "amount": 8}]}, {"id": "sofa", "name": "소파", "width": 2, "height": 1, "cost": [{"res": "wood", "amount": 6}, {"res": "gold", "amount": 15}]}, {"id": "fireplace", "name": "벽난로", "width": 2, "height": 1, "cost": [{"res": "stone", "amount": 10}, {"res": "gold", "amount": 10}]}]
 }

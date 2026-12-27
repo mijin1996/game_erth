@@ -29,6 +29,25 @@ namespace Erth.Data.Dto {
         public LightDto light;
         public PatternDto[] patterns;
         public FinaleDto finale;
+        public HomeDto home;
+        public FurnitureDto[] furniture;
+    }
+
+    [Serializable]
+    public class HomeDto {
+        public int width;
+        public int height;
+        public int maxFurniture;
+        public int storageCapacity;
+    }
+
+    [Serializable]
+    public class FurnitureDto {
+        public string id;
+        public string name;
+        public int width;
+        public int height;
+        public CostDto[] cost;
     }
 
     [Serializable]
