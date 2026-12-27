@@ -105,7 +105,7 @@ namespace Erth.UI {
             villageField = copy.GetComponent<InputField>();
             villageField.text = "";
             if (villageField.placeholder is Text hint) {
-                hint.text = "마을 이름 (8자까지, 비우면 ○○의 마을)";
+                hint.text = "마을 이름 (8자까지)";
             }
         }
 

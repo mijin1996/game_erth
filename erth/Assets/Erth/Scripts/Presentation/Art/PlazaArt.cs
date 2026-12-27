@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Erth.Art {
     /// <summary>
-    /// 광장의 게시판 · 비석 · 받침돌 · 동상. 그림 파일(plaza_board · plaza_monument · plaza_pedestal)이 Resources/Art 에 있으면 그것을 쓰고,
+    /// 광장의 게시판 · 비석 · 받침돌 · 동상. 그림 파일(plaza_board · plaza_monument · plaza_pedestal)이 Resources/Art 에 있으면 SpriteStore 가 그것을 쓰고,
     /// 없으면 코드 도형으로 대신한다 (월드 그림: 외곽선 없이 평면 색). 동상은 내 모습의 머리 · 옷 색을 돌 색에 섞어 그린다.
     /// </summary>
     public static class PlazaArt {
@@ -14,10 +14,10 @@ namespace Erth.Art {
         private static readonly Color32 WoodLight = Pal.Hex("#a67c52");
         private static readonly Color32 Paper = Pal.Hex("#f2e8cf");
         private static readonly Color32 PaperShade = Pal.Hex("#d9caa3");
-        private const float StoneMix = 0.55f;   // 내 색이 돌에 얼마나 묻어나나 (0 = 완전 돌, 1 = 원래 색)
+        private const float StoneMix = 0.5f;   // 내 색이 돌에 얼마나 묻어나나 (0 = 완전 돌, 1 = 원래 색)
         private static readonly Vector2 FootPivot = new Vector2(0.5f, 0f);
 
-        public static Sprite Board() => FileArt.PlazaBoard() ?? SpriteStore.Get("plaza_board_code", () => {
+        public static Sprite Board() => SpriteStore.Get(FileArt.PlazaBoardKey, () => {
             var p = new PixelCanvas(32, 28);
             p.Rect(3, 10, 3, 18, Wood);
             p.Rect(26, 10, 3, 18, Wood);
@@ -31,7 +31,7 @@ namespace Erth.Art {
             return p.ToSprite(FootPivot);
         });
 
-        public static Sprite Monument() => FileArt.PlazaMonument() ?? SpriteStore.Get("plaza_monument_code", () => {
+        public static Sprite Monument() => SpriteStore.Get(FileArt.PlazaMonumentKey, () => {
             var p = new PixelCanvas(20, 30);
             p.Rect(2, 26, 16, 4, StoneDark);
             p.Rect(4, 3, 12, 24, Stone);
@@ -44,7 +44,7 @@ namespace Erth.Art {
             return p.ToSprite(FootPivot);
         });
 
-        public static Sprite Pedestal() => FileArt.PlazaPedestal() ?? SpriteStore.Get("plaza_pedestal_code", () => {
+        public static Sprite Pedestal() => SpriteStore.Get(FileArt.PlazaPedestalKey, () => {
             var p = new PixelCanvas(24, 12);
             p.Rect(0, 8, 24, 4, StoneDark);
             p.Rect(2, 2, 20, 7, Stone);
@@ -61,6 +61,8 @@ namespace Erth.Art {
                 var p = new PixelCanvas(12, 22);
                 p.Rect(2, 1, 8, 3, hair);
                 p.Rect(3, 4, 6, 4, StoneLight);
+                p.Rect(4, 5, 1, 1, StoneDark);
+                p.Rect(7, 5, 1, 1, StoneDark);
                 p.Rect(1, 9, 1, 6, Stone);
                 p.Rect(10, 9, 1, 6, Stone);
                 p.Rect(2, 8, 8, 8, top);

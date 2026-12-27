@@ -74,8 +74,8 @@ namespace Erth.UI {
             var found = transform.Find(CanvasName);
             canvas = found != null ? found.GetComponent<Canvas>() : UiKit.MakeCanvas(transform, CanvasName, CanvasOrder);
             var t = canvas.transform;
-            letter = Window(t, LetterName, "편지", new Vector2(380f, 250f), c => {
-                MakeText(c, "Body", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(340f, 170f), 13, TextAnchor.UpperLeft, UiKit.Paper);
+            letter = Window(t, LetterName, "편지", new Vector2(380f, 190f), c => {
+                MakeText(c, "Body", new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(340f, 120f), 13, TextAnchor.UpperLeft, UiKit.Paper);
                 Quiet(c, CloseName, "X");
             });
             growth = Window(t, GrowthName, "오늘 마을이 이만큼 컸어요", new Vector2(420f, 300f), c => {
@@ -156,7 +156,9 @@ namespace Erth.UI {
         // ---------- 열기 · 닫기 ----------
         private void Open(GameObject window) {
             Build();
-            Game.I.RequestPause(window);
+            if (Game.I != null) {   // 편집 화면(테스트 · 렌더)에는 게임이 없다
+                Game.I.RequestPause(window);
+            }
             window.SetActive(true);
             window.transform.SetAsLastSibling();
             var ok = window.transform.Find(CardName + "/" + OkName) ?? window.transform.Find(CardName + "/" + CloseName);
@@ -215,7 +217,8 @@ namespace Erth.UI {
         public void ShowNaming(string current) {
             Build();
             nameField.text = current ?? "";
-            In(naming, "Hint").text = "1~8자예요. 비우면 \"" + Game.I.DefaultVillageName + "\"가 돼요";
+            string fallback = Game.I != null ? Game.I.DefaultVillageName : "○○의 마을";
+            In(naming, "Hint").text = "1~8자예요. 비우면 \"" + fallback + "\"가 돼요";
             Open(naming);
             nameField.Select();
         }
