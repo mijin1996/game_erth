@@ -13,7 +13,7 @@ namespace Erth.Tests.UI {
             for (int i = 0; i < total; i++) {
                 list.Add(i < met
                     ? new FriendCard { Name = "주민" + i, IsMet = true, Stage = i % 4, StageText = "친구", LikesLine = "좋아하는 것: 감자", BirthdayLine = "생일: 봄 3일", NewsLine = "소식: 아주 긴 소식이 두 줄로 이어지는 경우도 있어요" }
-                    : new FriendCard { Name = FriendCards.LockedName, LockedLine = FriendCards.LockedText });
+                    : new FriendCard { Name = "", LockedLine = FriendCards.DefaultHint });
             }
             return list;
         }
@@ -27,9 +27,10 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual(11, grid.childCount);
                 var texts = grid.GetChild(0).GetComponentsInChildren<Text>().Select(t => t.name).ToList();
                 CollectionAssert.AreEquivalent(new[] { "Name", "Hearts", "Stage", "Likes", "Birthday", "News" }, texts);
-                var locked = grid.GetChild(10).GetComponentsInChildren<Text>().Select(t => t.text).ToList();
-                CollectionAssert.Contains(locked, FriendCards.LockedName);
-                CollectionAssert.Contains(locked, FriendCards.LockedText);
+                var lockedCard = grid.GetChild(10);
+                CollectionAssert.Contains(lockedCard.GetComponentsInChildren<Text>().Select(t => t.text).ToList(), FriendCards.DefaultHint);
+                Assert.IsNotNull(lockedCard.Find(CodexGrid.LockIconName), "자물쇠 그림");
+                Assert.IsFalse(lockedCard.GetComponentsInChildren<Text>().Any(t => t.text.Contains("?")));
             } finally {
                 Object.DestroyImmediate(go);
             }

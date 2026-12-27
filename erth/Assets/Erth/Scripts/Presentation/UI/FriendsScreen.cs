@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Erth.Art;
 using Erth.Domain.Model;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,8 +42,14 @@ namespace Erth.UI {
             float inner = card.sizeDelta.x - 2f * FriendsLayout.Pad;
             float y = FriendsLayout.Pad;
             if (!c.IsMet) {
-                Line(card, "Name", y, inner, FriendsLayout.NameHeight, 12, TextAnchor.MiddleLeft, Dim, c.Name);
-                Line(card, "Locked", y + FriendsLayout.NameHeight + 6f, inner, FriendsLayout.LineHeight * 2f, 9, TextAnchor.UpperLeft, Dim, c.LockedLine);
+                // 자물쇠 + 만나는 곳 힌트 한 줄, 한 묶음으로 카드 가운데
+                var lockSprite = WorldArt.Lock();
+                var size = lockSprite != null ? lockSprite.rect.size : new Vector2(9f, 11f);
+                float lineHeight = FriendsLayout.LineHeight * 2f;
+                var stack = CodexGrid.LockedStack(card.sizeDelta.y, size, lineHeight);
+                var icon = UiKit.Picture(card, CodexGrid.LockIconName, new Vector2(0.5f, 1f), new Vector2(0f, -stack.LockTop), size, lockSprite);
+                icon.raycastTarget = false;
+                Line(card, CodexGrid.LockTextName, stack.LineTop, inner, lineHeight, 9, TextAnchor.UpperCenter, Dim, c.LockedLine);
                 return;
             }
             Line(card, "Name", y, inner, FriendsLayout.NameHeight, 12, TextAnchor.MiddleLeft, UiKit.Paper, c.Name);

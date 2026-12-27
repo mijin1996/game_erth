@@ -45,13 +45,34 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 아직_못_만난_이웃은_이름을_가리고_만나는_방법_한_줄만_있다() {
-            var card = FriendCards.Of(Bori, false, NeighborState.None, 1);
+        public void 아직_못_만난_이웃은_물음표_없이_어디서_만나는지_힌트_한_줄만_있다() {
+            var card = FriendCards.Of(Bori, false, NeighborState.None, 1, id => id == "market" ? "시장" : id);
 
             Assert.IsFalse(card.IsMet);
-            Assert.AreEqual("???", card.Name);
-            Assert.AreEqual("아직 만나지 못했어요", card.LockedLine);
+            Assert.IsEmpty(card.Name, "이름 자리에 ??? 를 두지 않는다");
+            Assert.IsNotEmpty(card.LockedLine);
+            StringAssert.DoesNotContain("?", card.LockedLine);
             Assert.IsNull(card.LikesLine);
+        }
+
+        [TestCase("bori", "보리")]
+        [TestCase("mori", "시장")]
+        [TestCase("ruru", "시장")]
+        [TestCase("con", "축제")]
+        [TestCase("dudu", "축제")]
+        [TestCase("byeol", "축제")]
+        public void 만나는_곳_힌트는_권_장소_이름을_말한다(string id, string place) {
+            var hint = FriendCards.MeetHint(id, r => r == "market" ? "시장" : r == "festival" ? "축제" : r);
+
+            StringAssert.Contains(place, hint);
+            StringAssert.DoesNotContain("?", hint);
+        }
+
+        [Test]
+        public void 모르는_주민이나_지역_이름을_모르면_이야기를_진행하면_만나요() {
+            Assert.AreEqual(FriendCards.DefaultHint, FriendCards.MeetHint("unknown", r => r));
+            Assert.AreEqual(FriendCards.DefaultHint, FriendCards.MeetHint("sue", r => r));
+            Assert.AreEqual(FriendCards.DefaultHint, FriendCards.MeetHint("mori", null), "지역 이름을 못 구하면");
         }
 
         [Test]

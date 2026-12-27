@@ -27,7 +27,11 @@ namespace Erth {
         public List<FriendCard> FriendCardList() {
             var here = PresentNeighbors();
             int day = DayNight.Clock.Day;
-            return Data.Neighbors.Select(n => FriendCards.Of(n, here.Contains(n.Id), neighbors, day)).ToList();
+            return Data.Neighbors.Select(n => FriendCards.Of(n, here.Contains(n.Id), neighbors, day, RegionNameOf)).ToList();
+        }
+
+        private string RegionNameOf(string id) {
+            return Data.Regions.Find(id)?.Name;
         }
 
         private void RestoreNeighbors(NeighborState state) {
