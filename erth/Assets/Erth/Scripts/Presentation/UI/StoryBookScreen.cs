@@ -174,10 +174,10 @@ namespace Erth.UI {
                 bool done = view.pages[i].done;
                 bool isNow = !done && !nowMarked;
                 nowMarked |= isNow;
-                var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, done ? DoneBack : Back);
+                var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, isNow ? UiKit.SelectFill : done ? DoneBack : Back);
                 card.raycastTarget = false;
                 if (isNow) {
-                    Edge(card.rectTransform);   // 지금 이야기 = 1px 밝은 테두리
+                    UiKit.SetSelectBand(card.transform, true);   // 지금 이야기 = 노란 채움 + 아래 띠, 테두리 없음
                 }
                 // 번호는 두지 않는다 — 끝낸 이야기만 ✓, 이름은 칸 가운데
                 if (done) {
@@ -185,7 +185,7 @@ namespace Erth.UI {
                     UiKit.SetOutline(check, false);
                 }
                 float nameTop = done ? -8f : 0f;
-                Line(card.transform, "Name", new Vector2(0f, nameTop), new Vector2(cells[i].size.x - 8f, cells[i].size.y - (done ? 24f : 8f)), 10, done ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter, UiKit.Paper, view.pages[i].title);
+                Line(card.transform, "Name", new Vector2(0f, nameTop), new Vector2(cells[i].size.x - 8f, cells[i].size.y - (done ? 24f : 8f)), 10, done ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter, isNow ? UiKit.SelectText : UiKit.Paper, view.pages[i].title);
             }
         }
 
@@ -237,11 +237,6 @@ namespace Erth.UI {
 
         private static void SetFill(RectTransform fill, float amount) {
             fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
-        }
-
-        // 지금 칸을 알리는 1px 연한 테두리 (네 변)
-        private static void Edge(RectTransform card) {
-            UiKit.SetSelectEdge(card, true);
         }
     }
 }

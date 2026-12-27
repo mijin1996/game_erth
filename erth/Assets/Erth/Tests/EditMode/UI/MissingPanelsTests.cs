@@ -86,12 +86,15 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual("이야기", row.Find("Title").GetComponent<Text>().text);
                 var now = row.GetComponentsInChildren<Transform>(true).First(c => c.name == "Now Card");
                 Assert.AreEqual(0, now.Cast<Transform>().Count(c => c.name == "Edge" && c.gameObject.activeSelf), "지금 할 일 칸에 노란 테두리 없음");
-                Assert.AreEqual(Deep(row, "Page 2").GetComponent<Image>().color, now.GetComponent<Image>().color, "다른 칸과 같은 어두운 카드 색");
+                Assert.AreNotEqual(UiKit.SelectFill, now.GetComponent<Image>().color, "지금 할 일 칸은 어두운 카드 색");
                 Assert.AreEqual(StoryBookScreen.NowLabelText, now.Find(StoryBookScreen.NowLabelName).GetComponent<Text>().text);
                 Assert.AreEqual(Color.white, now.Find("Now Title").GetComponent<Text>().color);
-                var selected = Deep(row, "Page 2").Cast<Transform>().Where(c => c.name == UiKit.SelectEdgeName).ToList();
-                Assert.AreEqual(4, selected.Count, "지금 이야기 칸만 테두리");
-                Assert.AreEqual(1f, selected.Max(e => Mathf.Max(Mathf.Abs(((RectTransform)e).offsetMin.x), Mathf.Abs(((RectTransform)e).offsetMin.y), Mathf.Abs(((RectTransform)e).offsetMax.x), Mathf.Abs(((RectTransform)e).offsetMax.y))), 0.001f, "1px");
+                var page2 = Deep(row, "Page 2");
+                Assert.AreEqual(UiKit.SelectFill, page2.GetComponent<Image>().color, "지금 이야기 칸은 노란 채움");
+                Assert.AreEqual(1, page2.Cast<Transform>().Count(c => c.name == UiKit.SelectBandName), "아래 띠 하나");
+                Assert.AreEqual(UiKit.SelectText, page2.Cast<Transform>().First(c => c.name == "Name").GetComponent<Text>().color);
+                Assert.AreEqual(0, page2.Cast<Transform>().Count(c => c.name.Contains("Edge")), "테두리 없음");
+                Assert.AreNotEqual(UiKit.SelectFill, Deep(row, "Page 1").GetComponent<Image>().color, "끝낸 칸은 노랑이 아니다");
                 Assert.IsFalse(row.Find("Level Label").gameObject.activeSelf, "레벨 글은 숨김");
                 Assert.IsFalse(row.Find("Xp Bar").gameObject.activeSelf, "XP 막대는 숨김");
             } finally {

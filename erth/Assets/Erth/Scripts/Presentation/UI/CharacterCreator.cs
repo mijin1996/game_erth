@@ -239,13 +239,11 @@ namespace Erth.UI {
         private void MarkSwatch(LookOption o, bool on) {
             var img = o.GetComponent<Image>();
             img.color = Pal.Hex(CreatorSteps.Colors(o.part, spec)[o.value]);
-            var ring = o.GetComponent<Outline>();
-            if (ring == null) {
-                ring = o.gameObject.AddComponent<Outline>();
-                ring.effectColor = UiKit.SelectEdge;
-                ring.effectDistance = new Vector2(1f, -1f);
+            UiKit.SetSelectBand(o.transform, on);   // 색 칸은 채움을 바꿀 수 없어 아래 노란 띠로 표시
+            var old = o.GetComponent<Outline>();
+            if (old != null) {
+                old.enabled = false;
             }
-            ring.enabled = on;
             img.rectTransform.localScale = Vector3.one * (on ? 1.12f : 1f);
         }
 

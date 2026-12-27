@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Erth.UI {
     /// <summary>
     /// 메뉴 카드 모양 — 평면 색 바탕 + 왼쪽 아이콘 자리 + 이름 한 줄.
-    /// 고른 카드는 한 단계 밝아지고 1px 연한 테두리가 켜지며 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
+    /// 고른 카드는 노란 채움 + 어두운 글 + 아래 띠로 바뀌며 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
     /// </summary>
     public sealed class CardButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler {
         public const float SelectedScale = 1.04f;
@@ -16,6 +16,7 @@ namespace Erth.UI {
         private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
 
         private Color baseColor = Back;   // 고르지 않았을 때의 바탕 (Tint 로 바뀐다)
+        private Color baseText = UiKit.Paper;   // 고르지 않았을 때의 글자색
         private bool isSelected;
 
         /// <summary>버튼을 카드 모양으로 바꾼다. 여러 번 불러도 한 번만 만든다.</summary>
@@ -61,11 +62,14 @@ namespace Erth.UI {
                 card.baseColor = back;
             }
             if (image != null) {
-                image.color = card != null && card.isSelected ? UiKit.Brighter(back) : back;
+                image.color = card != null && card.isSelected ? UiKit.SelectFill : back;
+            }
+            if (card != null) {
+                card.baseText = text;
             }
             var label = button.GetComponentInChildren<Text>();
             if (label != null) {
-                label.color = text;
+                label.color = card != null && card.isSelected ? UiKit.SelectText : text;
             }
         }
 
@@ -139,13 +143,23 @@ namespace Erth.UI {
             SetSelected(false);
         }
 
+        private bool IsUnusable() {
+            var button = GetComponent<Button>();
+            return button != null && !button.interactable;
+        }
+
         public void SetSelected(bool on) {
             isSelected = on;
             var image = GetComponent<Image>();
             if (image != null) {
-                image.color = on ? UiKit.Brighter(baseColor) : baseColor;
+                image.color = on ? UiKit.SelectFill : baseColor;
             }
-            UiKit.SetSelectEdge(transform, on);
+            var label = GetComponentInChildren<Text>();
+            if (label != null && !IsUnusable()) {
+                label.color = on ? UiKit.SelectText : baseText;
+                UiKit.SetOutline(label, !on);
+            }
+            UiKit.SetSelectBand(transform, on);
             transform.localScale = on ? Vector3.one * SelectedScale : Vector3.one;
         }
     }

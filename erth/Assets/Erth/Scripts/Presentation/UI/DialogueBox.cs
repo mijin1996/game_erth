@@ -91,9 +91,6 @@ namespace Erth.UI {
         public void CreateLayout(Transform canvas) {
             var box = UiKit.Box(canvas, "Panel", new Vector2(0.5f, 0f), new Vector2(PanelShift, PanelBottom), new Vector2(PanelWidth, PanelHeight), UiKit.Panel);
             panel = box.rectTransform;
-            var frame = box.gameObject.AddComponent<Outline>();
-            frame.effectColor = UiKit.SelectEdge;   // 노란 테두리 대신 연한 1px
-            frame.effectDistance = new Vector2(1f, -1f);
             // 글상자 오른쪽 위에 걸친 두 버튼 (PC · 모바일 같은 모양)
             nextButton = UiKit.MakeButton(panel, "Next", new Vector2(1f, 1f), new Vector2(-10f, 14f), ButtonSize, "Next", null);
             skipButton = UiKit.MakeButton(panel, "Skip", new Vector2(1f, 1f), new Vector2(-16f - ButtonSize.x, 14f), ButtonSize, "Skip", null);

@@ -265,53 +265,42 @@ namespace Erth.UI {
             Highlight(b, false);
         }
 
-        /// <summary>고른 것 = 코인색, 나머지 = 어두운 버튼 (건설 막대 등).</summary>
+        /// <summary>고른 것 = 노란 채움 + 어두운 글 + 아래 띠 (건설 막대 등). 나머지 = 어두운 버튼.</summary>
         public static void Highlight(Button b, bool on) {
             if (b.image != null) {   // 그림이 비어도 다른 UI 만들기를 막지 않는다
-                b.image.color = on ? Brighter(Theme.ghostButton) : Theme.ghostButton;
+                b.image.color = on ? SelectFill : Theme.ghostButton;
             }
-            SetSelectEdge(b.transform, on);
+            SetSelectBand(b.transform, on);
             var t = b.GetComponentInChildren<Text>();
             if (t != null) {
-                t.color = on ? Paper : Theme.ghostText;
-                SetOutline(t, true);
+                t.color = on ? SelectText : Theme.ghostText;
+                SetOutline(t, !on);   // 어두운 글에는 윤곽을 두지 않는다
             }
         }
 
-        // ---------- 선택 · 포커스 표시 규칙: 노란 테두리 대신 한 단계 밝은 칸 + 1px 연한 테두리 ----------
-        public const string SelectEdgeName = "Select Edge";
-        public const float SelectEdgeWidth = 1f;
-        public const float BrighterStep = 0.16f;
-        public static readonly Color SelectEdge = new Color(0.9f, 0.94f, 1f, 0.5f);
+        // ---------- 선택 · 진행 중 표시 규칙: 테두리 없이 노란 채움 + 어두운 글 + 아래 한 단계 어두운 띠 ----------
+        public const string SelectBandName = "Select Band";
+        public const float SelectBandHeight = 2f;
+        public static readonly Color SelectFill = Pal.Hex("#ffd23f");
+        public static readonly Color SelectText = Pal.Hex("#2a2210");
+        public static readonly Color SelectBand = Pal.Hex("#d9a82e");
 
-        /// <summary>같은 색 계열로 한 단계 밝게 (투명도는 그대로).</summary>
-        public static Color Brighter(Color c) {
-            return new Color(Mathf.Lerp(c.r, 1f, BrighterStep), Mathf.Lerp(c.g, 1f, BrighterStep), Mathf.Lerp(c.b, 1f, BrighterStep), c.a);
-        }
-
-        /// <summary>칸 가장자리의 1px 연한 테두리 네 줄을 켜고 끈다 (처음 켤 때 한 벌만 만든다).</summary>
-        public static void SetSelectEdge(Transform host, bool on) {
-            int found = 0;
-            foreach (Transform child in host) {
-                if (child.name == SelectEdgeName) {
-                    child.gameObject.SetActive(on);
-                    found++;
-                }
-            }
-            if (found > 0 || !on) {
+        /// <summary>칸 아래쪽의 어두운 노랑 띠를 켜고 끈다 (처음 켤 때 한 번만 만든다).</summary>
+        public static void SetSelectBand(Transform host, bool on) {
+            var found = host.Find(SelectBandName);
+            if (found != null) {
+                found.gameObject.SetActive(on);
                 return;
             }
-            const float w = SelectEdgeWidth;
-            var sides = new[] { (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -w), Vector2.zero), (new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, w)),
-                (new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(w, 0f)), (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-w, 0f), Vector2.zero) };
-            foreach (var (min, max, offMin, offMax) in sides) {
-                var edge = Fill(host, SelectEdgeName, SelectEdge);
-                edge.raycastTarget = false;
-                edge.rectTransform.anchorMin = min;
-                edge.rectTransform.anchorMax = max;
-                edge.rectTransform.offsetMin = offMin;
-                edge.rectTransform.offsetMax = offMax;
+            if (!on) {
+                return;
             }
+            var band = Fill(host, SelectBandName, SelectBand);
+            band.raycastTarget = false;
+            band.rectTransform.anchorMin = Vector2.zero;
+            band.rectTransform.anchorMax = new Vector2(1f, 0f);
+            band.rectTransform.offsetMin = Vector2.zero;
+            band.rectTransform.offsetMax = new Vector2(0f, SelectBandHeight);
         }
 
         public static void SetOutline(Text t, bool on) {

@@ -11,9 +11,7 @@ namespace Erth.UI {
         public Text ability;   // 이름 아래 능력 한 줄
         public Button move;    // 이미 지은 건물 칸에만 보이는 작은 옮기기 표시
 
-        public const string SelectEdgeName = UiKit.SelectEdgeName;
-
-        /// <summary>고른 칸 표시: 한 단계 밝은 같은 색 + 1px 연한 테두리 (노란 채움 없음).</summary>
+        /// <summary>고른 칸 표시: 노란 채움 + 어두운 글 + 아래 띠 (테두리 없음).</summary>
         public void SetSelected(bool on) {
             UiKit.Highlight(GetComponent<Button>(), on);
         }
