@@ -568,12 +568,30 @@ namespace Erth.Art {
             }
         }
 
+        // 찌: 남색 테두리 + 위는 붉게 · 아래는 희게, 물 위에 퍼지는 연한 물결 줄 (멀리서도 보이게 8×10). 도트 y 는 위가 0
         public static Sprite Bobber() {
             return Cached("bobber", () => {
-                var p = new PixelCanvas(6, 8);
-                p.Rect(1, 1, 4, 3, Pal.Hex("#e43b44"));
-                p.Rect(1, 4, 4, 3, Pal.Hex("#f4f4f4"));
-                return p.ToSprite(new Vector2(0.5f, 0.5f));
+                var p = new PixelCanvas(8, 10);
+                p.Rect(2, 0, 4, 9, Pal.Hex("#1a1c2c"));
+                p.Rect(3, 1, 2, 3, Pal.Hex("#e43b44"));
+                p.Rect(3, 4, 2, 4, Pal.Hex("#f4f4f4"));
+                p.Rect(0, 9, 8, 1, Pal.Hex("#cfeaff"));
+                return p.ToSprite(new Vector2(0.5f, 0.2f));
+            });
+        }
+
+        // 물림 표시: 남색 테두리 붉은 느낌표 (가늘고 작은 금색 막대는 월드에서 잘 안 보였다)
+        public static Sprite BiteMark() {
+            return Cached("bite_mark", () => {
+                var p = new PixelCanvas(9, 14);
+                var navy = Pal.Hex("#1a1c2c");
+                var red = Pal.Hex("#e43b44");
+                p.Rect(2, 0, 5, 10, navy);
+                p.Rect(3, 1, 3, 8, red);
+                p.Rect(4, 2, 1, 2, Pal.Hex("#ffd0d0"));
+                p.Rect(2, 11, 5, 3, navy);
+                p.Rect(3, 12, 3, 1, red);
+                return p.ToSprite(Bottom);
             });
         }
 

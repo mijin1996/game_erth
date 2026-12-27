@@ -137,6 +137,9 @@ namespace Erth {
             }
             var (next, happened) = LivingService.Tick(fishing, dt);
             fishing = next;
+            if (Living.bite.gameObject.activeSelf) {
+                Living.bite.transform.localScale = Vector3.one * LivingWorld.BiteScale(Time.time);
+            }
             if (happened == FishEvent.Bite) {
                 Living.bite.transform.position = (Vector2)Living.bobber.transform.position + Vector2.up * 0.8f;
                 Living.bite.gameObject.SetActive(true);

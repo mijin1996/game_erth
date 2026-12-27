@@ -66,12 +66,22 @@ namespace Erth.World {
             if (pond != null && pond.sprite == null) {
                 pond.sprite = WorldArt.Pond();
             }
-            if (bobber != null && bobber.sprite == null) {
+            // 씬에 구워진 예전 작은 그림(찌 6×8 · 물림 3×9)만 새 그림으로 바꾼다 — 직접 고른 다른 그림은 그대로 둔다
+            if (bobber != null && (bobber.sprite == null || IsLegacy(bobber.sprite, 6, 8))) {
                 bobber.sprite = WorldArt.Bobber();
             }
-            if (bite != null && bite.sprite == null) {
-                bite.sprite = WorldArt.Marker();
+            if (bite != null && (bite.sprite == null || IsLegacy(bite.sprite, 3, 9))) {
+                bite.sprite = WorldArt.BiteMark();
             }
+        }
+
+        public static bool IsLegacy(Sprite sprite, int width, int height) {
+            return Mathf.RoundToInt(sprite.rect.width) == width && Mathf.RoundToInt(sprite.rect.height) == height;
+        }
+
+        /// <summary>물림 표시의 두근두근 크기 (1 ~ 1.3배).</summary>
+        public static float BiteScale(float time) {
+            return 1f + 0.3f * (0.5f + 0.5f * Mathf.Sin(time * 14f));
         }
 
         public Vector2 PondCenter => pond.transform.position;
