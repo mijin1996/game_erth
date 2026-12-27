@@ -297,6 +297,37 @@ namespace Erth.UI {
             }
         }
 
+        /// <summary>
+        /// 열려 있는 날짜 · 편지 · 목표 창이 화면 밖에 있으면 누른 아이콘 아래로 다시 붙인다.
+        /// 처음 한 번만 붙이면 창 크기가 정해지기 전이거나 화면 크기가 바뀐 뒤에 어긋나서, 눌러도 아무것도 안 보인다.
+        /// </summary>
+        private void KeepOpenPanelsOnScreen() {
+            if (canvas == null) {
+                return;
+            }
+            if (requestRect == null) {
+                requestRect = requestBox.GetComponent<RectTransform>();
+            }
+            var space = (RectTransform)canvas.transform;
+            var screen = space.rect;
+            foreach (var panel in new[] { lvPanel.transform, requestBox.transform, questTitle.transform.parent }) {
+                if (!panel.gameObject.activeInHierarchy) {
+                    continue;
+                }
+                var now = Bounds(space, (RectTransform)panel);
+                if (now.xMin < screen.xMin || now.xMax > screen.xMax || now.yMin < screen.yMin || now.yMax > screen.yMax) {
+                    // 붙인 만큼만 기억해 둔 제자리에 더한다 (이미 밀린 값을 제자리로 저장하면 매 프레임 더 밀린다)
+                    var goal = (RectTransform)questTitle.transform.parent;
+                    var requestBefore = requestRect.anchoredPosition;
+                    var goalBefore = goal.anchoredPosition;
+                    DockPanels();
+                    requestHome += requestRect.anchoredPosition - requestBefore;
+                    goalHome += goal.anchoredPosition - goalBefore;
+                    return;
+                }
+            }
+        }
+
         /// <summary>창의 왼쪽 위 자리: 아이콘 왼쪽 끝에 맞추고 화면 가장자리에서 안쪽으로 보정한다. top 은 아이콘 줄 아래 높이.</summary>
         public static Vector2 DockedTopLeft(Rect icon, float top, Vector2 size, Rect screen, float margin) {
             float x = Mathf.Min(icon.xMin, screen.xMax - margin - size.x);
@@ -1044,6 +1075,7 @@ namespace Erth.UI {
             UpdateRequests(g);
             UpdateBoss();
             UpdateObjective(g, title + objective);
+            KeepOpenPanelsOnScreen();
             ArrangePanels(lvIsOpen);
             UpdateToast();
             UpdateWarn();

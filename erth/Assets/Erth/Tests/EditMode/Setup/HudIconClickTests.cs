@@ -91,5 +91,29 @@ namespace Erth.Tests.Setup {
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        [Test]
+        public void 열린_창이_화면_왼쪽_밖에_있으면_다시_화면_안으로_붙인다() {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Play.unity", OpenSceneMode.Additive);
+            try {
+                var hud = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<Hud>(true)).First(c => c != null);
+                hud.canvas.gameObject.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                var panel = (RectTransform)hud.requestBox.transform;
+                panel.gameObject.SetActive(true);
+                var space = (RectTransform)hud.canvas.transform;
+                panel.anchoredPosition += new Vector2(-space.rect.width, 0f);   // 눌러도 안 보이던 상태: 창이 왼쪽 밖
+                var keep = typeof(Hud).GetMethod("KeepOpenPanelsOnScreen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                keep.Invoke(hud, null);
+
+                var corners = new Vector3[4];
+                panel.GetWorldCorners(corners);
+                var left = space.InverseTransformPoint(corners[0]).x;
+                Assert.GreaterOrEqual(left, space.rect.xMin - 0.5f, "열린 창이 아직 화면 왼쪽 밖에 있다");
+            } finally {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
     }
 }
