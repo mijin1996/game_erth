@@ -31,6 +31,44 @@ namespace Erth.Data.Dto {
         public FinaleDto finale;
         public HomeDto home;
         public FurnitureDto[] furniture;
+        public CaveDto cave;
+    }
+
+    [Serializable]
+    public class CaveDto {
+        public float trapOnSeconds;
+        public float trapOffSeconds;
+        public int trapDamage;
+        public CaveRewardDto[] rewards;
+        public CaveRoomDto[] rooms;
+    }
+
+    [Serializable]
+    public class CaveRewardDto {
+        public string level;
+        public int monsters;
+        public int gold;
+        public int rare;
+        public bool blueprint;
+    }
+
+    [Serializable]
+    public class CaveRoomDto {
+        public string id;
+        public string name;
+        public string kind;
+        public string rule;
+        public int width;
+        public int height;
+        public Vec2Dto entry;
+        public Vec2Dto door;
+        public RectDto[] land;
+        public Vec2Dto[] spawns;
+        public string[] enemies;
+        public RectDto[] traps;
+        public Vec2Dto[] spots;
+        public string boss;
+        public int bossCount;
     }
 
     [Serializable]
