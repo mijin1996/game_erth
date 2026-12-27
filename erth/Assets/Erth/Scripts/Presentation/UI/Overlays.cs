@@ -44,7 +44,7 @@ namespace Erth.UI {
 
         private void Awake() {
             Build();
-            UiKit.SnapHome(pause, settings, codex, clear, sleep, summary, bigGoal, storyBook.Root);
+            UiKit.SnapHome(UiKit.FullScreenChildren(canvas.transform));   // 이웃 · 집 · 재능 · 목표 창까지, 펼쳐 둔 창은 모두 제자리로
         }
 
         public void Build() {

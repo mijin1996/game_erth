@@ -306,6 +306,7 @@ namespace Erth.UI {
             caps.Clear();
             Clear(keysArea);
             Clear(summaryArea);
+            UiKit.SnapHome(screen);   // 편집 화면에서 펼쳐 둔 자리를 실행 때 되돌린다
             screen.SetActive(true);
             isOpen = true;
             shownAt = Time.unscaledTime;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Erth.Art;
 using Erth.Fx;
 using UnityEngine;
@@ -312,6 +313,21 @@ namespace Erth.UI {
         }
 
         /// <summary>Scene 에서 보기 좋게 옮겨 둔 전체 화면 창을 실행할 때 제자리로. 안쪽 조각의 배치는 그대로.</summary>
+        /// <summary>캔버스 바로 아래의 전체화면 창들 — 편집 화면에서 펼쳐 둔 자리를 실행 때 제자리로 돌릴 목록.</summary>
+        public static GameObject[] FullScreenChildren(Transform canvas) {
+            var found = new List<GameObject>();
+            foreach (RectTransform child in canvas) {
+                if (IsFullScreen(child.anchorMin, child.anchorMax)) {
+                    found.Add(child.gameObject);
+                }
+            }
+            return found.ToArray();
+        }
+
+        public static bool IsFullScreen(Vector2 anchorMin, Vector2 anchorMax) {
+            return anchorMin == Vector2.zero && anchorMax == Vector2.one;
+        }
+
         public static void SnapHome(params GameObject[] screens) {
             foreach (var screen in screens) {
                 if (screen != null) {
