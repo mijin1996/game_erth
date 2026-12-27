@@ -135,6 +135,7 @@ namespace Erth.World {
                 go.transform.position = g.RegionTile(region, prop.At.X, prop.At.Y) + Vector2.up * FootLift(sprite);
                 go.AddComponent<SpriteRenderer>().sprite = sprite;
                 go.AddComponent<YSort>().isStatic = true;
+                DepthLook.Shade(go, true);
             }
         }
 

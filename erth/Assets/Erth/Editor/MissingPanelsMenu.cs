@@ -61,6 +61,7 @@ namespace Erth.EditorTools {
                     changed = true;   // 연못 · 찌 · 물림 표시 · 손님
                 }
             }
+            changed |= PlaceDepthLook(scene);   // 입체감: 그림자 · 윗면 띠 · 비네트 값 (인스펙터에서 고친다)
             if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
                 hud.EnsureWarn();
                 changed = true;
@@ -120,6 +121,24 @@ namespace Erth.EditorTools {
                 placed.Add(window.anchoredPosition);
                 window.gameObject.SetActive(true);
             }
+        }
+
+        /// <summary>씬에 "DepthLook" 오브젝트(입체 효과 값)를 Game 아래에 놓는다. 이미 있으면 값 그대로 두고 false.</summary>
+        public static bool PlaceDepthLook(Scene scene) {
+            foreach (var root in scene.GetRootGameObjects()) {
+                if (root.name != SceneNames.GameRoot) {
+                    continue;
+                }
+                if (root.transform.Find(SceneNames.DepthLook) != null) {
+                    return false;
+                }
+                var go = new GameObject(SceneNames.DepthLook);
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<Erth.World.DepthLook>();
+                Undo.RegisterCreatedObjectUndo(go, Menu);
+                return true;
+            }
+            return false;
         }
 
         private static bool PlaceStoryBook(Overlays overlays) {

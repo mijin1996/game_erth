@@ -43,6 +43,22 @@ namespace Erth.Tests.Setup {
         }
 
         [Test]
+        public void 입체_효과_오브젝트는_Game_아래에_한_번만_놓이고_고친_값은_그대로다() {
+            var scene = Open();
+            try {
+                MissingPanelsMenu.Create(scene);
+                var game = scene.GetRootGameObjects().First(o => o.name == SceneNames.GameRoot);
+                var look = game.transform.Find(SceneNames.DepthLook)?.GetComponent<Erth.World.DepthLook>();
+                Assert.IsNotNull(look, "Depth Look 가 씬에 있다");
+                look.dayAlpha = 0.41f;
+                Assert.IsFalse(MissingPanelsMenu.PlaceDepthLook(scene), "이미 있으면 만들지 않는다");
+                Assert.AreEqual(0.41f, look.dayAlpha, 0.0001f, "고친 값은 그대로");
+            } finally {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
         public void 씬에_구운_집_창으로_시작해도_화면_도우미를_다시_만든다() {
             var scene = Open();
             try {

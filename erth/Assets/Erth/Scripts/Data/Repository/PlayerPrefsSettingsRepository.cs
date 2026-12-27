@@ -18,7 +18,8 @@ namespace Erth.Data.Repository {
                 PlayerPrefs.GetFloat(prefix + "sfx", d.Sfx),
                 PlayerPrefs.GetInt(prefix + "shake", d.ScreenShake ? 1 : 0) == 1,
                 PlayerPrefs.GetInt(prefix + "fullscreen", d.Fullscreen ? 1 : 0) == 1,
-                PlayerPrefs.GetInt(prefix + "helpSeen", d.HelpSeen ? 1 : 0) == 1);
+                PlayerPrefs.GetInt(prefix + "helpSeen", d.HelpSeen ? 1 : 0) == 1,
+                PlayerPrefs.GetInt(prefix + "depth", d.DepthEffects ? 1 : 0) == 1);
         }
 
         public void Save(GameSettings s) {
@@ -27,12 +28,13 @@ namespace Erth.Data.Repository {
             PlayerPrefs.SetInt(prefix + "shake", s.ScreenShake ? 1 : 0);
             PlayerPrefs.SetInt(prefix + "fullscreen", s.Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(prefix + "helpSeen", s.HelpSeen ? 1 : 0);
+            PlayerPrefs.SetInt(prefix + "depth", s.DepthEffects ? 1 : 0);
             PlayerPrefs.Save();
         }
 
         /// <summary>테스트가 남긴 키를 지운다.</summary>
         public void Clear() {
-            foreach (var k in new[] { "music", "sfx", "shake", "fullscreen", "helpSeen" }) {
+            foreach (var k in new[] { "music", "sfx", "shake", "fullscreen", "helpSeen", "depth" }) {
                 PlayerPrefs.DeleteKey(prefix + k);
             }
         }

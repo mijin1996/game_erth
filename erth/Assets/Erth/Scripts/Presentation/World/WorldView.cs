@@ -30,14 +30,14 @@ namespace Erth.World {
             ground.sprite = WorldArt.Ground(g.Data.World, false);
             BuildNodes(g);
             var w = g.Data.World;
-            Static("Ruin", WorldArt.Ruin(), g.Map.Tile(w.Ruin.X, w.Ruin.Y));
-            Static("Cave", WorldArt.Cave(), g.Map.Tile(w.Cave.X, w.Cave.Y));
+            Static("Ruin", WorldArt.Ruin(), g.Map.Tile(w.Ruin.X, w.Ruin.Y), false, false);   // 기둥 둘이 멀리 떨어진 넓은 그림이라 가운데 그림자가 어색하다
+            Static("Cave", WorldArt.Cave(), g.Map.Tile(w.Cave.X, w.Cave.Y), true);
             foreach (var r in w.Rifts) {
-                var sr = Static("Rift", WorldArt.Rift(0), g.Map.Tile(r.X, r.Y));
+                var sr = Static("Rift", WorldArt.Rift(0), g.Map.Tile(r.X, r.Y), false, false);
                 rifts.Add(sr);
                 riftLights.Add(g.DayNight.AddPointLight(sr.transform, new Color(0.7f, 0.42f, 1f), 2.2f, 0.9f));
             }
-            fire = Static("Campfire", WorldArt.Campfire(0), g.Map.Fire + Vector2.down * 0.4f);
+            fire = Static("Campfire", WorldArt.Campfire(0), g.Map.Fire + Vector2.down * 0.4f, false);
             g.DayNight.AddPointLight(fire.transform, new Color(1f, 0.6f, 0.25f), 4f, 1.3f);
         }
 
@@ -84,7 +84,7 @@ namespace Erth.World {
             return result;
         }
 
-        private SpriteRenderer Static(string name, Sprite sprite, Vector2 pos) {
+        private SpriteRenderer Static(string name, Sprite sprite, Vector2 pos, bool top, bool shadow = true) {
             var go = new GameObject(name);
             go.transform.SetParent(content, false);
             go.transform.position = pos;
@@ -93,6 +93,9 @@ namespace Erth.World {
             var sr = body.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             go.AddComponent<YSort>().isStatic = true;
+            if (shadow) {
+                DepthLook.Shade(go, top);
+            }
             return sr;
         }
 

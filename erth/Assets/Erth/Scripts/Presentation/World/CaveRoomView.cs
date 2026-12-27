@@ -67,6 +67,7 @@ namespace Erth.World {
             go.transform.position = g.RegionTile(region, at.X, at.Y);
             go.AddComponent<SpriteRenderer>().sprite = sprite;
             go.AddComponent<YSort>();
+            DepthLook.Shade(go, false);
             return go;
         }
 

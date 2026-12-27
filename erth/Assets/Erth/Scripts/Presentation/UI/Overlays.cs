@@ -56,6 +56,7 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureControlsButton();
+            EnsureDepthButton();
             EnsureFriendsButton();
             EnsureHomeEnterButton();
             EnsureBranchButton();
@@ -86,6 +87,7 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureControlsButton();
+            EnsureDepthButton();
             EnsureFriendsButton();
             EnsureFriends(t);
             EnsureHomeEnterButton();
@@ -508,6 +510,7 @@ namespace Erth.UI {
             FillPips(musicPips, s.Music);
             FillPips(sfxPips, s.Sfx);
             shakeText.text = "화면 흔들림·번쩍임";
+            RefreshDepthRow(s);
             fullText.text = Application.isMobilePlatform ? "전체 화면 (모바일은 항상)" : "전체 화면";
             SetPill(shakePill, s.ScreenShake);
             SetPill(fullPill, Application.isMobilePlatform || s.Fullscreen);
@@ -607,8 +610,8 @@ namespace Erth.UI {
         }
 
         private void LinkSettingsRows() {
-            Link(musicUp, null, sfxUp, musicDown, null);
-            Link(musicDown, null, sfxDown, null, musicUp);
+            Link(musicUp, depthButton, sfxUp, musicDown, null);
+            Link(musicDown, depthButton, sfxDown, null, musicUp);
             Link(sfxUp, musicUp, shakeButton, sfxDown, null);
             Link(sfxDown, musicDown, shakeButton, null, sfxUp);
             Link(shakeButton, sfxUp, fullButton, null, null);
@@ -979,7 +982,7 @@ namespace Erth.UI {
             WireStoryBook();
             // 씬에 놓인 버튼에는 MakeButton 이 붙인 누름 소리가 저장되지 않는다
             foreach (var button in new[] { resumeButton, codexButton, settingsButton, titleButton, haruButton, dexButton,
-                musicDown, musicUp, sfxDown, sfxUp, shakeButton, fullButton, backButton, codexClose,
+                musicDown, musicUp, sfxDown, sfxUp, shakeButton, depthButton, fullButton, backButton, codexClose,
                 keepButton, clearTitleButton, notYetButton, sleepButton, tipButton, okButton, morningButton, bigGoalClose, photoButton, branchButton, talentButton, difficultyButton, controlsButton, friendsButton, friendsClose }) {
                 button.onClick.AddListener(() => playClick());
             }
@@ -1007,6 +1010,7 @@ namespace Erth.UI {
                 RefreshSettings();
             });
             controlsButton.onClick.AddListener(OpenControlsFromSettings);
+            depthButton.onClick.AddListener(() => Change(st => st.With(depthEffects: !st.DepthEffects)));
             codexClose.onClick.AddListener(CloseCodex);
             keepButton.onClick.AddListener(HideAll);
             clearTitleButton.onClick.AddListener(() => Game.I.ReturnToTitle());

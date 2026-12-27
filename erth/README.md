@@ -25,6 +25,7 @@
 | `MapPreview` | 표식(Campfire · Ruin · Cave · Rift · Village Corner · Rock Gate · Boss Zone Line)을 끌고 Ctrl+S 또는 ▶ → `erth-data.json` 에 저장 · `TreesAndRocks` · `Grandma` · `Bori` · `Guardian` 은 놓은 자리 그대로 게임에 나옴 · 바닥 · 도감 그림은 하이어라키에 숨김(클릭 안 됨, 저장 안 됨) |
 | `GameBootstrap` | 기기(자동 · PC · 휴대폰 · 태블릿) · UI 크기 · 씬 오브젝트 연결 + 게임 데이터 전체 탭 (= 메뉴 erth → 데이터 편집기) |
 | `Regions (RegionView)` 아래 `CaveRoom (CaveRoomView)` | 틈새 동굴 방 하나의 바닥 · 벽 · 가시 · 문 — 방에 들어올 때 코드가 만들고 나가면 지움 (씬에 놓지 않음). 방 모양은 `erth-data.json` 의 `cave.rooms` (메뉴 **erth → 데이터 편집기**) |
+| `Game` 아래 `DepthLook` | 입체감(바닥 그림자 · 윗면 밝은 띠 · 가장자리 비네트): 투명도 · 길이 · 방향 밀림 · 색 · 세기 — 낮밤을 따라 바뀜. 설정의 '입체 효과'로 끔. 없으면 ▶ 때 코드가 기본값으로 만들고, 씬에 놓으려면 **erth → 빠진 창 씬에 만들기** (`World/DepthLook.cs`) |
 | `Main Camera` | 위치 · Size(확대) · 배경색 + `Camera Rig` 따라가기 · 오프셋 · 흔들림 · 히트스톱 |
 | `Plaza (PlazaWorld)` | 마을 광장의 `Board`(게시판) · `Monument`(비석) · `Pedestal`(받침돌, 아래 `Statue` 동상은 큰 마을부터) — 위치 · 크기를 하이어라키에서 고침 (코드는 그림 · 내용만 채우고 있는 값은 덮어쓰지 않음). 없으면 **erth → 빠진 창 씬에 만들기 (플레이 씬)** 이 모닥불 옆에 놓음. 그림은 `Resources/Art/plaza_*.png`, 없으면 코드 도형 |
 | `Recognition (VillageScreens)` 아래 `VillageCanvas` | 마을 편지 · 오늘 마을이 이만큼 컸어요(정산 다음 쪽) · 게시판 · 비석 · 마을 이름 창 — 처음엔 꺼져 있고 같은 메뉴가 옆으로 펼쳐 놓음 (실행 때 제자리로) |

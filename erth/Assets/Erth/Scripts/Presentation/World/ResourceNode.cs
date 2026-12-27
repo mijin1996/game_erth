@@ -30,6 +30,7 @@ namespace Erth.World {
             n.sr = body.AddComponent<SpriteRenderer>();
             n.sr.sprite = tree ? WorldArt.Tree() : WorldArt.Rock();
             go.AddComponent<YSort>().isStatic = true;
+            DepthLook.Shade(go, true);
             return n;
         }
 

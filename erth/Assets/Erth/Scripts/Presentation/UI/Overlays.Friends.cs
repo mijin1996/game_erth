@@ -53,6 +53,7 @@ namespace Erth.UI {
             EnsurePhotoButton();
             EnsureDifficultyButton();
             EnsureControlsButton();
+            EnsureDepthButton();
             EnsureFriendsButton();
             EnsureFriends(canvasT);
             EnsureHomeEnterButton();
