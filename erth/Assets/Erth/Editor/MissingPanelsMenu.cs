@@ -36,6 +36,10 @@ namespace Erth.EditorTools {
                 changed |= overlays.EnsurePieces(overlays.canvas.transform);   // 먼저 조작 안내 줄 · 이웃 카드와 창 · 기록 탭 · 재능 창 같은 실행 때만 만들던 조각
                 changed |= overlays.BakeLayouts();   // 끝 창 · 설정 창의 자리를 씬에 굽는다 (한 번 구우면 이후 열 때 덮어쓰지 않는다)
             }
+            if (overlays != null && overlays.canvas != null && SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success config
+                && overlays.BakeHomeFrame(config.Data.Home, config.Data.Furniture)) {
+                changed = true;   // 집 창 틀: 바닥 칸 · 모드 줄 · 가구 칸 · 쪽 바꾸기
+            }
             if (hud != null && hud.EnsureRecordButton()) {
                 changed = true;   // 화면 오른쪽 아래, 설정 버튼 바로 왼쪽 (이미 있으면 그대로)
             }

@@ -89,6 +89,17 @@ namespace Erth {
             return Map.Tile(b.X, b.Y + size) + new Vector2(size / 2f, -0.3f);
         }
 
+        /// <summary>대장간 앞이면 다음 강화와 드는 값을 키 안내로 보여 준다 (클릭하면 TryForge 가 값을 한 번 더 보여 주고 주문).</summary>
+        private InteractionPrompt SmithPrompt(Vector2 pos) {
+            var smith = Village.Find(SmithId);
+            int weapon = smith == null || IsAway ? -1 : WeaponIndex(Players[0].WeaponId);
+            if (weapon < 0 || Vector2.Distance(pos, SmithFront(smith)) > SmithReach) {
+                return null;
+            }
+            var (action, info) = RecordStatus.ForgePrompt(Data.Weapons[weapon].Name, forge.LevelOf(weapon), forge.HasOrder, forge.TotalMaterials);
+            return AroundBuilding(smith, action, "", info);
+        }
+
         /// <summary>대장간 앞에서 공격 키(클릭): 들고 있는 무기의 다음 강화를 보여 주고, 한 번 더 누르면 주문한다.</summary>
         public bool TryForge(PlayerController p, Vector2? click) {
             var smith = Village.Find(SmithId);

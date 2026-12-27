@@ -117,6 +117,9 @@ namespace Erth {
             if (house != null) {
                 return AroundBuilding(house, "잠자기", "");
             }
+            if (SmithPrompt(pos) is InteractionPrompt smithPrompt) {
+                return smithPrompt;
+            }
             var f = Invasion.IsActive ? null : FieldNear(pos);
             if (f != null) {
                 var plot = LifeService.PlotAt(Life, f.X, f.Y);

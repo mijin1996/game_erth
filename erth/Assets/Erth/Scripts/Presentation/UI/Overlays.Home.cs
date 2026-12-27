@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Erth.Domain.Model;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,6 +33,7 @@ namespace Erth.UI {
         /// <summary>방 창 조각. 씬에 "Home Panel" 이 있으면 그것을 쓰고, 없을 때만 만든다. 새로 만들었으면 true.</summary>
         public bool EnsureHome(Transform canvasT) {
             if (home != null) {
+                homeScreen = homeScreen ?? new HomeScreen(home.transform);   // 씬에 구운 창으로 시작하면 화면 도우미가 아직 없다
                 return false;
             }
             var found = canvasT.Find(HomePanelName);
@@ -46,6 +49,16 @@ namespace Erth.UI {
             homeScreen = new HomeScreen(t);
             home.SetActive(false);
             return created;
+        }
+
+        /// <summary>편집기: 방 창의 틀(바닥 · 모드 줄 · 가구 칸 · 쪽 바꾸기)까지 씬에 놓는다. 만든 것이 있으면 true.</summary>
+        public bool BakeHomeFrame(HomeSpec spec, IReadOnlyList<FurnitureSpec> furniture) {
+            if (home == null || homeScreen == null || furniture.Count == 0) {
+                return false;
+            }
+            int before = home.GetComponentsInChildren<Transform>(true).Length;
+            homeScreen.Bake(spec, furniture);
+            return home.GetComponentsInChildren<Transform>(true).Length != before;
         }
 
         private void BindHome() {

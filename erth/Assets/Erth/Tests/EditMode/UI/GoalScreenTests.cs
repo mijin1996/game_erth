@@ -60,6 +60,29 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 목표_창_아래_카드에_동굴_야간_재료_강화가_보이고_닫힌_동굴은_자물쇠와_조건이다() {
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var screen = GoalScreen.Build(canvas.transform, Specs(), MakeRow);
+                var card = canvas.transform.Find(GoalScreen.PanelName + "/" + GoalScreen.StatusName);
+                Assert.IsNotNull(card, "상태 카드가 있다");
+
+                screen.ShowStatus(RecordStatus.Cave(false, CaveRecord.None, 5), "달빛 이슬 0", RecordStatus.ForgeNone);
+                var lockIcon = card.Find("Lock Icon").gameObject;
+                Assert.IsTrue(lockIcon.activeSelf);
+                StringAssert.Contains("이야기책 1권", card.Find("Cave Line").GetComponent<Text>().text);
+
+                screen.ShowStatus(RecordStatus.Cave(true, CaveRecord.Restore(4, 1), 5), "달빛 이슬 2", "검 +3");
+                Assert.IsFalse(lockIcon.activeSelf);
+                StringAssert.Contains("최고 4/5방", card.Find("Cave Line").GetComponent<Text>().text);
+                StringAssert.Contains("달빛 이슬 2", card.Find("Material Line").GetComponent<Text>().text);
+                StringAssert.Contains("검 +3", card.Find("Forge Line").GetComponent<Text>().text);
+            } finally {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
         public void 목표_창은_갈래_수만큼_줄을_만들고_고른_갈래가_첫_선택이다() {
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {

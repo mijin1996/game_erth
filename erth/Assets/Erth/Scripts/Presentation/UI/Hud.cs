@@ -1159,7 +1159,8 @@ namespace Erth.UI {
             p.Name.text = pc.DisplayName + (pc.IsAi ? " (AI)" : "");
             p.Hp.fillAmount = pc.MaxHp == 0 ? 0f : (float)pc.Hp / pc.MaxHp;
             var g = Game.I;
-            p.Weapon.text = g.Data.FindWeapon(pc.WeaponId)?.Name ?? pc.WeaponId;
+            p.Weapon.text = RecordStatus.WeaponLabel(g.Data.FindWeapon(pc.WeaponId)?.Name ?? pc.WeaponId, g.EnhanceLevelOf(pc.WeaponId));
+            p.Weapon.horizontalOverflow = HorizontalWrapMode.Overflow;   // 강화 단계가 붙어도 한 줄로
             p.WeaponIcon.sprite = HeroArt.WeaponIdle(pc.WeaponId);
             p.WeaponIcon.enabled = true;
             var el = g.LearnedMagic.Count > 0 ? g.Data.Magic.FindElement(pc.Caster.Element) : null;

@@ -10,6 +10,7 @@ namespace Erth.Domain.Service {
     public static class CaveService {
         public const string RoomPrefix = "cave_";
         public const int FightRooms = 3;
+        public const int RunLength = FightRooms + 2;   // 전투 3 + 채집 1 + 보스 1
         private const long SeedMul = 2654435761L;
         private const long SeedAdd = 97L;
 

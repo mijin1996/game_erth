@@ -29,11 +29,32 @@ namespace Erth.Tests.Setup {
                 Assert.IsNotNull(menus.canvas.transform.Find(Overlays.FriendsPanelName), "이웃 창");
                 Assert.IsNotNull(menus.sleep.transform.Find(Overlays.HomeEnterButtonName), "집 앞 창의 집 안으로 버튼");
                 Assert.IsNotNull(menus.canvas.transform.Find(Overlays.HomePanelName), "집 창");
+                var pick = (RectTransform)menus.canvas.transform.Find(Overlays.HomePanelName + "/" + HomeScreen.PickPageName);
+                Assert.IsNotNull(pick, "집 창의 쪽 바꾸기 단추");
+                Assert.LessOrEqual(pick.GetComponentInChildren<Text>().fontSize, pick.sizeDelta.y * 0.6f, "글자가 단추 안에 들어간다(위가 잘리지 않게)");
 
                 int before = scene.GetRootGameObjects().Sum(o => o.GetComponentsInChildren<Transform>(true).Length);
                 Assert.IsFalse(MissingPanelsMenu.Create(scene), "두 번째는 바꿀 것이 없다");
                 int after = scene.GetRootGameObjects().Sum(o => o.GetComponentsInChildren<Transform>(true).Length);
                 Assert.AreEqual(before, after, "두 번 만들지 않는다");
+            } finally {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void 씬에_구운_집_창으로_시작해도_화면_도우미를_다시_만든다() {
+            var scene = Open();
+            try {
+                MissingPanelsMenu.Create(scene);
+                var menus = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<Overlays>(true)).First();
+                var field = typeof(Overlays).GetField("homeScreen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                field.SetValue(menus, null);   // 씬을 다시 열면 비공개 필드는 비어 있다
+
+                Assert.IsFalse(menus.EnsureHome(menus.canvas.transform), "씬에 있는 창은 새로 만들지 않는다");
+
+                Assert.IsNotNull(field.GetValue(menus));
+                Assert.IsNotNull(menus.canvas.transform.Find("Home Panel/" + HomeScreen.GridName + "/Cell 0,0"), "바닥 칸이 씬에 놓였다");
             } finally {
                 EditorSceneManager.CloseScene(scene, true);
             }

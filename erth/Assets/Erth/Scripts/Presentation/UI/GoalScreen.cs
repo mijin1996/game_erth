@@ -34,6 +34,12 @@ namespace Erth.UI {
             }
         }
 
+        public const string StatusName = "Status Card";
+        private const float StatusY = -120f, StatusHeight = 68f, StatusInset = 8f, StatusWidth = 440f;   // 갈래 줄 아래 ~ 탭 줄 위의 빈 띠
+        private static readonly Color StatusBack = new Color(0.1f, 0.11f, 0.19f, 1f);
+        private Text caveLine, materialLine, forgeLine;
+        private Image caveLock;
+
         public GameObject Root { get; private set; }
         public Button[] Rows { get; private set; }
         public Text Heading { get; private set; }
@@ -80,8 +86,41 @@ namespace Erth.UI {
                 screen.bars[i] = bar != null ? bar.Find("Fill").GetComponent<Image>()
                     : UiKit.Bar(screen.Rows[i].transform, "Progress", new Vector2(0f, 0f), new Vector2(BarInset, 5f), new Vector2(RowWidth - 2f * BarInset, BarHeight), UiKit.Good);
             }
+            screen.BuildStatus(t);
             screen.Root.SetActive(false);
             return screen;
+        }
+
+        // 동굴 · 야간 재료 · 강화를 갈래 줄 아래 한 카드에. 씬에 "Status Card" 가 있으면 그것을 쓴다
+        private void BuildStatus(Transform t) {
+            var found = t.Find(StatusName);
+            var box = found != null ? found : UiKit.Box(t, StatusName, new Vector2(0.5f, 0.5f), new Vector2(0f, StatusY), new Vector2(StatusWidth, StatusHeight), StatusBack).transform;
+            caveLine = StatusLine(box, "Cave Line", 4f, 14f, 10, UiKit.Paper);
+            materialLine = StatusLine(box, "Material Line", 20f, 14f, 10, UiKit.Paper);
+            forgeLine = StatusLine(box, "Forge Line", 36f, 28f, 9, UiKit.Paper);
+            var lockMark = box.Find("Lock Icon");
+            caveLock = lockMark != null ? lockMark.GetComponent<Image>()
+                : UiKit.Picture(box, "Lock Icon", new Vector2(0f, 1f), new Vector2(StatusInset + 4f, -11f), new Vector2(8f, 10f), Erth.Art.WorldArt.Lock());
+            caveLock.raycastTarget = false;
+        }
+
+        private static Text StatusLine(Transform box, string name, float top, float height, int size, Color color) {
+            var found = box.Find(name);
+            if (found != null) {
+                return found.GetComponent<Text>();
+            }
+            var label = UiKit.Label(box, name, new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(StatusWidth - 2f * StatusInset, height), size, TextAnchor.UpperLeft, color, "");
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return label;
+        }
+
+        /// <summary>동굴 · 야간 재료 · 강화 글을 갱신한다. 동굴이 잠겼으면 자물쇠와 조건 한 줄.</summary>
+        public void ShowStatus(RecordStatus.CaveStatus cave, string materials, string forge) {
+            caveLine.text = cave.IsLocked ? "     " + cave.Title + " · " + cave.Line : cave.Title + " · " + cave.Line;
+            caveLine.color = cave.IsLocked ? new Color(0.45f, 0.54f, 0.62f, 1f) : UiKit.Paper;
+            caveLock.gameObject.SetActive(cave.IsLocked);
+            materialLine.text = "야간 재료  " + materials;
+            forgeLine.text = "강화  " + forge.Replace("\n", "  ");
         }
 
         private static Text Piece(Transform parent, string name) {

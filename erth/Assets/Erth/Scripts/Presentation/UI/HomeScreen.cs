@@ -44,9 +44,11 @@ namespace Erth.UI {
         private const float PickWidth = 66f;
         private const float PickHeight = 44f;
         private const float PickGap = 4f;
+        private const float PickIconTop = 1f;   // 그림(32) + 이름 줄(10)이 칸 높이 44 안에 겹치지 않게
         private const int PickColumns = 4;
         private static readonly Vector2 PickPageSize = new Vector2(150f, 18f);
         private const float PickPageY = 136f;
+        private const int PickPageFont = 10;
         private const float StoreCellWidth = 92f;
         private const float StorePutWidth = 56f;
         private const float StoreTakeWidth = 34f;
@@ -83,7 +85,7 @@ namespace Erth.UI {
         public void Show() {
             var g = Game.I;
             var spec = g.HomeRoom;
-            EnsureFrame(spec);
+            EnsureFrame(spec, g.Data.Furniture);
             heldIndex = -1;
             mode = HomeMode.Place;
             pickPage = 0;
@@ -118,8 +120,12 @@ namespace Erth.UI {
         }
 
         // ---------- 틀 (씬에 있으면 그대로) ----------
-        private void EnsureFrame(HomeSpec spec) {
-            var g = Game.I;
+        /// <summary>편집기에서 방 틀(바닥 칸 · 모드 줄 · 가구 칸 · 쪽 바꾸기)을 씬에 놓는다. 씬에 있는 것은 그대로, 없는 것만 만든다.</summary>
+        public void Bake(HomeSpec spec, IReadOnlyList<FurnitureSpec> furniture) {
+            EnsureFrame(spec, furniture);
+        }
+
+        private void EnsureFrame(HomeSpec spec, IReadOnlyList<FurnitureSpec> furniture) {
             var back = panel.Find("Room Frame");
             if (back == null) {
                 var size = HomeLayout.GridSize(spec.Width, spec.Height) + new Vector2(8f, 8f);
@@ -140,7 +146,7 @@ namespace Erth.UI {
             }
             cursor.transform.SetAsLastSibling();
             EnsureModes();
-            EnsurePicker(g);
+            EnsurePicker(furniture);
             EnsurePickPage();
             info = EnsureText(InfoName, new Vector2(HomeLayout.RightCenter.x, -66f), new Vector2(280f, 36f), 10, TextAnchor.UpperLeft, UiKit.Paper);
             status = EnsureText(StatusName, new Vector2(HomeLayout.RightCenter.x, -108f), new Vector2(280f, 34f), 10, TextAnchor.UpperLeft, UiKit.Gold);
@@ -191,6 +197,10 @@ namespace Erth.UI {
                         button.colors = colors;
                     } else {
                         button = found.GetComponent<Button>();
+                        var floor = button.GetComponent<Image>();
+                        if (floor != null && floor.sprite == null) {
+                            floor.sprite = FurnitureArt.Floor((x + y) & 1);   // 실행 때 만드는 그림은 씬에 저장되지 않아 다시 붙인다
+                        }
                     }
                     var cell = button.GetComponent<HomeCell>() ?? button.gameObject.AddComponent<HomeCell>();
                     cell.X = cx;
@@ -219,7 +229,7 @@ namespace Erth.UI {
             storageButton.onClick.AddListener(ToggleStorage);
         }
 
-        private void EnsurePicker(Game g) {
+        private void EnsurePicker(IReadOnlyList<FurnitureSpec> furniture) {
             var found = panel.Find(PickerName);
             float w = PickColumns * PickWidth + (PickColumns - 1) * PickGap;
             picker = found != null ? (RectTransform)found : UiKit.Area(panel, PickerName, new Vector2(0.5f, 0.5f), new Vector2(HomeLayout.RightCenter.x, 20f), new Vector2(w, 140f));
@@ -227,22 +237,26 @@ namespace Erth.UI {
             pickLabels.Clear();
             pickCounts.Clear();
             int basicSlot = 0, giftSlot = 0;
-            for (int i = 0; i < g.Data.Furniture.Count; i++) {
-                var f = g.Data.Furniture[i];
+            for (int i = 0; i < furniture.Count; i++) {
+                var f = furniture[i];
                 int slot = f.IsGift ? giftSlot++ : basicSlot++;   // 쪽마다 처음부터 채운다
                 string name = "Pick " + f.Id;
                 var existing = picker.Find(name);
                 Button b;
                 if (existing != null) {
                     b = existing.GetComponent<Button>();
+                    var icon = b.transform.Find("Icon")?.GetComponent<Image>();
+                    if (icon != null && icon.sprite == null) {
+                        icon.sprite = FurnitureArt.Icon(f.Id, f.Width, f.Height);   // 실행 때 만드는 그림은 씬에 저장되지 않아 다시 붙인다
+                    }
                 } else {
                     float x = -w / 2f + (slot % PickColumns) * (PickWidth + PickGap) + PickWidth / 2f;
                     float y = 70f - (slot / PickColumns) * (PickHeight + PickGap) - PickHeight / 2f;
                     b = UiKit.MakeButton(picker, name, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(PickWidth, PickHeight), "", null);
                     UiKit.Ghost(b);
-                    var icon = UiKit.Picture(b.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -3f - 16f), new Vector2(32f, 32f), FurnitureArt.Icon(f.Id, f.Width, f.Height));
+                    var icon = UiKit.Picture(b.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -PickIconTop - 16f), new Vector2(32f, 32f), FurnitureArt.Icon(f.Id, f.Width, f.Height));
                     icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                    UiKit.Label(b.transform, "Name", new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(PickWidth, 12f), 9, TextAnchor.MiddleCenter, UiKit.Paper, f.Name);
+                    UiKit.Label(b.transform, "Name", new Vector2(0.5f, 0f), new Vector2(0f, 5f), new Vector2(PickWidth, 10f), 9, TextAnchor.MiddleCenter, UiKit.Paper, f.Name);
                     UiKit.Label(b.transform, "Count", new Vector2(1f, 1f), new Vector2(-4f, -8f), new Vector2(26f, 12f), 9, TextAnchor.MiddleRight, UiKit.Gold, "");
                 }
                 string id = f.Id;
@@ -258,6 +272,9 @@ namespace Erth.UI {
             var found = panel.Find(PickPageName);
             pickPageButton = found != null ? found.GetComponent<Button>()
                 : UiKit.MakeButton(panel, PickPageName, new Vector2(0.5f, 0.5f), new Vector2(HomeLayout.RightCenter.x, PickPageY), PickPageSize, "", null);
+            if (found == null) {
+                pickPageButton.GetComponentInChildren<Text>().fontSize = PickPageFont;   // 18 높이 단추에 12 글자는 위가 잘린다
+            }
             pickPageButton.onClick.RemoveAllListeners();
             pickPageButton.onClick.AddListener(TogglePickPage);
         }

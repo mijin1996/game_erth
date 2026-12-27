@@ -59,6 +59,23 @@ namespace Erth.UI {
             return cards;
         }
 
+        /// <summary>야간 재료 네 칸 (봄~겨울). 가진 것은 이름과 개수, 못 가진 것은 자물쇠와 얻는 곳.</summary>
+        public static List<CodexCard> Night(ForgeState forge) {
+            var cards = new List<CodexCard>();
+            for (int season = 0; season < ForgeState.MaterialKinds; season++) {
+                int count = forge.MaterialCount(season);
+                bool has = count > 0;
+                cards.Add(new CodexCard {
+                    Title = has ? SeasonMonsterService.MaterialName(season) : "",
+                    Line = has ? $"{count}개 · {Seasons[season]}" : $"{Seasons[season]} 밤 · 침공 · 채집",
+                    IsFound = has,
+                    IsLocked = !has,
+                    AccentHex = KeepsakeAccent,
+                });
+            }
+            return cards;
+        }
+
         /// <summary>못 찾은 칸의 단서: 어디서 얻는지.</summary>
         public static string ClueOf(ItemId id) {
             if (id < ItemId.Jam) {

@@ -5,7 +5,7 @@ namespace Erth.UI {
     public static class FriendsLayout {
         public const int Columns = 3;
         public const float Width = 600f;
-        public const float Top = 42f;          // 위에서 내려온 거리 (제목 아래)
+        public const float Top = 48f;          // 위에서 내려온 거리 (제목 아래)
         public const float CardHeight = 70f;
         public const float Gap = 4f;
         public const float Pad = 4f;           // 카드 안쪽 여백

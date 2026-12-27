@@ -33,6 +33,12 @@ namespace Erth {
         private int caveWaveIndex, caveSpawned;
         private float caveSeconds, caveSpawnTimer, caveHintTimer;
         private bool caveLooted;
+        private CaveRecord caveLog = CaveRecord.None;
+
+        public CaveRecord CaveLog => caveLog;
+
+        /// <summary>동굴 입구가 열려 있나 — 이야기책 1권을 끝냈고 방 데이터가 있을 때.</summary>
+        public bool IsCaveOpen => IsBookOneDone && Data.Cave.Rooms.Count > 0;
 
         public bool IsInCave => IsAway && CaveService.IsRoom(regions.CurrentId);
 
@@ -289,6 +295,7 @@ namespace Erth {
 
         private void OpenCaveDoor() {
             caveRun = caveRun.Clear();
+            caveLog = caveLog.AfterRoom(caveRun.Index + 1);
             caveView.SetDoorOpen(true);
             Sfx.Play("page");
             if (caveRun.IsLast) {
@@ -322,6 +329,7 @@ namespace Erth {
                 return;
             }
             caveLooted = true;
+            caveLog = caveLog.AfterClear();
             var loot = CaveService.Reward(Data.Cave, CurrentThreat, Data.Furniture, home);
             var at = Players[0].Position;
             Wallet.Add("gold", loot.Gold);

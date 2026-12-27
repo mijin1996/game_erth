@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Erth.Domain.Model;
 using Erth.Domain.Service;
 using UnityEngine;
@@ -191,7 +192,13 @@ namespace Erth.UI {
 
         private void ShowGoal(Game g) {
             EnsureGoal(g);
+            var names = new List<string>();
+            foreach (var w in g.Data.Weapons) {
+                names.Add(w.Name);
+            }
             goalScreen.Show(g.Data.Branches, g.Branch, g.Village.Count, g.IsBranchUnlocked);
+            goalScreen.ShowStatus(RecordStatus.Cave(g.IsCaveOpen, g.CaveLog, CaveService.RunLength),
+                RecordStatus.Materials(g.Forge), RecordStatus.Forge(g.Forge, names));
         }
 
         private void HideRecordContent(Game g) {

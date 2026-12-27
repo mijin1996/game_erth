@@ -336,7 +336,7 @@ namespace Erth.UI {
                 foreach (var button in buttons) {
                     button.gameObject.SetActive(false);
                 }
-                ShowBookGrid(g.Found, g.Keepsakes);
+                ShowBookGrid(g.Found, g.Keepsakes, g.Forge);
                 return;
             }
             heading.text = kitchen ? "모닥불 요리" : dori ? "도리 상점" : "진열대";
@@ -416,16 +416,17 @@ namespace Erth.UI {
         }
 
         private const float BookGridTop = 70f, BookGridWidth = 596f, BookCardHeight = 74f;   // 구역 칸이 없는 화면의 기본값
-        private const int BookColumns = 9;
+        private const int BookColumns = 10;   // 26칸 + 야간 재료 4칸 = 30칸 → 세 줄
         private RectTransform bookGrid;
 
         /// <summary>수집 도감 카드 격자를 다시 그린다 (얻은 것이 바뀌었을 수 있어 열 때마다).</summary>
-        private void ShowBookGrid(int found, int keepsakes) {
+        private void ShowBookGrid(int found, int keepsakes, Erth.Domain.Model.ForgeState forge) {
             if (bookGrid != null) {
                 Destroy(bookGrid.gameObject);
             }
             bookGrid = null;
             var cards = CodexCards.Collection(found, keepsakes);
+            cards.AddRange(CodexCards.Night(forge));
             // 틀의 "Grid Box" 칸이 있으면 그 안에 맞추고, 없으면 기본 자리
             var gridBox = root.transform.Find("Grid Box") as RectTransform;
             if (gridBox == null) {

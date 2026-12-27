@@ -113,6 +113,8 @@ namespace Erth.Data.Dto {
         public int[] forgeMaterials;          // 야간 재료 4종 개수(봄~겨울). 없으면 0
         public int[] forgeLevels;             // 무기별 강화 단계(무기 목록 순서). 없으면 0
         public int forgeOrder;                // 주문한 무기 번호 + 1 (0 = 없음)
+        public int caveBestRooms;             // 동굴 최고 방 수. 없으면 0
+        public int caveClears;                // 동굴 끝까지 간 횟수. 없으면 0
     }
 
     [Serializable]

@@ -33,7 +33,7 @@ namespace Erth.Domain.Model {
 
     /// <summary>동굴 전체 수치. 가시는 TrapOnSeconds 켜지고 TrapOffSeconds 꺼지기를 되풀이하며 켜진 동안 TrapDamage 를 준다.</summary>
     public sealed record CaveSpec(IReadOnlyList<CaveRoomSpec> Rooms, IReadOnlyList<CaveRewardSpec> Rewards,
-        float TrapOnSeconds, float TrapOffSeconds, int TrapDamage) {
+        float TrapOnSeconds, float TrapOffSeconds, int TrapDamage, float Darkness = 0f) {
         public static CaveSpec None { get; } = new CaveSpec(new CaveRoomSpec[0], new CaveRewardSpec[0], 1f, 2f, 1);
 
         public CaveRoomSpec Find(string id) {
@@ -53,6 +53,17 @@ namespace Erth.Domain.Model {
         public CaveRun Clear() => this with { IsRoomCleared = true };
 
         public CaveRun Next() => this with { Index = Index + 1, IsRoomCleared = false };
+    }
+
+    /// <summary>동굴 기록: 한 번의 원정에서 지나간 가장 많은 방 수와 끝까지 간 횟수 (저장).</summary>
+    public sealed record CaveRecord(int BestRooms, int Clears) {
+        public static CaveRecord None { get; } = new CaveRecord(0, 0);
+
+        public static CaveRecord Restore(int best, int clears) => new CaveRecord(System.Math.Max(0, best), System.Math.Max(0, clears));
+
+        public CaveRecord AfterRoom(int roomsCleared) => this with { BestRooms = System.Math.Max(BestRooms, roomsCleared) };
+
+        public CaveRecord AfterClear() => this with { Clears = Clears + 1 };
     }
 
     /// <summary>원정을 끝내고 받는 것. Furniture 는 가구 id (없으면 null).</summary>
