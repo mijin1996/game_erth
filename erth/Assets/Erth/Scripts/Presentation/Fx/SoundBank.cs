@@ -55,11 +55,24 @@ namespace Erth.Fx {
         public const string ClownLaugh = "clown_laugh";
         public const string Cannon = "cannon";
         public const string EmberGlow = "ember";
+        // 틈새 동굴 전용 효과음 · 지역 배경음 (Tools/synth_region_audio.py 로 합성)
+        public const string CaveDoor = "cave_door";
+        public const string CaveSpike = "cave_spike";
+        public const string CaveChest = "cave_chest";
+        public const string CaveSpring = "cave_spring";
+        public const string CaveBoss = "cave_boss";
+        public const string SeaMusic = "music_sea";
+        public const string MarketMusic = "music_market";
+        public const string FestivalMusic = "music_festival";
+        public const string AshMusic = "music_ash";
+        public const string CaveMusic = "music_cave";
 
         /// <summary>레시피 없이 파일만 있는 소리 (파일이 없으면 무음).</summary>
         public static readonly string[] FileOnlyNames = {
             TalkSu, TalkDori, TalkScale, TalkTurtle, TalkPipi, TalkClown, TalkKing,
-            TideWave, Boat, ThunderWarn, ChargeWarn, Firework, ClownLaugh, Cannon, EmberGlow
+            TideWave, Boat, ThunderWarn, ChargeWarn, Firework, ClownLaugh, Cannon, EmberGlow,
+            CaveDoor, CaveSpike, CaveChest, CaveSpring, CaveBoss,
+            SeaMusic, MarketMusic, FestivalMusic, AshMusic, CaveMusic
         };
 
         // 파일이 다른 소리보다 튀는 것은 재생할 때 -3dB 로 줄인다

@@ -9,7 +9,12 @@ namespace Erth.Fx {
     public enum MusicTrack {
         Field,
         Night,
-        Boss
+        Boss,
+        Sea,
+        Market,
+        Festival,
+        Ash,
+        Cave
     }
 
     public enum MusicMood {
@@ -188,9 +193,17 @@ namespace Erth.Fx {
         public const float FadeSeconds = 0.6f;
 
         /// <summary>보스전 · 침공이 밤보다 먼저다.</summary>
-        public static MusicTrack TrackFor(bool boss, bool invasion, DayPhase phase) {
+        /// <summary>동굴은 보스 방이어도 잔잔한 동굴 곡(초반 보호). 그다음 보스전 · 침공, 지역 곡, 밤 · 낮 순서.</summary>
+        public static MusicTrack TrackFor(bool boss, bool invasion, DayPhase phase, string regionId = null) {
+            var region = RegionMusic.TrackOf(regionId);
+            if (region == MusicTrack.Cave) {
+                return region;
+            }
             if (boss || invasion) {
                 return MusicTrack.Boss;
+            }
+            if (region != MusicTrack.Field) {
+                return region;
             }
             return phase == DayPhase.Night ? MusicTrack.Night : MusicTrack.Field;
         }
@@ -201,6 +214,7 @@ namespace Erth.Fx {
             }
             var want = track == MusicTrack.Boss ? bossMusic
                 : track == MusicTrack.Night && nightMusic != null ? nightMusic
+                : clips.TryGetValue(RegionMusic.FileOf(track), out var regional) ? regional
                 : fieldMusic;
             pendingTrack = want == music.clip ? null : want;
         }

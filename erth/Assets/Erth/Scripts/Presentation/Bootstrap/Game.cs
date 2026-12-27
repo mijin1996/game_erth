@@ -567,7 +567,7 @@ namespace Erth {
                         RefreshMagic(true);
                     }
                 }),
-                ("음악", () => Sfx.SetTrack(Erth.Fx.Sfx.TrackFor(BossFight(), Invasion.IsActive || IsPracticing, Phase))),
+                ("음악", () => Sfx.SetTrack(Erth.Fx.Sfx.TrackFor(BossFight(), Invasion.IsActive || IsPracticing, Phase, regions.CurrentId))),
             };
             backSteps = new (string, System.Action)[] {
                 ("밤", () => UpdateNight(frameDelta)),
