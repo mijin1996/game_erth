@@ -32,16 +32,19 @@ namespace Erth.EditorTools {
 
         /// <summary>씬의 모든 창(캔버스 바로 아래 전체화면 패널).</summary>
         public static List<RectTransform> Collect(Scene scene) {
+            return CollectFrom(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Canvas>(true)));
+        }
+
+        public static List<RectTransform> CollectFrom(IEnumerable<Canvas> canvases) {
             var windows = new List<RectTransform>();
-            foreach (var root in scene.GetRootGameObjects()) {
-                foreach (var canvas in root.GetComponentsInChildren<Canvas>(true)) {
-                    if (!WindowCanvases.Contains(canvas.name)) {
-                        continue;
-                    }
-                    foreach (RectTransform child in canvas.transform) {
-                        if (UiKit.IsFullScreen(child.anchorMin, child.anchorMax)) {
-                            windows.Add(child);
-                        }
+            foreach (var canvas in canvases) {
+                if (!WindowCanvases.Contains(canvas.name)) {
+                    continue;
+                }
+                foreach (RectTransform child in canvas.transform) {
+                    // 마을 창은 전체화면이 아니라 크기가 정해진 창이라 모두 창으로 본다
+                    if (canvas.name == VillageScreens.CanvasName || UiKit.IsFullScreen(child.anchorMin, child.anchorMax)) {
+                        windows.Add(child);
                     }
                 }
             }
@@ -54,8 +57,16 @@ namespace Erth.EditorTools {
                 return null;
             }
             var windows = Collect(scene);
-            var movers = windows.Where(w => WindowGrid.IsHome(w.anchoredPosition)).ToList();
-            var occupied = windows.Where(w => !WindowGrid.IsHome(w.anchoredPosition)).Select(w => w.anchoredPosition).ToList();
+            // 제자리에 있거나, 먼저 자리 잡은 창과 겹치는 창은 옮긴다 (다른 메뉴가 따로 펼쳐 둔 창과 부딪힌 경우)
+            var movers = new List<RectTransform>();
+            var occupied = new List<Vector2>();
+            foreach (var w in windows) {
+                if (WindowGrid.IsHome(w.anchoredPosition) || WindowGrid.Overlaps(w.anchoredPosition, occupied)) {
+                    movers.Add(w);
+                } else {
+                    occupied.Add(w.anchoredPosition);
+                }
+            }
             occupied.Add(Vector2.zero);
             var cells = WindowGrid.Plan(occupied, movers.Count);
             var table = new StringBuilder("[모든 창 펼치기] 창 " + windows.Count + "개 중 " + movers.Count + "개를 새로 펼쳤습니다 (Ctrl+S 로 저장)\n");

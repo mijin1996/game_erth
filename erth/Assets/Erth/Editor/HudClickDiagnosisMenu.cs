@@ -24,6 +24,43 @@ namespace Erth.EditorTools {
             Report("편지", hud.questButton);
             Report("달력", calendar);
             Debug.Log(HudClickDiagnosis.DescribeFullScreen(FullScreenPanels()));
+            ClickThenReport(hud, calendar);
+        }
+
+        // 세 버튼을 코드로 눌러 보고, 0.5초 뒤 창이 켜졌는지 · 화면 안에 있는지 적는다 (눌렀는데 안 보이는 경우를 가린다)
+        private static void ClickThenReport(Hud hud, Button calendar) {
+            foreach (var button in new[] { hud.objectiveButton, hud.questButton, calendar }) {
+                if (button != null) {
+                    ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+                }
+            }
+            double until = EditorApplication.timeSinceStartup + 0.5;
+            void Wait() {
+                if (EditorApplication.timeSinceStartup < until) {
+                    return;
+                }
+                EditorApplication.update -= Wait;
+                var lines = new List<string> { "[HUD 클릭 진단] 세 버튼을 코드로 누른 0.5초 뒤 창 상태 (Game 창 크기 " + Screen.width + "x" + Screen.height + ")" };
+                lines.Add(PanelLine("달력 창", hud.lvPanel != null ? hud.lvPanel.GetComponent<RectTransform>() : null));
+                lines.Add(PanelLine("편지(의뢰) 창", hud.requestBox != null ? hud.requestBox.GetComponent<RectTransform>() : null));
+                lines.Add(PanelLine("목표 창", hud.questTitle != null ? hud.questTitle.transform.parent as RectTransform : null));
+                Debug.Log(string.Join("\n", lines));
+            }
+            EditorApplication.update += Wait;
+        }
+
+        private static string PanelLine(string label, RectTransform panel) {
+            if (panel == null) {
+                return "   " + label + ": 연결 안 됨";
+            }
+            var corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            var canvas = panel.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var a = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            var b = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+            bool inside = a.x >= 0f && a.y >= 0f && b.x <= Screen.width && b.y <= Screen.height;
+            return "   " + label + ": 켜짐=" + panel.gameObject.activeInHierarchy + " · 화면 좌표 (" + a.x.ToString("0") + "," + a.y.ToString("0") + ")~(" + b.x.ToString("0") + "," + b.y.ToString("0") + ") · " + (inside ? "화면 안" : "화면 밖에 걸침") + " · " + PathOf(panel);
         }
 
         [MenuItem(MenuPath, true)]

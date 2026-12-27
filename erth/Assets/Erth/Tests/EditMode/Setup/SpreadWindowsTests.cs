@@ -83,6 +83,33 @@ namespace Erth.Tests.Setup {
         }
 
         [Test]
+        public void 한_칸_안에_든_자리는_겹치고_한_칸_밖은_안_겹친다() {
+            var others = new List<Vector2> { new Vector2(1000f, 0f) };
+
+            Assert.IsTrue(WindowGrid.Overlaps(new Vector2(1500f, 100f), others), "가로 500, 세로 100 차이는 한 칸(640×360) 안이라 겹친다");
+            Assert.IsFalse(WindowGrid.Overlaps(new Vector2(1000f + WindowGrid.StepX, 0f), others), "한 칸 + 간격 떨어지면 안 겹친다");
+            Assert.IsFalse(WindowGrid.Overlaps(new Vector2(1000f, -WindowGrid.StepY), others));
+        }
+
+        [Test]
+        public void 마을_캔버스의_크기가_정해진_창도_펼치기_대상이다() {
+            var canvasObject = new GameObject(VillageScreens.CanvasName, typeof(RectTransform), typeof(Canvas));
+            try {
+                var window = new GameObject("Letter Panel", typeof(RectTransform));
+                window.transform.SetParent(canvasObject.transform, false);
+                var rect = (RectTransform)window.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(380f, 190f);
+
+                var windows = SpreadWindowsMenu.CollectFrom(new[] { canvasObject.GetComponent<Canvas>() });
+
+                CollectionAssert.Contains(windows, rect, "전체화면이 아니어도 마을 창은 창이다 (안 그러면 '씬에 없다'고 잘못 알린다)");
+            } finally {
+                Object.DestroyImmediate(canvasObject);
+            }
+        }
+
+        [Test]
         public void 플레이_씬의_모든_창은_격자에_들고_겹치지_않는다() {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Play.unity", OpenSceneMode.Additive);
             try {

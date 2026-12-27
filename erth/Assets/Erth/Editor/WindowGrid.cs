@@ -14,6 +14,16 @@ namespace Erth.EditorTools {
             return position.sqrMagnitude < HomeTolerance * HomeTolerance;
         }
 
+        /// <summary>한 칸(창 크기)이 다른 자리와 겹치는가.</summary>
+        public static bool Overlaps(Vector2 position, IReadOnlyList<Vector2> others) {
+            foreach (var other in others) {
+                if (Mathf.Abs(position.x - other.x) < CellWidth && Mathf.Abs(position.y - other.y) < CellHeight) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>occupied(이미 펼친 창과 게임 화면 자리) 오른쪽 끝 바깥부터, 윗줄 높이에서 가로 4칸씩 아래로 채운다.</summary>
         public static List<Vector2> Plan(IReadOnlyList<Vector2> occupied, int count) {
             float right = 0f, top = 0f;
