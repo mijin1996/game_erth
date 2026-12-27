@@ -5,8 +5,9 @@ namespace Erth.Domain.Model {
     public sealed record NeighborSpec(string Id, string Name, int Season, int Day, ItemId Likes,
         IReadOnlyList<string> News, int ThanksGold, WardrobeGift Clothes);
 
-    /// <summary>주민과의 사이. TalkedDay · GiftDay 는 마지막으로 대화 · 선물한 일차 (0 = 없음).</summary>
-    public sealed record Friend(string Id, int Affinity = 0, int TalkedDay = 0, int GiftDay = 0, bool IsBirthdayGifted = false);
+    /// <summary>주민과의 사이. TalkedDay · GiftDay 는 마지막으로 대화 · 선물한 일차 (0 = 없음). IsThanksGot · IsFurnitureGot 은 호감 30 · 80 보상을 받았는지.</summary>
+    public sealed record Friend(string Id, int Affinity = 0, int TalkedDay = 0, int GiftDay = 0, bool IsBirthdayGifted = false,
+        bool IsThanksGot = false, bool IsFurnitureGot = false);
 
     /// <summary>Day 일차의 소식 주민(News)과 들었는지, 주민별 호감.</summary>
     public sealed record NeighborState(int Day, string News, bool IsNewsHeard, IReadOnlyList<Friend> Friends) {

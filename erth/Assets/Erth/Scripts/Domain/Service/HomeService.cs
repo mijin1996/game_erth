@@ -15,7 +15,8 @@ namespace Erth.Domain.Service {
         StorageFull,
         NothingToStore,
         NotStored,
-        NotEnoughMaterials
+        NotEnoughMaterials,
+        GiftOnly
     }
 
     /// <summary>
@@ -78,12 +79,34 @@ namespace Erth.Domain.Service {
             return Result<HomeState, HomeError>.Ok(state with { Placed = placed, Stock = WithStock(state.Stock, id, -1) });
         }
 
-        /// <summary>새로 만든 가구를 내 가구에 더한다 (값은 부르는 쪽이 낸다).</summary>
+        /// <summary>새로 만든 가구를 내 가구에 더한다 (값은 부르는 쪽이 낸다). 주민 전용 가구는 만들 수 없다.</summary>
         public static Result<HomeState, HomeError> Craft(IReadOnlyList<FurnitureSpec> specs, HomeState state, string id) {
+            var spec = Find(specs, id);
+            if (spec == null) {
+                return Result<HomeState, HomeError>.Fail(HomeError.NoSuchFurniture);
+            }
+            if (spec.IsGift) {
+                return Result<HomeState, HomeError>.Fail(HomeError.GiftOnly);
+            }
+            return Result<HomeState, HomeError>.Ok(state with { Stock = WithStock(state.Stock, id, 1) });
+        }
+
+        /// <summary>받은 가구(주민 보상)를 내 가구에 더한다. 값은 없다.</summary>
+        public static Result<HomeState, HomeError> Grant(IReadOnlyList<FurnitureSpec> specs, HomeState state, string id) {
             if (Find(specs, id) == null) {
                 return Result<HomeState, HomeError>.Fail(HomeError.NoSuchFurniture);
             }
             return Result<HomeState, HomeError>.Ok(state with { Stock = WithStock(state.Stock, id, 1) });
+        }
+
+        /// <summary>그 주민이 호감 80 에 주는 전용 가구 (없으면 null).</summary>
+        public static FurnitureSpec GiftFor(IReadOnlyList<FurnitureSpec> specs, string neighborId) {
+            foreach (var s in specs) {
+                if (s.GiftOf == neighborId) {
+                    return s;
+                }
+            }
+            return null;
         }
 
         public static Result<HomeState, HomeError> Move(HomeSpec home, IReadOnlyList<FurnitureSpec> specs, HomeState state, int index, int x, int y) {
@@ -190,6 +213,7 @@ namespace Erth.Domain.Service {
                 case HomeError.NothingToStore: return "넣을 것이 없어요";
                 case HomeError.NotStored: return "보관한 것이 없어요";
                 case HomeError.NotEnoughMaterials: return "재료가 모자라요";
+                case HomeError.GiftOnly: return "주민에게 선물받는 가구예요";
                 default: return "그런 가구는 없어요";
             }
         }

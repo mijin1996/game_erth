@@ -8,7 +8,7 @@ namespace Erth.Tests {
         private static readonly GameConfig Config = TestConfig.Load();
 
         [Test]
-        public void 데이터의_가구_12종_모두_그림이_있다() {
+        public void 데이터의_가구_24종_모두_그림이_있다() {
             foreach (var f in Config.Furniture) {
                 Assert.IsTrue(FurnitureArt.Has(f.Id), f.Id + " 그림 없음");
                 Assert.IsNotNull(FurnitureArt.Piece(f.Id, f.Width, f.Height));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Erth.Art;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
@@ -36,6 +37,7 @@ namespace Erth.UI {
         public const string InfoName = "Info";
         public const string StatusName = "Status";
         public const string StorageName = "Storage";
+        public const string PickPageName = "Pick Page";
 
         private const float ModeWidth = 68f;
         private const float ModeHeight = 22f;
@@ -43,6 +45,8 @@ namespace Erth.UI {
         private const float PickHeight = 44f;
         private const float PickGap = 4f;
         private const int PickColumns = 4;
+        private static readonly Vector2 PickPageSize = new Vector2(150f, 18f);
+        private const float PickPageY = 136f;
         private const float StoreCellWidth = 92f;
         private const float StorePutWidth = 56f;
         private const float StoreTakeWidth = 34f;
@@ -62,6 +66,8 @@ namespace Erth.UI {
         private readonly List<Button> pickButtons = new List<Button>();
         private readonly List<Text> pickLabels = new List<Text>();
         private readonly List<Text> pickCounts = new List<Text>();
+        private Button pickPageButton;
+        private int pickPage;   // 0 기본 가구, 1 주민 선물 가구
         private HomeMode mode = HomeMode.Place;
         private string selectedId;
         private int heldIndex = -1;
@@ -80,6 +86,7 @@ namespace Erth.UI {
             EnsureFrame(spec);
             heldIndex = -1;
             mode = HomeMode.Place;
+            pickPage = 0;
             if (selectedId == null || HomeService.Find(g.Data.Furniture, selectedId) == null) {
                 selectedId = g.Data.Furniture.Count > 0 ? g.Data.Furniture[0].Id : null;
             }
@@ -134,6 +141,7 @@ namespace Erth.UI {
             cursor.transform.SetAsLastSibling();
             EnsureModes();
             EnsurePicker(g);
+            EnsurePickPage();
             info = EnsureText(InfoName, new Vector2(HomeLayout.RightCenter.x, -66f), new Vector2(280f, 36f), 10, TextAnchor.UpperLeft, UiKit.Paper);
             status = EnsureText(StatusName, new Vector2(HomeLayout.RightCenter.x, -108f), new Vector2(280f, 34f), 10, TextAnchor.UpperLeft, UiKit.Gold);
         }
@@ -218,16 +226,18 @@ namespace Erth.UI {
             pickButtons.Clear();
             pickLabels.Clear();
             pickCounts.Clear();
+            int basicSlot = 0, giftSlot = 0;
             for (int i = 0; i < g.Data.Furniture.Count; i++) {
                 var f = g.Data.Furniture[i];
+                int slot = f.IsGift ? giftSlot++ : basicSlot++;   // 쪽마다 처음부터 채운다
                 string name = "Pick " + f.Id;
                 var existing = picker.Find(name);
                 Button b;
                 if (existing != null) {
                     b = existing.GetComponent<Button>();
                 } else {
-                    float x = -w / 2f + (i % PickColumns) * (PickWidth + PickGap) + PickWidth / 2f;
-                    float y = 70f - (i / PickColumns) * (PickHeight + PickGap) - PickHeight / 2f;
+                    float x = -w / 2f + (slot % PickColumns) * (PickWidth + PickGap) + PickWidth / 2f;
+                    float y = 70f - (slot / PickColumns) * (PickHeight + PickGap) - PickHeight / 2f;
                     b = UiKit.MakeButton(picker, name, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(PickWidth, PickHeight), "", null);
                     UiKit.Ghost(b);
                     var icon = UiKit.Picture(b.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -3f - 16f), new Vector2(32f, 32f), FurnitureArt.Icon(f.Id, f.Width, f.Height));
@@ -242,6 +252,41 @@ namespace Erth.UI {
                 pickLabels.Add(b.transform.Find("Name")?.GetComponent<Text>());
                 pickCounts.Add(b.transform.Find("Count")?.GetComponent<Text>());
             }
+        }
+
+        private void EnsurePickPage() {
+            var found = panel.Find(PickPageName);
+            pickPageButton = found != null ? found.GetComponent<Button>()
+                : UiKit.MakeButton(panel, PickPageName, new Vector2(0.5f, 0.5f), new Vector2(HomeLayout.RightCenter.x, PickPageY), PickPageSize, "", null);
+            pickPageButton.onClick.RemoveAllListeners();
+            pickPageButton.onClick.AddListener(TogglePickPage);
+        }
+
+        private void TogglePickPage() {
+            pickPage = 1 - pickPage;
+            var g = Game.I;
+            for (int i = 0; i < g.Data.Furniture.Count; i++) {
+                if (IsPickShown(g, g.Data.Furniture[i])) {
+                    selectedId = g.Data.Furniture[i].Id;
+                    break;
+                }
+            }
+            mode = HomeMode.Place;
+            heldIndex = -1;
+            Say("", false);
+            Refresh();
+        }
+
+        // 지금 쪽에 보이는 가구: 기본 쪽은 만드는 가구 모두, 선물 쪽은 받은 적 있는(가졌거나 놓은) 가구만
+        private bool IsPickShown(Game g, FurnitureSpec f) {
+            if (!f.IsGift) {
+                return pickPage == 0;
+            }
+            return pickPage == 1 && (g.StockOfFurniture(f.Id) > 0 || g.Home.Placed.Any(p => p.Id == f.Id));
+        }
+
+        private static int OwnedGiftCount(Game g) {
+            return g.Data.Furniture.Count(f => f.IsGift && (g.StockOfFurniture(f.Id) > 0 || g.Home.Placed.Any(p => p.Id == f.Id)));
         }
 
         private Text EnsureText(string name, Vector2 pos, Vector2 size, int fontSize, TextAnchor align, Color color) {
@@ -388,8 +433,17 @@ namespace Erth.UI {
         }
 
         private void RefreshPicker(Game g) {
+            if (pickPageButton != null) {
+                int total = g.Data.Furniture.Count(f => f.IsGift);
+                var label = pickPageButton.GetComponentInChildren<Text>();
+                if (label != null) {
+                    label.text = pickPage == 0 ? $"주민 선물 가구 {OwnedGiftCount(g)}/{total}" : "기본 가구";
+                }
+                pickPageButton.gameObject.SetActive(total > 0);
+            }
             for (int i = 0; i < pickButtons.Count; i++) {
                 var f = g.Data.Furniture[i];
+                pickButtons[i].gameObject.SetActive(IsPickShown(g, f));
                 bool isOn = f.Id == selectedId && mode == HomeMode.Place;
                 UiKit.Highlight(pickButtons[i], isOn);
                 if (pickLabels[i] != null) {
@@ -411,6 +465,9 @@ namespace Erth.UI {
             int have = g.StockOfFurniture(spec.Id);
             if (have > 0) {
                 return $"{size}\n내 가구 {have}개 — 공짜로 놓아요";
+            }
+            if (spec.IsGift) {
+                return $"{size}\n주민이 호감 80 에 주는 가구예요";
             }
             return $"{size}\n만드는 값: {CostText(spec)}  (가구 {g.Home.Placed.Count}/{g.HomeRoom.MaxFurniture})";
         }

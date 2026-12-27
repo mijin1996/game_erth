@@ -6,9 +6,12 @@ namespace Erth.Domain.Model {
         public static HomeSpec Default { get; } = new HomeSpec(10, 8, 40, 60);
     }
 
-    /// <summary>가구 한 종류. Width · Height 는 차지하는 칸, Cost 는 만드는 값.</summary>
-    public sealed record FurnitureSpec(string Id, string Name, int Width, int Height, IReadOnlyList<Cost> Cost) {
+    /// <summary>가구 한 종류. Width · Height 는 차지하는 칸, Cost 는 만드는 값, GiftOf 는 이 가구를 주는 주민 id (없으면 만들 수 있는 가구).</summary>
+    public sealed record FurnitureSpec(string Id, string Name, int Width, int Height, IReadOnlyList<Cost> Cost, string GiftOf = null) {
         public bool IsChest => Id == FurnitureIds.Chest;
+
+        /// <summary>호감 80 보상으로만 얻는 주민 전용 가구인가 (만들 수 없다).</summary>
+        public bool IsGift => !string.IsNullOrEmpty(GiftOf);
     }
 
     /// <summary>코드가 아는 가구 이름표 (보관함만 특별하다).</summary>

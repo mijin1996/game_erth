@@ -268,7 +268,7 @@ namespace Erth.World {
 
         // 그림 파일이 없으면 할머니 그림에 주민 색만 입힌다
         private static readonly Dictionary<string, Color> PersonTint = new Dictionary<string, Color> {
-            { "pipi", new Color(0.95f, 0.8f, 0.55f) }, { "dudu", new Color(0.7f, 0.7f, 0.75f) }, { "byeol", new Color(0.7f, 0.65f, 1f) },
+            { "sora", new Color(0.6f, 0.9f, 0.6f) }, { "pipi", new Color(0.95f, 0.8f, 0.55f) }, { "dudu", new Color(0.7f, 0.7f, 0.75f) }, { "byeol", new Color(0.7f, 0.65f, 1f) },
             { "dori", new Color(0.85f, 0.65f, 0.45f) }, { "mori", new Color(0.55f, 0.85f, 0.55f) }, { "ruru", new Color(1f, 0.7f, 0.85f) }
         };
 
@@ -342,15 +342,15 @@ namespace Erth.World {
                 bool isHome = region.Id == RegionState.HomeId;
                 bool shown = region.Id == current && (isHome ? g.IsSueRescued : !g.IsSueRescued);
                 npc.gameObject.SetActive(shown);
-                npc.Wants = shown && (isHome ? g.HasNews("sue") : true);
-                npc.HasNotice = isHome && g.HasNews("sue");
+                npc.Wants = shown && (isHome ? g.HasNews("sue") || g.HasReward("sue") : true);
+                npc.HasNotice = isHome && (g.HasNews("sue") || g.HasReward("sue"));
             }
             foreach (var (place, id, isHome, isRescue, npc) in people) {
                 bool rescued = g.IsRegionCleared(id);
                 bool shown = place.Id == current && (!isRescue || isHome == rescued);
                 npc.gameObject.SetActive(shown);
-                npc.Wants = shown && (isRescue && !rescued || g.HasNews(id));
-                npc.HasNotice = g.HasNews(id);
+                npc.Wants = shown && (isRescue && !rescued || g.HasNews(id) || g.HasReward(id));
+                npc.HasNotice = g.HasNews(id) || g.HasReward(id);
             }
             foreach (var (place, target, pier, prompt) in piers) {
                 bool shown = g.IsPierVisible(place, target);
