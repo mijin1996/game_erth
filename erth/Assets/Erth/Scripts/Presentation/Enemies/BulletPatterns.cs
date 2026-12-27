@@ -28,6 +28,9 @@ namespace Erth.Enemies {
                 case BulletPattern.TurtleCycle:
                     Ring(origin, rage ? 16 : 12, time, speed, e.Palette, e.Def.BulletArt);
                     break;
+                case BulletPattern.CaveCycle:
+                    CaveBoss(e, origin, aim, time, phase, rage, speed);
+                    break;
                 case BulletPattern.AshCycle:
                     switch (FinalService.AttackOf(phase)) {
                         case FinalAttack.Fan:
@@ -62,6 +65,26 @@ namespace Erth.Enemies {
                     break;
             }
         }
+
+        // 동굴 보스: 거대 잿방울은 큰 고리 ↔ 부채꼴, 쌍둥이 도깨비불은 빠른 부채꼴 ↔ 8방향 (화나면 더 많이)
+        private static void CaveBoss(Enemy e, Vector2 origin, float aim, float time, int phase, bool rage, float speed) {
+            bool isFirst = phase % 2 == 0;
+            if (e.Def.Id == TwinWispId) {
+                if (isFirst) {
+                    Fan(origin, aim, rage ? 5 : 3, 0.22f, speed * 1.4f, e.Palette, e.Def.BulletArt);
+                } else {
+                    Ring(origin, rage ? 10 : 8, time, speed, e.Palette, e.Def.BulletArt);
+                }
+                return;
+            }
+            if (isFirst) {
+                Ring(origin, rage ? 18 : 14, time, speed, e.Palette, e.Def.BulletArt);
+            } else {
+                Fan(origin, aim, rage ? 9 : 7, 0.17f, speed * 1.3f, e.Palette, e.Def.BulletArt);
+            }
+        }
+
+        private const string TwinWispId = "twinwisp";
 
         private static void Ring(Vector2 origin, int count, float offset, float speed, int palette, string art) {
             for (int i = 0; i < count; i++) {

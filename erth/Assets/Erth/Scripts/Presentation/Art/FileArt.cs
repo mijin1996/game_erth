@@ -30,7 +30,7 @@ namespace Erth.Art {
         private const string EmberKey = "ember_0";
         public const string EndingKey = "ending_art";
         // 땅 종류 → 타일 그림 (3권 시장 · 4권 눈 · 마지막 장 재)
-        private static readonly string[] GroundKeys = { "market", "snow", "ash" };
+        private static readonly string[] GroundKeys = { "market", "snow", "ash", "cave" };
         // 지역 장식 그림 (RegionProp.Id 와 같은 이름)
         private static readonly string[] PropKeys = { "stall_market", "tent_festival" };
         private static readonly string[] SueKeys = { "npc_sue_0", "npc_sue_1" };
@@ -63,13 +63,31 @@ namespace Erth.Art {
             "tile_market", "tile_snow", "tile_ash", PropKeys[0], PropKeys[1], LanternLitKey, EmberKey,
             "enemy_spore_0", NightIconKeys[0], NightIconKeys[1], NightIconKeys[2], NightIconKeys[3],
             NightSpotKeys[0], NightSpotKeys[1], NightSpotKeys[2], NightSpotKeys[3],
+            "tile_cave", "tile_cave_wall", "cave_spike_0", "cave_spike_1", "cave_spike_2", "cave_door_0", "cave_chest_0", "cave_spring_0",
+            "boss_bigslime_0", "boss_twinwisp_0",
             EndingKey, CardKeys[0], CardKeys[1], CardKeys[2], CardKeys[3], CardKeys[4], CardKeys[5], CardKeys[6], CardKeys[7], CardKeys[8]
         };
 
-        /// <summary>땅 종류("market" · "snow" · "ash")의 16도트 타일. 모르는 땅이거나 파일이 없으면 null — 부르는 쪽이 단색을 쓴다.</summary>
+        /// <summary>땅 종류("market" · "snow" · "ash" · "cave")의 16도트 타일. 모르는 땅이거나 파일이 없으면 null — 부르는 쪽이 단색을 쓴다.</summary>
         public static Sprite TileGround(string ground) {
             return !string.IsNullOrEmpty(ground) && System.Array.IndexOf(GroundKeys, ground) >= 0 ? SpriteStore.Find("tile_" + ground) : null;
         }
+
+        // 틈새 동굴 (파일이 없으면 null — 그리는 쪽이 단색으로 대신한다)
+        public static Sprite TileCaveWall() => SpriteStore.Find("tile_cave_wall");
+
+        /// <summary>가시 그림: 0 꺼짐 · 1 곧 켜짐 · 2 켜짐.</summary>
+        public static Sprite CaveSpike(int state) => SpriteStore.Find("cave_spike_" + Mathf.Clamp(state, 0, 2));
+
+        public static Sprite CaveDoor() => SpriteStore.Find("cave_door_0");
+
+        public static Sprite CaveChest() => SpriteStore.Find("cave_chest_0");
+
+        public static Sprite CaveSpring() => SpriteStore.Find("cave_spring_0");
+
+        public static Sprite BigSlimeBoss() => SpriteStore.Find("boss_bigslime_0");
+
+        public static Sprite TwinWispBoss() => SpriteStore.Find("boss_twinwisp_0");
 
         /// <summary>지역 장식 그림 (stall_market · tent_festival). 없으면 null.</summary>
         public static Sprite Prop(string id) {

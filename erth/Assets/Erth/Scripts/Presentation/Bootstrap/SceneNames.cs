@@ -34,6 +34,7 @@ namespace Erth {
         public const string Guide = "ControlsGuide";
         public const string FirstMinutes = "FirstMinutes (FirstMinutesHud)";
         public const string Regions = "Regions (RegionView)";
+        public const string CaveRoom = "CaveRoom (CaveRoomView)";
 
         /// <summary>예전 이름(짧은 영어 · 한글) → 지금 이름 (이미 만든 씬을 열 때 바꿔 준다).</summary>
         public static readonly (string old, string now)[] Renamed = {

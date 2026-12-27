@@ -139,6 +139,7 @@ namespace Erth.Enemies {
         }
 
         private void UpdateRegular(Game g, Player.PlayerController target, float d, float dt) {
+            var before = Position;
             if (target == null && state != State.Idle) {
                 state = State.Idle;
                 stateTimer = 0f;
@@ -208,7 +209,9 @@ namespace Erth.Enemies {
                     }
                     break;
             }
-            if (g.IsAway) {
+            if (g.IsInCave) {
+                transform.position = g.ClampMove(before, Position);   // 동굴 벽은 몬스터도 못 지난다
+            } else if (g.IsAway) {
                 transform.position = g.ClampFlying(Position);
             } else {
                 KeepInForest(g);
@@ -259,6 +262,7 @@ namespace Erth.Enemies {
         }
 
         private const string WraithId = "wraith";
+        private const string TwinWispBossId = "twinwisp";
         private const float DashSeconds = 0.55f;
 
         // 돌진이 가는 거리(칸): 예고선 길이와 같아야 정직하다
@@ -453,6 +457,10 @@ namespace Erth.Enemies {
                 UpdateClownBoss(g, target, d, dt);
                 return;
             }
+            if (Def.IsCaveBoss) {
+                UpdateCaveBoss(g, target, d, dt);
+                return;
+            }
             if (Def.IsSeaBoss) {
                 UpdateTurtle(g, target, d, dt);
                 return;
@@ -495,6 +503,40 @@ namespace Erth.Enemies {
                 target.TakeDamage(Def.ContactDamage, Position);
             }
         }
+
+        /// <summary>동굴 중간 보스: 제자리에서 살짝 떠다니며 고리 ↔ 부채꼴(또는 부채꼴 ↔ 8방향)을 번갈아 쏜다. 화나면(체력 절반) 더 빠르고 많다.</summary>
+        private void UpdateCaveBoss(Game g, Player.PlayerController target, float d, float dt) {
+            if (target == null) {
+                state = State.Idle;
+                return;
+            }
+            if (state == State.Idle) {
+                state = State.Fight;
+                shootTimer = CaveBossFirstShot;
+                g.Fx.Play("boss", Position);
+            }
+            transform.position = home + new Vector2(Mathf.Sin(Time.time * 0.6f + home.y) * CaveBossSway, Mathf.Sin(Time.time * 0.9f + home.x) * CaveBossSway * 0.6f) * Map.Px;
+            bool rage = Hp < Def.Hp / 2;
+            if (state == State.Charge) {
+                if ((stateTimer -= dt) <= 0f) {
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    BulletPatterns.Fire(this, target.Position, Time.time, phase, rage);
+                    phase++;
+                    state = State.Fight;
+                    shootTimer = Def.ShootInterval * (rage ? 0.7f : 1f);
+                }
+            } else if ((shootTimer -= dt) <= 0f) {
+                state = State.Charge;
+                stateTimer = Def.ChargeSeconds;
+                g.Fx.Play("charge", Position, 0f, null, Palette);
+            }
+            if (d < 22f) {
+                target.TakeDamage(Def.ContactDamage, Position);
+            }
+        }
+
+        private const float CaveBossFirstShot = 1.5f;
+        private const float CaveBossSway = 10f;
 
         private void KeepInForest(Game g) {
             Vector2 p = Position;
@@ -550,7 +592,7 @@ namespace Erth.Enemies {
                 }
                 if (Def.IsRegionBoss) {
                     g.OnRegionBossDefeated(Def.Id);
-                } else {
+                } else if (!Def.IsCaveBoss) {   // 동굴 보스는 방이 끝나는 것으로 마무리한다 (Game.Cave)
                     g.Director.OnGuardianPurified();
                 }
             } else {
@@ -582,6 +624,8 @@ namespace Erth.Enemies {
                 SyncDecoys();
             } else if (Def.IsMarketBoss) {
                 sr.sprite = FileArt.ScaleBoss() ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
+            } else if (Def.IsCaveBoss) {
+                sr.sprite = (Def.Id == TwinWispBossId ? FileArt.TwinWispBoss() : FileArt.BigSlimeBoss()) ?? WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (IsBoss) {
                 sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (Def.Id == WraithId && FileArt.Wraith() != null) {

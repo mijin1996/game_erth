@@ -498,7 +498,7 @@ namespace Erth.Player {
             invuln = ReviveService.InvulnSeconds;
             rollLeft = 0f;
             Z = 0f;
-            transform.position = G.Map.Fire + new Vector2((Index == 0 ? -14f : 14f) * Map.Px, -20f * Map.Px);
+            transform.position = G.RespawnSpot(Index);
             G.Fx.Play("respawn", Position);
             if (penalty && !IsAi) {
                 G.Hud.Toast($"마을에서 다시 일어났어요 (골드 -{lost})");
