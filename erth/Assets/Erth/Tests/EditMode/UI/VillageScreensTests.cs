@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using Erth.Domain.Model;
 using Erth.UI;
@@ -30,6 +31,27 @@ namespace Erth.Tests.UI {
                 Assert.IsNotNull(canvas.Find(name), name);
             }
             Assert.IsFalse(s.EnsurePieces(), "두 번째는 만들 것이 없다");
+        }
+
+        [Test]
+        public void 글꼴_없이_저장된_글자에는_게임_글꼴을_끼우고_정해진_글꼴은_그대로_둔다() {
+            var s = Screens();
+            s.EnsurePieces();
+            var texts = host.GetComponentsInChildren<Text>(true);
+            var own = Font.CreateDynamicFontFromOSFont("Arial", 12);
+            var game = Font.CreateDynamicFontFromOSFont("Arial", 14);
+            texts[0].font = own;
+            for (int i = 1; i < texts.Length; i++) {
+                texts[i].font = null;   // 편집 화면에서 글꼴을 정하기 전에 구워진 상태
+            }
+            UiKit.SetFont(game);
+
+            int count = UiKit.FillMissingFonts(host.transform);
+
+            Assert.AreEqual(texts.Length - 1, count);
+            Assert.AreSame(own, texts[0].font, "이미 정해진 글꼴은 그대로");
+            Assert.IsTrue(texts.Skip(1).All(t => t.font == game), "빈 글꼴은 모두 채워진다");
+            UiKit.SetFont(null);
         }
 
         [Test]

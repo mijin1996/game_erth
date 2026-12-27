@@ -59,6 +59,24 @@ namespace Erth.UI {
             font = f;
         }
 
+        /// <summary>
+        /// 글꼴이 비어 저장된 글자(편집 화면에서 글꼴을 정하기 전에 만든 창)에 게임 글꼴을 끼운다.
+        /// 글꼴이 없으면 글자가 그려지지 않아 창이 빈 칸으로 보인다. 이미 정해진 글꼴은 그대로 둔다. 바꾼 개수를 돌려준다.
+        /// </summary>
+        public static int FillMissingFonts(Transform root) {
+            if (root == null || font == null) {
+                return 0;
+            }
+            int fixedCount = 0;
+            foreach (var text in root.GetComponentsInChildren<Text>(true)) {
+                if (text.font == null) {
+                    text.font = font;
+                    fixedCount++;
+                }
+            }
+            return fixedCount;
+        }
+
         public static void EnsureEventSystem() {
             if (EventSystem.current != null) {
                 return;

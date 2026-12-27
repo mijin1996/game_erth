@@ -17,13 +17,16 @@ namespace Erth.EditorTools {
 
         [MenuItem(Menu, false, 37)]
         private static void Run() {
-            Create(SceneManager.GetActiveScene());
+            var scene = SceneManager.GetActiveScene();
+            bool changed = Create(scene);
+            Debug.Log("[빠진 창] " + scene.name + " 씬 — " + (changed ? "새로 만들거나 고친 것이 있습니다 (Ctrl+S 로 저장)" : "새로 만들 것이 없었습니다 (이미 모두 있거나, 플레이 중이거나, 씬이 안 열려 있음)"));
         }
 
         public static bool Create(Scene scene) {
             if (Application.isPlaying || !scene.isLoaded) {
                 return false;
             }
+            UiKit.SetFont(UiAssets.LoadFont());   // 글꼴 없이 만든 창은 글자가 안 그려져 빈 창이 된다
             Overlays overlays = null;
             Hud hud = null;
             foreach (var root in scene.GetRootGameObjects()) {
@@ -75,23 +78,32 @@ namespace Erth.EditorTools {
 
         /// <summary>마을 인정 조각을 Game 아래에 만든다. 이미 있는 것은 그대로(위치 · 크기를 덮어쓰지 않는다). 새 창은 옆으로 펼쳐 둔다 — 실행 때 제자리로 돌아간다.</summary>
         public static bool PlaceVillagePieces(Scene scene) {
-            Game game = null;
+            // 편집 화면의 Game 오브젝트에는 Game 컴포넌트가 아직 없다 (▶ 할 때 붙는다) — 이름으로 찾는다
+            Transform game = null;
             foreach (var root in scene.GetRootGameObjects()) {
-                game = game != null ? game : root.GetComponentInChildren<Game>(true);
+                if (root.name == SceneNames.GameRoot) {
+                    game = root.transform;
+                    break;
+                }
             }
             if (game == null || SceneServices.LoadConfig() is not Result<GameConfig, ConfigFailure>.Success ok) {
+                Debug.LogWarning("[빠진 창] 마을 창을 만들 수 없습니다 — " + (game == null ? "씬에서 '" + SceneNames.GameRoot + "' 오브젝트를 찾지 못했습니다" : "설정(erth-data.json)을 읽지 못했습니다"));
                 return false;
             }
             bool changed = false;
-            var plaza = Child<Erth.World.PlazaWorld>(game.transform, SceneNames.Plaza, ref changed);
+            var plaza = Child<Erth.World.PlazaWorld>(game, SceneNames.Plaza, ref changed);
             changed |= plaza.EnsurePieces(new Map(ok.Data.World).Fire);
-            var screens = Child<VillageScreens>(game.transform, SceneNames.Recognition, ref changed);
+            var screens = Child<VillageScreens>(game, SceneNames.Recognition, ref changed);
             bool isNew = screens.transform.Find(VillageScreens.CanvasName) == null;
             if (screens.EnsurePieces()) {
                 changed = true;
                 if (isNew) {
                     SpreadWindows(screens.transform.Find(VillageScreens.CanvasName));
                 }
+            }
+            // 글꼴 없이 먼저 구워진 창도 고친다 (이미 정해진 글꼴은 그대로)
+            if (UiKit.FillMissingFonts(screens.transform) > 0) {
+                changed = true;
             }
             return changed;
         }

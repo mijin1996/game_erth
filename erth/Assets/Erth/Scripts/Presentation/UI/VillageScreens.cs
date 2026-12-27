@@ -54,6 +54,7 @@ namespace Erth.UI {
             }
             bound = true;
             EnsurePieces();
+            UiKit.FillMissingFonts(canvas.transform);   // 글꼴 없이 구워진 창도 글자가 보이게
             foreach (var w in new[] { letter, growth, board, monument, naming }) {
                 w.SetActive(false);
                 UiKit.SnapHome(w);
