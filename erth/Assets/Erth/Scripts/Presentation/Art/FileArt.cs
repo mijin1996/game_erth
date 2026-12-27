@@ -28,7 +28,7 @@ namespace Erth.Art {
         private const string LightningKey = "fx_lightning";
         private const string LanternLitKey = "lantern_lit";
         private const string EmberKey = "ember_0";
-        // 광장 그림 (그림 담당이 Resources/Art 에 넣는다. PlazaArt 가 SpriteStore 로 읽고, 파일이 없으면 코드 도형으로 대신한다. 파일이 들어오면 Keys 에도 더한다)
+        // 광장 그림 (그림 담당이 Resources/Art 에 넣는다. PlazaArt 가 SpriteStore 로 읽고, 파일이 없으면 코드 도형으로 대신한다)
         public const string PlazaBoardKey = "plaza_board";
         public const string PlazaMonumentKey = "plaza_monument";
         public const string PlazaPedestalKey = "plaza_pedestal";
@@ -57,6 +57,7 @@ namespace Erth.Art {
         public static IReadOnlyList<string> Keys { get; } = new List<string> {
             StallKey, StakeKey, NametagKey, FogKey, MoonKey,
             SouvenirKeys[0], SouvenirKeys[1], SouvenirKeys[2], SouvenirKeys[3],
+            PlazaBoardKey, PlazaMonumentKey, PlazaPedestalKey,
             BubbleKey, NoticeKey, CakeKey, SeasonHatKeys[0], SeasonHatKeys[1], SeasonHatKeys[2], SeasonHatKeys[3],
             TalentKeys[0], TalentKeys[1], TalentKeys[2], TalentKeys[3], TalentKeys[4],
             "enemy_boar_0", "boss_scale_0", "enemy_wraith_0", "boss_clown_0", "boss_king_0",
