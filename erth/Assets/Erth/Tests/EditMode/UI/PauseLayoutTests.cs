@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Erth.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Erth.Tests.UI {
     public class PauseLayoutTests {
@@ -88,26 +89,48 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 제목_구분선_요약_줄도_안_틀_안에서_카드와_겹치지_않는다() {
+        public void 제목_구분선도_안_틀_안에서_카드와_겹치지_않는다() {
             var inner = new Rect(-PauseLayout.InnerSize * 0.5f, PauseLayout.InnerSize);
-            var summary = new Rect(PauseLayout.SummaryPos - PauseLayout.SummarySize * 0.5f, PauseLayout.SummarySize);
             var title = new Rect(PauseLayout.TitlePos - PauseLayout.TitleSize * 0.5f, PauseLayout.TitleSize);
 
-            Assert.IsTrue(inner.Contains(summary.min) && inner.Contains(summary.max));
             Assert.IsTrue(inner.Contains(title.min) && inner.Contains(title.max));
             Assert.Greater(title.yMin, PauseLayout.DividerY);
             foreach (var s in PauseLayout.Cards(new HashSet<string>(AllKeys))) {
-                Assert.IsFalse(summary.Overlaps(RectOf(s)), s.key);
                 Assert.IsFalse(title.Overlaps(RectOf(s)), s.key);
                 Assert.Less(RectOf(s).yMax, PauseLayout.DividerY, s.key);   // 카드는 구분선 아래
             }
         }
 
         [Test]
-        public void 요약_한_줄은_계절_날짜_시각이다() {
-            var line = PauseLayout.Status("봄", 3, 6, 5);
+        public void 계속하기_아래에_빈_틈_없이_격자가_바로_이어진다() {
+            var slots = PauseLayout.Cards(new HashSet<string>(AllKeys));
+            var resume = RectOf(slots.Find(x => x.key == "Resume"));
+            var firstRow = RectOf(slots.Find(x => x.key == "Settings"));
 
-            Assert.AreEqual("봄 3일 · 06:05", line);   // 레벨 · XP 는 화면 위 Lv 에 이미 있다
+            Assert.AreEqual(6f, resume.yMin - firstRow.yMax, 0.001f, "날짜 줄이 있던 자리는 비운다");
+            Assert.Greater(resume.yMin, firstRow.yMax);
+        }
+
+        [Test]
+        public void 일시정지_창에는_날짜_줄이_보이지_않고_저장된_옛_줄은_꺼진다() {
+            var go = new GameObject("menus");
+            try {
+                var menus = go.AddComponent<Overlays>();
+                menus.canvas = UiKit.MakeCanvas(go.transform, "OverlayCanvas", 100);
+                menus.CreateLayout(menus.canvas.transform);
+                var saved = UiKit.Label(menus.pause.transform, Overlays.OldStatusName, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(372f, 14f), 10, TextAnchor.MiddleCenter, UiKit.Paper, "봄 2일 · 10:00");
+                var ensure = typeof(Overlays).GetMethod("EnsurePauseWindow", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                ensure.Invoke(menus, null);
+                ensure.Invoke(menus, null);   // 다시 불러도 안전
+
+                Assert.IsFalse(saved.gameObject.activeSelf, "옛 날짜 줄은 지우지 않고 끈다");
+                foreach (var text in menus.pause.GetComponentsInChildren<Text>(false)) {
+                    StringAssert.DoesNotContain("일 ·", text.text, text.name);
+                }
+            } finally {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

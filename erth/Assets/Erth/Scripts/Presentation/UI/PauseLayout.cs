@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Erth.UI {
     /// <summary>
-    /// 일시정지 창의 칸 나누기 — 가운데 한 장의 창(바깥 틀 + 안 틀), 위에서 아래로 제목 → 계속하기 → 요약 → 설정 · 사진 모드 격자 → 맨 아래 타이틀.
+    /// 일시정지 창의 칸 나누기 — 가운데 한 장의 창(바깥 틀 + 안 틀), 위에서 아래로 제목 → 계속하기 → 설정 · 사진 모드 격자 → 맨 아래 타이틀.
     /// 기준 화면(640×360, 가운데 기준) 안에서 계산해 좁은 창에서도 Expand 가 통째로 줄여 준다.
     /// </summary>
     public static class PauseLayout {
@@ -17,15 +17,13 @@ namespace Erth.UI {
         public static readonly Vector2 TitlePos = new Vector2(0f, 130f);
         public static readonly Vector2 TitleSize = new Vector2(ContentWidth, 24f);
         public const float DividerY = 114f;
-        public static readonly Vector2 SummaryPos = new Vector2(0f, 64f);
-        public static readonly Vector2 SummarySize = new Vector2(ContentWidth, 14f);
 
         private const float ResumeHeight = 34f;
         private const float ResumeY = 90f;
         private const float CardHeight = 30f;
         private const float GapX = 6f;
         private const float GapY = 6f;
-        private const float GridTop = 52f;
+        private const float GridTop = ResumeY - ResumeHeight * 0.5f - GapY;   // 계속하기 바로 아래, 빈 틈 없이
         private const float CardWidth = (ContentWidth - GapX) * 0.5f;
 
         /// <summary>격자에 놓는 차례 (계속하기 · 타이틀은 따로 맨 위 · 맨 아래).</summary>
@@ -129,11 +127,6 @@ namespace Erth.UI {
         /// <summary>이야기책의 권 바꾸기 — 0 숲의 이야기 → 열린 각 권 → 다시 처음.</summary>
         public static int NextBookGroup(int current, int groupCount) {
             return groupCount <= 0 ? 0 : (current + 1) % groupCount;
-        }
-
-        /// <summary>요약 한 줄 — 계절 날짜, 시각 (레벨 · XP 는 화면 위 Lv 에 있다).</summary>
-        public static string Status(string season, int dayOfSeason, int hour, int minute) {
-            return $"{season} {dayOfSeason}일 · {hour:00}:{minute:00}";
         }
     }
 }

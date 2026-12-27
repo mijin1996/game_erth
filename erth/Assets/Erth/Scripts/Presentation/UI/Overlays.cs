@@ -162,7 +162,7 @@ namespace Erth.UI {
 
         private int bookGroup;
         private StoryBookScreen storyBook;
-        private Text statusLine;
+        private bool isPauseWindowBuilt;
 
         // 이야기책 창 — 이야기책 카드를 누르면 일시정지 창 대신 열리고, 닫으면 일시정지로 돌아온다
         private void OpenBook() {
@@ -275,7 +275,6 @@ namespace Erth.UI {
             }
             friendsButton.gameObject.SetActive(g.HasNeighbors);   // 하루를 만난 뒤부터
             EnsurePauseWindow();
-            statusLine.text = StatusText(g);
             var cards = new Dictionary<string, Button> {
                 { "Resume", resumeButton }, { "Codex", codexButton }, { "Settings", settingsButton }, { "Dex", dexButton },
                 { "Photo", photoButton }, { "Friends", friendsButton }, { "Branch", branchButton }, { "Haru", haruButton }, { "Talent", talentButton }, { "Title", titleButton }
@@ -330,7 +329,6 @@ namespace Erth.UI {
             Resize(t.Find("Window Inner"), Vector2.zero, frame.inner);
             Resize(t.Find("Divider"), new Vector2(0f, PauseLayout.DividerY) + shift, null);
             Resize(t.Find("Heading"), PauseLayout.TitlePos + shift, null);
-            Resize(statusLine.transform, PauseLayout.SummaryPos + shift, null);
         }
 
         private static void Resize(Transform piece, Vector2 pos, Vector2? size) {
@@ -341,19 +339,20 @@ namespace Erth.UI {
             }
         }
 
-        private static string StatusText(Game g) {
-            var dn = g.DayNight;
-            int hour = Mathf.FloorToInt(dn.Hour);
-            int minute = Mathf.FloorToInt((dn.Hour - hour) * 60f);
-            return PauseLayout.Status(DayClockService.SeasonName(dn.Clock.Day), DayClockService.DayOfSeason(dn.Clock.Day), hour, minute);
-        }
+        public const string OldStatusName = "Status";
 
-        // 바깥 틀 · 안 틀 · 제목 · 구분선 · 요약 줄 (옛 이야기 상자와 재능 요약 글은 숨긴다)
+        // 바깥 틀 · 안 틀 · 제목 · 구분선 (옛 이야기 상자와 재능 요약 글은 숨긴다)
         private void EnsurePauseWindow() {
-            if (statusLine != null) {
+            var t = pause.transform;
+            // 날짜 줄은 달력 아이콘에 있어 없앴다 — 씬에 저장된 옛 "Status" 는 지우지 않고 끈다
+            var oldStatus = t.Find(OldStatusName);
+            if (oldStatus != null) {
+                oldStatus.gameObject.SetActive(false);
+            }
+            if (isPauseWindowBuilt) {
                 return;
             }
-            var t = pause.transform;
+            isPauseWindowBuilt = true;
             var center = new Vector2(0.5f, 0.5f);
             foreach (var old in new[] { "Book", "Growth" }) {
                 var piece = t.Find(old);
@@ -380,8 +379,6 @@ namespace Erth.UI {
                 title.fontSize = 18;
                 heading.SetSiblingIndex(pieces.Length);
             }
-            statusLine = UiKit.Label(t, "Status", center, PauseLayout.SummaryPos, PauseLayout.SummarySize, 10, TextAnchor.MiddleCenter, UiKit.Paper, "");
-            UiKit.SetOutline(statusLine, false);
         }
 
         // 계속하기: 파란 바탕에 큰 글자, 고른 칸 테두리는 다른 카드와 같다
