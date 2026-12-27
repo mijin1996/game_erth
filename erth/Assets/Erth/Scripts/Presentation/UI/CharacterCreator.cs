@@ -28,6 +28,8 @@ namespace Erth.UI {
         public RectTransform dotsArea;
         public GameObject nameGroup;
         public InputField nameField;
+        [Tooltip("마을 이름 칸. 비워 두면 이름 칸 아래에 만든다 (비우고 시작하면 '{닉네임}의 마을')")]
+        public InputField villageField;
         public Button prevButton;
         public Button nextButton;
         public Button randomButton;
@@ -72,6 +74,7 @@ namespace Erth.UI {
             if (nameField != null && GameSession.PlayerName != GameSession.DefaultName) {
                 nameField.text = GameSession.PlayerName;
             }
+            EnsureVillageField();
             Bind(prevButton, Prev);
             Bind(nextButton, Next);
             Bind(randomButton, Randomize);
@@ -84,6 +87,26 @@ namespace Erth.UI {
             TurnView(0);
             HideOldSteps();
             ShowStep(CreatorSteps.All.Count - 1);
+        }
+
+        // ---------- 마을 이름 ----------
+        private const float VillageFieldGap = 10f;
+
+        /// <summary>마을 이름 칸 — 씬에 없으면 이름 칸을 본떠 바로 아래에 더한다 (씬에 놓인 칸은 그대로 쓴다).</summary>
+        private void EnsureVillageField() {
+            if (villageField != null || nameField == null) {
+                return;
+            }
+            var copy = Instantiate(nameField.gameObject, nameField.transform.parent);
+            copy.name = "Village Input";
+            var rect = (RectTransform)copy.transform;
+            var source = (RectTransform)nameField.transform;
+            rect.anchoredPosition = source.anchoredPosition + new Vector2(0f, -(source.rect.height + VillageFieldGap));
+            villageField = copy.GetComponent<InputField>();
+            villageField.text = "";
+            if (villageField.placeholder is Text hint) {
+                hint.text = "마을 이름 (8자까지, 비우면 ○○의 마을)";
+            }
         }
 
         // ---------- 난이도 ----------
@@ -156,7 +179,7 @@ namespace Erth.UI {
         }
 
         private void Finish() {
-            GameSession.RequestNew(nameField != null ? nameField.text : "", look, difficulty);
+            GameSession.RequestNew(nameField != null ? nameField.text : "", look, difficulty, villageField != null ? villageField.text : "");
             SceneFlow.ToPrologue();
         }
 
@@ -275,7 +298,7 @@ namespace Erth.UI {
         private void Update() {
             var kb = Keyboard.current;
             if (kb != null) {
-                bool typing = nameField != null && nameField.isFocused;
+                bool typing = (nameField != null && nameField.isFocused) || (villageField != null && villageField.isFocused);
                 // 다음은 화면의 버튼으로만 (Esc 는 이전)
                 if (kb.escapeKey.wasPressedThisFrame && !typing) {
                     Prev();
@@ -295,7 +318,7 @@ namespace Erth.UI {
 
         // -1 왼쪽, 1 오른쪽. 이름을 치는 중의 글자 키는 이동이 아니다
         private float ReadMove() {
-            if (nameField != null && nameField.isFocused) {
+            if ((nameField != null && nameField.isFocused) || (villageField != null && villageField.isFocused)) {
                 return 0f;
             }
             float move = 0f;

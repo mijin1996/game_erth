@@ -195,7 +195,8 @@ namespace Erth.Domain.Service {
 
         /// <summary>day 일 아침 편지를 한 통 고른다. 이미 오늘 편지가 있으면 그대로 (하루 한 통).</summary>
         public static VillageState IssueLetter(VillageState s, VillageSpec spec, int day, IReadOnlyList<NeighborSpec> residents, bool isAway) {
-            if (s.Letter != null && s.Letter.Day == day) {
+            // 하루 한 통. 다만 오랜만에 켠 날은 오늘 받은 편지가 안부가 아니면 안부로 바꾼다 (통 수는 그대로 한 통)
+            if (s.Letter != null && s.Letter.Day == day && !(isAway && s.Letter.Kind != VillageLetterKinds.Away)) {
                 return s;
             }
             string kind;
@@ -284,6 +285,42 @@ namespace Erth.Domain.Service {
             }
             var p = Progress(score, spec);
             lines.Add(p.IsMax ? new VillageLine("max", MaxLine) : new VillageLine("progress", $"{p.NextName}까지 {p.Percent}%", p.Percent));
+            return lines;
+        }
+        // ---------- 광장 게시판 · 비석 ----------
+        private const string NoTitleLine = "첫 칭호를 기다리고 있어요";
+
+        /// <summary>게시판의 줄 (항상 4줄: 단계 · 오늘 온 손님 · 건물 · 주민 호감 평균).</summary>
+        public static IReadOnlyList<VillageLine> Board(VillageState s, VillageSpec spec, int buildingCount, NeighborState neighbors, IReadOnlyList<string> residentIds) {
+            int total = 0;
+            foreach (var id in residentIds) {
+                total += neighbors.Of(id).Affinity;
+            }
+            int average = residentIds.Count == 0 ? 0 : total / residentIds.Count;
+            string stage = spec.Stages.Count > s.Stage ? spec.Stages[s.Stage].Name : "";
+            return new[] {
+                new VillageLine("stage", "마을 단계 " + stage),
+                new VillageLine("guest", $"오늘 온 손님 {s.DayGuests}명"),
+                new VillageLine("build", $"지은 건물 {buildingCount}개"),
+                new VillageLine("friend", $"주민 호감 평균 {average}")
+            };
+        }
+
+        /// <summary>비석의 줄: 최근 칭호 3개(이름 · 조건 설명)와 단계를 이룬 날. 칭호가 없으면 한 줄만.</summary>
+        public static IReadOnlyList<VillageLine> Monument(VillageState s, VillageSpec spec) {
+            var lines = new List<VillageLine>();
+            foreach (var t in RecentTitles(s, RecentTitleCount)) {
+                var title = spec.FindTitle(t.Id);
+                lines.Add(new VillageLine("title", title == null ? t.Id : title.Name));
+            }
+            if (lines.Count == 0) {
+                return new[] { new VillageLine("none", NoTitleLine) };
+            }
+            for (int i = 1; i < spec.Stages.Count && i < s.StageDays.Count; i++) {
+                if (s.StageDays[i] > 0) {
+                    lines.Add(new VillageLine("stageDay", $"{spec.Stages[i].Name} {s.StageDays[i]}일째"));
+                }
+            }
             return lines;
         }
     }

@@ -109,6 +109,9 @@ namespace Erth {
             if (GiftPrompt(pos) is InteractionPrompt gift) {
                 return gift;
             }
+            if (PlazaPrompt(pos) is InteractionPrompt plaza) {
+                return plaza;
+            }
             if (Wardrobe.NearShop(pos)) {
                 var shop = Village.Find("shop");
                 return AroundBuilding(shop, "옷 사기 · 팔기", "");

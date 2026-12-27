@@ -138,6 +138,11 @@ namespace Erth {
             Living.gameObject.SetActive(true);
             Living.EnsurePieces();
             HideLivingPieces();
+            Plaza = Add<PlazaWorld>(SceneNames.Plaza);
+            Plaza.gameObject.SetActive(true);
+            Plaza.EnsurePieces(Map.Fire);
+            Recognition = Add<VillageScreens>(SceneNames.Recognition);
+            Recognition.gameObject.SetActive(true);
             Guide = Add<ControlsGuide>(SceneNames.Guide);
             FirstMinutes = Add<FirstMinutesHud>(SceneNames.FirstMinutes);
             ApplySettings(settingsRepo.Load(), false);
@@ -189,6 +194,7 @@ namespace Erth {
             var stage = introDone ? StoryStage.TalkToGrandma : StoryStage.Intro;
             Story.Restore(new StorySnapshot(stage, null, 0f, false, false, false, Data.Rules.GrayStart));
             GuideProgress = new GuideState(GuideStep.Grandma, 1);
+            StartVillage();
             showBigGoal = true;
             SetCompanion(mode == GameMode.Solo ? CompanionState.None : CompanionState.None.Join());
             BeginPlay();
@@ -244,6 +250,7 @@ namespace Erth {
             RestoreHome(s.Home);
             RestoreForge(s.Forge);
             caveLog = s.CaveLog ?? CaveRecord.None;
+            RestoreVillage(s.Village);
             // 저장된 잔액을 넣은 것은 "오늘 번 골드"가 아니다
             today = s.Today;
             lastGold = s.Gold;
@@ -292,7 +299,7 @@ namespace Erth {
                 Village.Snapshot(), Story.Snapshot(), Companion.Joined, PlayTime, Players[0].MaxHp - HpBonus - LevelHp, Players[1].MaxHp - HpBonus - LevelHp,
                 Kills, Combos, new List<string>(foundCombos), clock, today, Threat, Companion.Resting, Owned, Requests, Life,
                 (int)GuideProgress.Step, GuideProgress.Day, dayWood, dayStone,
-                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes, Light: light, Pattern: pattern, Forge: forge, Home: home, CaveLog: caveLog);
+                Found, deliveredDay, daySold, daySoldGold, DailyEvent, Branch, Keepsakes, Difficulty: Difficulty, Neighbors: neighbors, Zones: zones, Growth: Growth, Regions: regions, Volumes: volumes, Light: light, Pattern: pattern, Forge: forge, Home: home, CaveLog: caveLog, Village: villageLog);
             if (saves.Save(state) is Result<Unit, SaveError>.Failure) {
                 Hud.Toast("저장하지 못했어요 — 저장 공간을 확인해 주세요", ToastKind.Warn);
             }
@@ -325,6 +332,7 @@ namespace Erth {
             RestoreHome(null);
             RestoreForge(null);
             caveLog = CaveRecord.None;
+            ResetVillage();
             ResetPractice();
             HideLivingPieces();
             dayWood = 0;
@@ -427,6 +435,7 @@ namespace Erth {
                 if (forged.Length > 0) {
                     nightResult = string.IsNullOrEmpty(nightResult) ? forged : nightResult + " / " + forged;
                 }
+                VillageNewDay(endedDay);   // 정산 줄 · 어제로 넘기기 · 아침 편지
             } finally {
                 Overlays.ShowDaySummary(endedDay, today, dayWood, dayStone, soldNote, grownNote, Director.QuestText().objective, nightResult);
                 nightResult = "";
@@ -442,6 +451,7 @@ namespace Erth {
 
         private void OnBuilt(PlacedBuilding b, bool upgraded) {
             today = today.AddBuilt();
+            RecordVillageBuild(b);
             GainXp(XpSource.Build);
             RecordTalent(TalentId.Crafting);
             if (upgraded) {
@@ -574,6 +584,7 @@ namespace Erth {
                 ("생활", () => UpdateLiving(frameDelta)),
                 ("하루 행사", () => UpdateDailyEvent(frameDelta)),
                 ("이웃", UpdateNeighbors),
+                ("마을 성장", () => UpdateVillage(frameDelta)),
                 ("축제", UpdateFestival),
                 ("구역", () => UpdateZones(frameDelta)),
                 ("지역", UpdateRegions),

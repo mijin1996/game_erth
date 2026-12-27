@@ -114,6 +114,7 @@ namespace Erth {
                 if (!continued) {
                     game.PlayerName = GameSession.PlayerName;
                     game.PlayerLook = GameSession.PlayerLook;
+                    game.PendingVillageName = GameSession.VillageName;
                     game.StartNew(GameSession.Mode, GameSession.PrologueSeen, GameSession.Difficulty);
                 }
                 GameSession.Clear();

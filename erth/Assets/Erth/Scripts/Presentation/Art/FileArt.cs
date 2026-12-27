@@ -28,6 +28,10 @@ namespace Erth.Art {
         private const string LightningKey = "fx_lightning";
         private const string LanternLitKey = "lantern_lit";
         private const string EmberKey = "ember_0";
+        // 광장 그림 (그림 담당이 Resources/Art 에 넣는다. 없으면 PlazaArt 가 코드 도형으로 대신한다. 파일이 들어오면 Keys 에도 더한다)
+        public const string PlazaBoardKey = "plaza_board";
+        public const string PlazaMonumentKey = "plaza_monument";
+        public const string PlazaPedestalKey = "plaza_pedestal";
         public const string EndingKey = "ending_art";
         // 땅 종류 → 타일 그림 (3권 시장 · 4권 눈 · 마지막 장 재)
         private static readonly string[] GroundKeys = { "market", "snow", "ash", "cave" };
@@ -99,6 +103,12 @@ namespace Erth.Art {
 
         /// <summary>마지막 장 불씨 그림. 없으면 null — 모닥불에 색을 입힌다.</summary>
         public static Sprite Ember() => SpriteStore.Find(EmberKey);
+
+        public static Sprite PlazaBoard() => SpriteStore.Find(PlazaBoardKey);
+
+        public static Sprite PlazaMonument() => SpriteStore.Find(PlazaMonumentKey);
+
+        public static Sprite PlazaPedestal() => SpriteStore.Find(PlazaPedestalKey);
 
         public static Sprite Stall() => SpriteStore.Find(StallKey);
 

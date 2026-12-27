@@ -18,13 +18,17 @@ namespace Erth {
         /// <summary>새 게임에서 고른 난이도.</summary>
         public static DifficultyId Difficulty { get; private set; }
 
+        /// <summary>새 게임에서 지은 마을 이름 (비면 기본 이름 "{닉네임}의 마을").</summary>
+        public static string VillageName { get; private set; } = "";
+
         public const string DefaultName = "나";
 
         public static void ChooseMode(GameMode mode) {
             Mode = mode;
         }
 
-        public static void RequestNew(string name, Look look, DifficultyId difficulty = DifficultyId.Normal) {
+        public static void RequestNew(string name, Look look, DifficultyId difficulty = DifficultyId.Normal, string villageName = "") {
+            VillageName = Erth.Domain.Service.VillageGrowthService.CleanName(villageName);
             Difficulty = difficulty;
             PlayerName = string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim();
             PlayerLook = look ?? Look.Default;

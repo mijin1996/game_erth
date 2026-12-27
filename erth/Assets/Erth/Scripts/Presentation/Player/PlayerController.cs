@@ -225,7 +225,7 @@ namespace Erth.Player {
                 attackUsed = true;
                 return;
             }
-            if (c.Attack && !IsAi && (G.Wardrobe.TryOpen(this, click) || G.TryForge(this, click))) {
+            if (c.Attack && !IsAi && (G.Wardrobe.TryOpen(this, click) || G.TryForge(this, click) || G.TryPlaza(this, click))) {
                 attackUsed = true;
                 return;
             }

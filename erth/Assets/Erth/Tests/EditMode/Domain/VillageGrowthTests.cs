@@ -361,5 +361,53 @@ namespace Erth.Tests.Domain {
             Assert.AreEqual("n0", best.Id);
             Assert.AreEqual(6, best.Gain);
         }
+
+        // ---------- 오랜만에 켠 날 ----------
+        [Test]
+        public void 오랜만에_켠_날은_오늘_받은_편지가_안부가_아니면_안부_한_통으로_바꾼다() {
+            var first = VillageGrowthService.IssueLetter(WithPrev(3), Spec(), 5, Residents, false);
+            var back = VillageGrowthService.IssueLetter(first, Spec(), 5, Residents, true);
+            Assert.AreEqual(VillageLetterKinds.Away, back.Letter.Kind);
+            Assert.AreEqual(5, back.Letter.Day);
+            var again = VillageGrowthService.IssueLetter(back, Spec(), 5, Residents, true);
+            Assert.AreSame(back.Letter, again.Letter, "안부도 한 통만");
+        }
+
+        // ---------- 게시판 · 비석 ----------
+        [Test]
+        public void 게시판은_늘_네_줄이고_정산과_같은_손님_수를_쓴다() {
+            var s = VillageState.Fresh with { DayGuests = 3, Stage = 1 };
+            var lines = VillageGrowthService.Board(s, Spec(), 4, Neighbors(10, 20), new[] { "n0", "n1" });
+            Assert.AreEqual(4, lines.Count);
+            StringAssert.Contains("3명", lines[1].Text);
+            StringAssert.Contains("4개", lines[2].Text);
+            StringAssert.Contains("15", lines[3].Text);
+            var settle = Lines(s, 10, Neighbors(10, 20));
+            StringAssert.Contains("+3명", settle.First(l => l.Kind == "guest").Text);
+        }
+
+        [Test]
+        public void 게시판은_주민이_없어도_네_줄이다() {
+            Assert.AreEqual(4, VillageGrowthService.Board(VillageState.Fresh, Spec(), 0, Neighbors(), new string[0]).Count);
+        }
+
+        [Test]
+        public void 비석은_칭호가_없으면_기다리는_한_줄이다() {
+            var lines = VillageGrowthService.Monument(VillageState.Fresh, Spec());
+            Assert.AreEqual(1, lines.Count);
+            Assert.AreEqual("첫 칭호를 기다리고 있어요", lines[0].Text);
+        }
+
+        [Test]
+        public void 비석은_칭호_네_개를_얻었어도_최근_세_개만_새긴다() {
+            var s = VillageState.Fresh with {
+                Titles = new[] { new EarnedTitle("first", 1), new EarnedTitle("trusted", 2), new EarnedTitle("busy", 3), new EarnedTitle("face", 4) },
+                StageDays = new[] { 0, 3, 4 }, Stage = 2
+            };
+            var lines = VillageGrowthService.Monument(s, Spec());
+            var titles = lines.Where(l => l.Kind == "title").Select(l => l.Text).ToList();
+            CollectionAssert.AreEqual(new[] { "마을의 얼굴", "북적이는 마을", "이웃이 믿는 사람" }, titles);
+            Assert.IsTrue(lines.Any(l => l.Kind == "stageDay" && l.Text.Contains("큰 마을") && l.Text.Contains("4일")));
+        }
     }
 }

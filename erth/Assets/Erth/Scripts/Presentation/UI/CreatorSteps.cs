@@ -24,7 +24,7 @@ namespace Erth.UI {
             new CreatorStep("눈", "눈매를 골라요", (LookPart.Eyes, "눈")),
             new CreatorStep("옷", "상의 · 색 · 하의", (LookPart.Top, "상의"), (LookPart.TopColor, "색"), (LookPart.Bottom, "하의")),
             new CreatorStep("꾸미기", "모자와 소품", (LookPart.Hat, "모자"), (LookPart.Accessory, "소품")),
-            new CreatorStep("이름", "이야기 속에서 불릴 이름 (8자까지, 비우면 '나')"),
+            new CreatorStep("이름", "불릴 이름과 마을 이름 (8자까지, 비우면 '나' · '○○의 마을')"),
         };
 
         /// <summary>색으로 고르는 부위 (동그란 색 견본), 나머지는 이름 칩.</summary>
