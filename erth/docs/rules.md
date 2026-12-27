@@ -74,7 +74,7 @@
 ## 5. 무엇을 고치려면 어디로
 | 바꾸고 싶은 것 | 위치 |
 |---|---|
-| 수치 · 대사 · 건물 · 마법 | `GameBootstrap` 인스펙터 또는 메뉴 **erth → 데이터 편집기** (파일 `Assets/Erth/Resources/erth-data.json`) |
+| 수치 · 대사 · 건물 · 마법 · 마을 단계 · 칭호 · 편지 문장 | `GameBootstrap` 인스펙터 또는 메뉴 **erth → 데이터 편집기** (파일 `Assets/Erth/Resources/erth-data.json`) |
 | 맵 배치 · 나무 · 바위 · 시작 위치 | 플레이 씬 `MapPreview` 표식 · `PlayerSlot` (README 플레이 씬 구성) |
 | 타이틀 · 캐릭터 만들기 화면 | `Title` · `Character` 씬 오브젝트 (만드는 코드 `Editor/FlowScenesStep`, 단계 `UI/CreatorSteps`) |
 | 씬 순서 · 씬 사이 전달 | `Editor/BuildSettingsStep` · `Bootstrap/GameSession` |
