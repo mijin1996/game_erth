@@ -339,7 +339,7 @@ namespace Erth.UI {
 
             for (int i = 0; i < panels.Length; i++) {
                 var p = panels[i];
-                Put(p.Root.transform, new Vector2(0f, 1f), new Vector2(6f, -6f - i * 36f), new Vector2(124f, 32f));
+                Put(p.Root.transform, new Vector2(0f, 1f), PlayerPanelHome(i), new Vector2(124f, 32f));
                 Put(p.Hp.transform.parent, new Vector2(0f, 1f), new Vector2(6f, -15f), new Vector2(112f, 6f));
                 Put(p.Mana.transform.parent, Vector2.zero, new Vector2(6f, 3f), new Vector2(64f, 5f));
             }
@@ -707,6 +707,7 @@ namespace Erth.UI {
                 Game.I.Overlays.TryOpenRecord();
             });
             requestRect = requestBox.GetComponent<RectTransform>();
+            PlacePlayerPanels();
             RememberPanelHomes();   // 하이어라키에 놓인 자리
             lvPanel.SetActive(false);
             // 자원 띠는 Lv 토글과 상관없이 바깥에 늘 보인다
@@ -1149,6 +1150,31 @@ namespace Erth.UI {
         }
 
         // 자원은 필요할 때만: 바뀐 직후, 건설 중, 상점 · 밭 앞
+        public const float LowHpShare = 0.3f;
+        public const float IconRowBottom = 30f;   // 위쪽 아이콘 줄 아래 (캔버스 칸)
+        private const float PlayerPanelStep = 36f;
+
+        /// <summary>체력 칸 자리 — 왼쪽 위 아이콘 줄 바로 아래, 1P 아래로 2P.</summary>
+        public static Vector2 PlayerPanelHome(int index) => new Vector2(6f, -IconRowBottom - index * PlayerPanelStep);
+
+        /// <summary>체력 30% 이하는 빨강, 그 위는 초록 (마나 파랑과 구분).</summary>
+        public static Color HpColor(float share) => share <= LowHpShare ? UiKit.Bad : UiKit.Good;
+
+        public static void ShowHp(Image hp, int current, int max) {
+            float share = max <= 0 ? 0f : Mathf.Clamp01((float)current / max);
+            hp.fillAmount = share;
+            hp.color = HpColor(share);
+        }
+
+        /// <summary>씬에서 펼쳐 둔 체력 칸을 실행 때는 늘 왼쪽 위(아이콘 줄 아래)에 보이게 한다 (크기는 씬 값 그대로).</summary>
+        public void PlacePlayerPanels() {
+            for (int i = 0; i < panels.Length; i++) {
+                var r = (RectTransform)panels[i].Root.transform;
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.anchoredPosition = PlayerPanelHome(i);
+            }
+        }
+
         private void UpdatePanel(PlayerPanel p, PlayerController pc) {
             bool visible = pc != null && !pc.Hidden;
             p.Root.SetActive(visible);
@@ -1157,7 +1183,7 @@ namespace Erth.UI {
                 return;
             }
             p.Name.text = pc.DisplayName + (pc.IsAi ? " (AI)" : "");
-            p.Hp.fillAmount = pc.MaxHp == 0 ? 0f : (float)pc.Hp / pc.MaxHp;
+            ShowHp(p.Hp, pc.Hp, pc.MaxHp);
             var g = Game.I;
             p.Weapon.text = RecordStatus.WeaponLabel(g.Data.FindWeapon(pc.WeaponId)?.Name ?? pc.WeaponId, g.EnhanceLevelOf(pc.WeaponId));
             p.Weapon.horizontalOverflow = HorizontalWrapMode.Overflow;   // 강화 단계가 붙어도 한 줄로
