@@ -19,6 +19,7 @@ namespace Erth {
         public const string Fx = "Effects (FxSystem)";
         public const string Sound = "Sound (Sfx)";
         public const string DayNight = "DayNight";
+        public const string DepthLook = "DepthLook";
         public const string World = "World (WorldView)";
         public const string Village = "Village (VillageView)";
         public const string Build = "BuildMode";

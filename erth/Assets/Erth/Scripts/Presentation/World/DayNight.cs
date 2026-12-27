@@ -15,6 +15,8 @@ namespace Erth.World {
         public float Hour { get; private set; }
         public bool IsNight { get; private set; }
         public LightState State { get; private set; }
+        /// <summary>지금 보이는 어둠 0(낮) ~ 1(한밤). 그림자 · 윗면 띠 · 비네트가 따른다 (동굴 어둠 포함).</summary>
+        public float NightK { get; private set; }
 
         private static readonly Color RAIN_TINT = new Color(0.78f, 0.86f, 1f);
 
@@ -92,6 +94,7 @@ namespace Erth.World {
             globalLight.intensity = 1f - shown.Darkness;
             globalLight.color = Color.Lerp(Color.white, new Color(0.55f, 0.6f, 1f), shown.Darkness / Mathf.Max(0.01f, nightDark));
             float lightK = nightDark <= 0f ? 0f : shown.Darkness / nightDark;
+            NightK = lightK;
             pointLights.RemoveAll(p => p.light == null);
             foreach (var p in pointLights) {
                 p.light.intensity = p.baseIntensity * lightK;

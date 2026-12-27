@@ -69,6 +69,7 @@ namespace Erth {
         public Sfx Sfx { get; private set; }
         public CameraRig Cam { get; private set; }
         public DayNight DayNight { get; private set; }
+        public DepthLook DepthLook { get; private set; }
         public WorldView WorldView { get; private set; }
         public RegionView RegionView { get; private set; }
         public VillageView VillageView { get; private set; }
@@ -119,6 +120,8 @@ namespace Erth {
                 Cam = Camera.main.gameObject.AddComponent<CameraRig>();
             }
             DayNight = Add<DayNight>(SceneNames.DayNight);
+            DepthLook = Add<DepthLook>(SceneNames.DepthLook);   // 씬에 있으면 그 값 그대로, 없을 때만 만든다
+            DepthLook.SetEnabled(Settings.DepthEffects);
             WorldView = Add<WorldView>(SceneNames.World);
             RegionView = Add<RegionView>(SceneNames.Regions);
             VillageView = Add<VillageView>(SceneNames.Village);
@@ -170,6 +173,9 @@ namespace Erth {
         public void ApplySettings(GameSettings s, bool save = true) {
             Settings = s;
             Sfx.SetVolumes(s.Music, s.Sfx);
+            if (DepthLook != null) {
+                DepthLook.SetEnabled(s.DepthEffects);
+            }
             if (!Application.isMobilePlatform && Screen.fullScreen != s.Fullscreen) {
                 Screen.fullScreen = s.Fullscreen;
             }

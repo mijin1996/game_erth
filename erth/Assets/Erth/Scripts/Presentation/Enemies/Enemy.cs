@@ -107,6 +107,7 @@ namespace Erth.Enemies {
             e.markRenderer = markGo.AddComponent<SpriteRenderer>();
             e.markRenderer.sortingOrder = 29000;
             go.AddComponent<YSort>();
+            DepthLook.Shade(go, false);
             e.RefreshSprite();
             return e;
         }

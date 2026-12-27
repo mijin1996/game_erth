@@ -24,6 +24,7 @@ namespace Erth.World {
             spot.sr = go.AddComponent<SpriteRenderer>();
             spot.sr.sprite = FileArt.NightSpot(kind);
             go.AddComponent<YSort>();
+            DepthLook.Shade(go, false);
         }
 
         private void OnEnable() {

@@ -53,6 +53,7 @@ namespace Erth.Story {
             n.prompt.anchor = TextAnchor.MiddleCenter;
             n.prompt.color = Pal.Hex("#ffd23f");
             go.AddComponent<YSort>();
+            DepthLook.Shade(go, false);
             return n;
         }
 
