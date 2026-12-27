@@ -1053,6 +1053,7 @@ namespace Erth.UI {
             }
             summary.SetActive(false);
             if (Game.I != null) {
+                Game.I.ShowGrowthAfterSummary();   // 오늘 마을이 이만큼 컸어요 (먼저 열어 둬서 시계가 한 프레임도 안 풀린다)
                 Game.I.ReleasePause(summary);
             }
         }

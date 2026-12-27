@@ -115,6 +115,27 @@ namespace Erth.Data.Dto {
         public int forgeOrder;                // 주문한 무기 번호 + 1 (0 = 없음)
         public int caveBestRooms;             // 동굴 최고 방 수. 없으면 0
         public int caveClears;                // 동굴 끝까지 간 횟수. 없으면 0
+        // 마을 성장 (villageSaved 가 false 이면 옛 저장 — 불러올 때 현재 상태로 계산한다)
+        public bool villageSaved;
+        public string villageName;
+        public int villageStage;
+        public int[] villageStageDays;
+        public string[] villageTitleIds;
+        public int[] villageTitleDays;
+        public int villageGuests;
+        public int villageDayGuests;
+        public int villagePrevGuests;
+        public string[] villageDayBuilds;
+        public string[] villagePrevBuilds;
+        public string[] villageBaseIds;
+        public int[] villageBaseAffinity;
+        public int villageLetterDay;          // 0 = 편지 없음
+        public string villageLetterKind;
+        public string villageLetterSender;
+        public int villageLetterPick;
+        public string villageLetterArg;
+        public bool villageLetterRead;
+        public int villageSeenReal;           // 마지막 저장의 현실 날짜 번호(안부 편지에만 쓴다)
     }
 
     [Serializable]

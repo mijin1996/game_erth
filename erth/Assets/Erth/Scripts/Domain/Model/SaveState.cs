@@ -19,5 +19,5 @@ namespace Erth.Domain.Model {
         DailyEventState Event = null, BranchState Branch = null, int Keepsakes = 0,
         DifficultyId Difficulty = DifficultyId.Normal, NeighborState Neighbors = null, ZoneState Zones = null,
         RegionState Regions = null, GrowthState Growth = null, VolumeState Volumes = null, LanternState Light = null, PatternState Pattern = null, ForgeState Forge = null,
-        HomeState Home = null, CaveRecord CaveLog = null);
+        HomeState Home = null, CaveRecord CaveLog = null, VillageState Village = null);
 }

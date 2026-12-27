@@ -679,6 +679,12 @@ namespace Erth.UI {
         private void Bind() {
             questButton.onClick.AddListener(() => {
                 Sfx.Click();
+                // 안 읽은 마을 편지가 먼저, 의뢰가 없을 때는 읽은 편지도 다시 연다. 그 밖에는 의뢰 창을 여닫는다
+                var g = Game.I;
+                if (g != null && (g.HasUnreadLetter || (g.HasLetter && g.Requests.Slots.Count == 0))) {
+                    g.OpenLetter();
+                    return;
+                }
                 questOpen = !questOpen;
             });
             questHome = ((RectTransform)questButton.transform).anchoredPosition;
@@ -782,11 +788,12 @@ namespace Erth.UI {
             bool any = r.Slots.Count > 0;
             // 편지 자리는 늘 지킨다 — 색은 씬 그대로(흐리게 하지 않고), 의뢰가 없으면 누르지만 못 한다. 알림은 점 · 흔들림만
             questButton.gameObject.SetActive(true);
-            questButton.interactable = any;
+            questButton.interactable = any || g.HasLetter;
             requestBox.SetActive(any && questOpen);
             if (!any) {
                 if (questDot != null) {
-                    questDot.SetActive(false);
+                    questDot.SetActive(g.HasUnreadLetter);
+                    questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
                 }
                 return;
             }
@@ -800,7 +807,7 @@ namespace Erth.UI {
             if (questOpen) {
                 questSeenDay = g.DayNight.Clock.Day;
             }
-            questDot.SetActive(questSeenDay != g.DayNight.Clock.Day || hasGoalNews);
+            questDot.SetActive(questSeenDay != g.DayNight.Clock.Day || hasGoalNews || g.HasUnreadLetter);
             // 새 의뢰가 있으면 살짝 흔든다 (도트처럼 두 칸씩 끊어서)
             questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
             int rowsShown = r.Slots.Count;

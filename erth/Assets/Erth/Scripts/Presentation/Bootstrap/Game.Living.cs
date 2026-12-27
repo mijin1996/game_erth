@@ -214,6 +214,7 @@ namespace Erth {
                 return;
             }
             Life = next;
+            RecordVillageGuest();
             RecordSale();
             daySold.Add((int)item.Value);
             CountGoal(GoalType.Sell);

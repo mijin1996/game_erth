@@ -32,6 +32,36 @@ namespace Erth.Data.Dto {
         public HomeDto home;
         public FurnitureDto[] furniture;
         public CaveDto cave;
+        public VillageDto village;
+    }
+
+    [Serializable]
+    public class VillageDto {
+        public VillageStageDto[] stages;
+        public VillageTitleDto[] titles;
+        public VillageLetterDto[] letters;
+    }
+
+    [Serializable]
+    public class VillageStageDto {
+        public string name;
+        public int minScore;
+    }
+
+    [Serializable]
+    public class VillageTitleDto {
+        public string id;
+        public string name;
+        public string rule;
+        public int need;
+        public int count;
+        public string note;
+    }
+
+    [Serializable]
+    public class VillageLetterDto {
+        public string kind;
+        public string text;
     }
 
     [Serializable]

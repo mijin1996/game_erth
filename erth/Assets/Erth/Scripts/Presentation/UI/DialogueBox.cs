@@ -188,9 +188,14 @@ namespace Erth.UI {
             string who = line.Speaker ?? "";
             SetSpeaker(who.Replace("{me}", me), Host.FaceOf(who));
             voice = VoiceOf(who);
-            full = (line.Text ?? "").Replace("{me}", me);
+            full = FillNames((line.Text ?? "").Replace("{me}", me), me);
             shown = 0f;
             body.text = "";
+        }
+
+        // {이름} · {마을} 을 바꾼다 (게임이 있으면 마을 이름까지, 프롤로그에서는 이름만)
+        private static string FillNames(string text, string me) {
+            return Game.I != null ? Game.I.FillNames(text) : Erth.Domain.Service.VillageGrowthService.Fill(text, me == GameSession.DefaultName ? "" : me, "");
         }
 
         // 말하는 사람 → 글자 소리 (이름이 없는 설명글은 낮고 부드러운 소리)

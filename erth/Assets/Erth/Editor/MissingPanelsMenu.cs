@@ -65,10 +65,61 @@ namespace Erth.EditorTools {
                 hud.EnsureWarn();
                 changed = true;
             }
+            changed |= PlaceVillagePieces(scene);   // 광장 게시판 · 비석 · 받침돌 · 동상, 편지 · 정산 · 게시판 · 비석 · 이름 창
             if (changed) {
                 EditorSceneManager.MarkSceneDirty(scene);
             }
             return changed;
+        }
+
+        /// <summary>마을 인정 조각을 Game 아래에 만든다. 이미 있는 것은 그대로(위치 · 크기를 덮어쓰지 않는다). 새 창은 옆으로 펼쳐 둔다 — 실행 때 제자리로 돌아간다.</summary>
+        public static bool PlaceVillagePieces(Scene scene) {
+            Game game = null;
+            foreach (var root in scene.GetRootGameObjects()) {
+                game = game != null ? game : root.GetComponentInChildren<Game>(true);
+            }
+            if (game == null || SceneServices.LoadConfig() is not Result<GameConfig, ConfigFailure>.Success ok) {
+                return false;
+            }
+            bool changed = false;
+            var plaza = Child<Erth.World.PlazaWorld>(game.transform, SceneNames.Plaza, ref changed);
+            changed |= plaza.EnsurePieces(new Map(ok.Data.World).Fire);
+            var screens = Child<VillageScreens>(game.transform, SceneNames.Recognition, ref changed);
+            bool isNew = screens.transform.Find(VillageScreens.CanvasName) == null;
+            if (screens.EnsurePieces()) {
+                changed = true;
+                if (isNew) {
+                    SpreadWindows(screens.transform.Find(VillageScreens.CanvasName));
+                }
+            }
+            return changed;
+        }
+
+        private static T Child<T>(Transform parent, string name, ref bool changed) where T : Component {
+            var found = parent.Find(name);
+            if (found != null) {
+                var have = found.GetComponent<T>();
+                if (have != null) {
+                    return have;
+                }
+                changed = true;
+                return Undo.AddComponent<T>(found.gameObject);
+            }
+            var go = new GameObject(name);
+            Undo.RegisterCreatedObjectUndo(go, Menu);
+            go.transform.SetParent(parent, false);
+            changed = true;
+            return go.AddComponent<T>();
+        }
+
+        // 창이 한 자리에 겹치지 않게 가로로 펼친다 (편집 화면에서 하나씩 보고 고치기 위해)
+        private static void SpreadWindows(Transform canvas) {
+            var placed = new List<Vector2>();
+            foreach (RectTransform window in canvas) {
+                window.anchoredPosition = PanelGrid.NextColumn(placed);
+                placed.Add(window.anchoredPosition);
+                window.gameObject.SetActive(true);
+            }
         }
 
         private static bool PlaceStoryBook(Overlays overlays) {
