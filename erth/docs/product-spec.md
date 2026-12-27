@@ -35,7 +35,7 @@
 | 원칙 | 내용 |
 |---|---|
 | 정답 루트 없음 | 어느 길로든 마을이 자람, 보스만 협동 전투 |
-| 성장은 숫자와 모습 둘 다 | 마을 단계 · 하루 끝 정산 숫자와 광장 게시판 · 비석 · 동상, 옷 · 가구 · 무늬 · 칭호. 소속감이 계속하는 이유 |
+| 성장은 숫자와 모습 둘 다 보인다 | 마을 단계 · 하루 끝 정산 숫자와 광장 게시판 · 비석 · 동상, 옷 · 가구 · 무늬 · 칭호. 소속감이 계속하는 이유 |
 | 짧게 해도 하나 | 20분에 꽃 · 가구 · 이야기 한 장 |
 | 반복 노동 금지 | 재료는 적게, 종류는 다양하게 |
 | 혼자도 충분 | 솔로 엔딩 가능, 협동은 보너스 |
@@ -404,6 +404,9 @@
 | 조작 — 키보드 · 마우스 · 게임패드 · 터치, 2인 | `input-controls` |
 | 마법 — 습득 · 마나 · 속성 · 조합 | `magic-system` |
 | 마을 — 자유 배치 건설 · 강화 | `village-building` |
+| 마을 성장 — 이름 · 4단계 · 편지 · 정산 · 칭호 | `village-growth` |
+| 광장 — 게시판 · 비석 · 동상 | `village-plaza` |
+| 입체감 — 바닥 그림자 · 윗면 띠 · 비네트, 설정 '입체 효과' | `depth-look` |
 | 이야기 진행 — 프롤로그 · 하루 합류 · 1~4권 (숲 · 바다 · 시장 · 축제) | `story-progression` |
 | 지역 — 지역 이동 · 열린 지역 저장 | `regions` |
 | 바다 · 시장 · 축제 지역 | `sea-region` · `market-region` · `festival-region` |
@@ -417,7 +420,7 @@
 | 출시 설정 (Steam · Play) | `platform-release` |
 
 ### 구현됨 — Play 확인 대기 (명세는 `openspec/changes/`, 확인 끝나면 specs로 합침)
-재능과 레벨(`add-talents`) · 난이도 도전과 초반 보호(`add-difficulty-challenge`) · 초반 균형(`update-early-balance`) · 첫 5분 안내(`add-first-minutes-guide`) · 숲 구역 3곳(`add-zones`) · 난이도 이야기 · 보통(`update-difficulty`) · 주민 3명의 소식 · 생일 · 선물(`update-neighbor-news-gifts`) · 계절 7일차 행사(`add-season-festival`) · 하루 사건(`add-daily-events`) · 목표 3갈래(`add-goal-branches`) · 사진 모드와 마을 카드(`add-photo-mode`) · 하루 시계 · 침공 · 위협도 자동 · 계절(`add-day-invasion`) · 농사 · 요리 · 가게 진열 · 낚시(`add-farming-cooking-selling` · `add-living-village` · `update-shop-display`) · 옷장 · 이름 정하기(`update-start-nickname-and-wardrobe`) · 오늘의 의뢰 · 소식 · 생일 · 첫 1시간 안내(`add-first-hour`) · 씬 나누기와 프롤로그(`add-scene-flow` · `add-prologue-scene`) · 편집 화면 구성(`add-editor-authoring`)
+마을 성장과 인정(`add-village-recognition`) · 입체감 있는 픽셀(`add-depth-look`) · 메뉴 `erth → HUD 클릭 진단`(HUD 아이콘 클릭을 가리는 것 찾기, 개발용) · 재능과 레벨(`add-talents`) · 난이도 도전과 초반 보호(`add-difficulty-challenge`) · 초반 균형(`update-early-balance`) · 첫 5분 안내(`add-first-minutes-guide`) · 숲 구역 3곳(`add-zones`) · 난이도 이야기 · 보통(`update-difficulty`) · 주민 3명의 소식 · 생일 · 선물(`update-neighbor-news-gifts`) · 계절 7일차 행사(`add-season-festival`) · 하루 사건(`add-daily-events`) · 목표 3갈래(`add-goal-branches`) · 사진 모드와 마을 카드(`add-photo-mode`) · 하루 시계 · 침공 · 위협도 자동 · 계절(`add-day-invasion`) · 농사 · 요리 · 가게 진열 · 낚시(`add-farming-cooking-selling` · `add-living-village` · `update-shop-display`) · 옷장 · 이름 정하기(`update-start-nickname-and-wardrobe`) · 오늘의 의뢰 · 소식 · 생일 · 첫 1시간 안내(`add-first-hour`) · 씬 나누기와 프롤로그(`add-scene-flow` · `add-prologue-scene`) · 편집 화면 구성(`add-editor-authoring`)
 
 ### 계획
 꾸미기(파츠 8종 · 염색 · 무늬 에디터) · 개인 집 · 주민 12명 · 틈새 동굴 · 이름 있는 구역 확대(`add-zones`) · 호감 화면 · 주민 확대 — 순서는 [business-plan.md](business-plan.md) 4장.

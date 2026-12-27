@@ -17,4 +17,7 @@
 - [x] 4.1 앞뒤 정렬(Y) 이 깨지지 않는지 렌더 확인
 - [x] 4.2 가로 · 세로 렌더 전후 비교
 - [x] 4.3 전체 EditMode 통과 (환경 실패 제외)
-- [ ] 4.4 끝나면 `openspec/specs/` 에 합치고 `README` 에 씬 구성 한 줄
+- [x] 4.4 명세를 `openspec/specs/`에 합침 (`README` 씬 구성에 `DepthLook` 있음)
+
+## 남은 일
+- 사용자 Play 확인 대기. 명세는 `openspec/specs/depth-look` 에 합침 (2026-12-28). 이 폴더는 Play 확인 전까지 남기며, 확인 뒤 `openspec archive add-depth-look --skip-specs -y`

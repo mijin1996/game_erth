@@ -1,4 +1,9 @@
-## ADDED Requirements
+# village-plaza Specification
+
+## Purpose
+마을 광장의 인정 표시 — 게시판(오늘의 마을) · 비석(칭호) · 동상(큰 마을부터). 씬의 실제 오브젝트로 두고 코드는 내용만 채운다.
+
+## Requirements
 
 ### Requirement: 광장의 게시판 · 비석 · 동상
 마을 광장에 게시판, 비석, 동상 오브젝트가 있어야 한다(SHALL). 모두 Play 씬의 실제 오브젝트로 두고, 코드는 내용만 채운다. 값이 이미 있으면 위치 · 크기를 덮어쓰지 않는다.

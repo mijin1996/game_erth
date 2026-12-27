@@ -20,4 +20,7 @@
 ## 4. 확인
 - [ ] 4.1 ▶ Play 확인 (새 게임 → 마을 이름 → 하루 → 편지 → 정산 → 게시판 → 단계 오름 → 이어하기)
 - [x] 4.2 테스트 전체 통과 (환경 실패 제외)
-- [ ] 4.3 끝나면 `openspec/specs/` 에 합치고 `product-spec` 2장 원칙 · `todo` 결정 기록 반영
+- [x] 4.3 명세를 `openspec/specs/`에 합침 (`product-spec` 2장 원칙 · 마을 성장 반영)
+
+## 남은 일
+- 사용자 Play 확인 대기. 명세는 `openspec/specs/village-growth` · `village-plaza` 에 합침 (2026-12-28). 이 폴더는 Play 확인 전까지 남기며, 확인 뒤 `openspec archive add-village-recognition --skip-specs -y`
