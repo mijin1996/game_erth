@@ -33,6 +33,7 @@ namespace Erth.UI {
         public Button branchButton;
         public Button talentButton;
         private Image talentIcon;
+        public const string TalentIconName = "Focus Icon";
         private const float TalentIconSize = 20f;
         private const float TalentIconInset = 8f;
         private PhotoMode photo;
@@ -429,11 +430,22 @@ namespace Erth.UI {
 
         /// <summary>일시정지의 재능 버튼(주력 재능 고르기)과 레벨 · 재능 요약. 없을 때만 더한다.</summary>
         public bool EnsureTalentButton() {
-            if (talentButton != null || pause == null) {
+            if (pause == null) {
                 return false;
             }
-            talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(180f, 30f), "주력 재능: 없음", null);
-            talentIcon = UiKit.Picture(talentButton.transform, "Focus Icon", new Vector2(0f, 0.5f), new Vector2(TalentIconInset, 0f), new Vector2(TalentIconSize, TalentIconSize), null);
+            bool isNewButton = talentButton == null;
+            if (isNewButton) {
+                talentButton = MenuButton(pause.transform, "Talent", new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(180f, 30f), "주력 재능: 없음", null);
+            }
+            // 씬에 저장된 버튼은 살아 있어도 비공개 아이콘 필드는 비어 있으니 이름으로 다시 잇고, 없을 때만 만든다
+            if (talentIcon == null) {
+                var saved = talentButton.transform.Find(TalentIconName);
+                talentIcon = saved != null ? saved.GetComponent<Image>() : null;
+            }
+            if (talentIcon != null) {
+                return isNewButton;
+            }
+            talentIcon = UiKit.Picture(talentButton.transform, TalentIconName, new Vector2(0f, 0.5f), new Vector2(TalentIconInset, 0f), new Vector2(TalentIconSize, TalentIconSize), null);
             talentIcon.raycastTarget = false;
             talentIcon.gameObject.SetActive(false);
             return true;
