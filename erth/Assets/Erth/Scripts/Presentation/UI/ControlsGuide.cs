@@ -123,6 +123,17 @@ namespace Erth.UI {
             };
         }
 
+        /// <summary>모든 조작 화면에만 이어 붙는 칸 (따라 하기 단계는 아님). 씬에 구워진 칸 목록은 건드리지 않는다.</summary>
+        public static List<GuideTile> MoreTiles() {
+            return new List<GuideTile> {
+                new GuideTile("기록", "B", "기록 버튼", "이야기 · 도감 · 재능", GuideAction.None, false),
+                new GuideTile("메뉴", "Esc", "메뉴 버튼", "쉬기 · 설정 · 조작 안내", GuideAction.None, false),
+                new GuideTile("마우스", "왼클릭 오른클릭", "", "왼쪽 공격 · 오른쪽 마법", GuideAction.None, false),
+                new GuideTile("게임패드", "자동 인식", "", "연결하면 버튼 그림이 바뀌어요", GuideAction.None, false),
+                new GuideTile("2P", "방향키 Enter", "", "둘이서 함께 — 방향키 · Enter 공격", GuideAction.None, false),
+            };
+        }
+
         // ---------- 열고 닫기 ----------
         /// <summary>처음 한 번만 (설정의 HelpSeen). 인트로 대화가 끝나면 이야기 쪽에서 부른다.</summary>
         public void ShowFirstTime() {
@@ -147,6 +158,11 @@ namespace Erth.UI {
             steps.Clear();
             extras.Clear();
             extras.AddRange(tiles);
+            foreach (var more in MoreTiles()) {
+                if (!tiles.Exists(t => t.label == more.label)) {
+                    extras.Add(more);
+                }
+            }
             summary = true;
             Rebuild();
         }
@@ -353,10 +369,10 @@ namespace Erth.UI {
             var th = UiKit.Theme;
             int cols = items.Count > 4 ? 2 : 1;
             int rows = Mathf.Max(1, (items.Count + cols - 1) / cols);
-            float scale = cols == 1 ? 0.7f : 0.5f;
+            float scale = cols == 1 ? 0.7f : rows > 4 ? 0.4f : 0.5f;   // 칸이 많으면 영역 안에 들어오게 줄인다
             int keySize = Mathf.RoundToInt(keyFontSize * scale);
             int nameSize = Mathf.RoundToInt(labelFontSize * (cols == 1 ? 0.7f : 0.55f));
-            float rowH = keySize * KeyHeight + SummaryRowGap;
+            float rowH = keySize * KeyHeight + (rows > 4 ? SummaryRowGap * 0.5f : SummaryRowGap);
             float top = (rows - 1) * rowH / 2f;
             for (int i = 0; i < items.Count; i++) {
                 int col = i / rows, row = i % rows;
