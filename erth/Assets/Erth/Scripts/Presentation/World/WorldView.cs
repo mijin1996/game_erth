@@ -39,6 +39,7 @@ namespace Erth.World {
             }
             fire = Static("Campfire", WorldArt.Campfire(0), g.Map.Fire + Vector2.down * 0.4f, false);
             g.DayNight.AddPointLight(fire.transform, new Color(1f, 0.6f, 0.25f), 4f, 1.3f);
+            AmbientCritters.Spawn(content, g.Map.Fire);
         }
 
         // 씬에 놓인 나무 · 바위 표식(맵 편집)이 있으면 그 자리 그대로, 없으면 기본 자리
