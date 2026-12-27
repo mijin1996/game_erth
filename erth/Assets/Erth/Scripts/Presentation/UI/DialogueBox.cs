@@ -198,7 +198,7 @@ namespace Erth.UI {
             switch (speaker) {
                 case "{me}":
                 case "하루":
-                case "???": return SoundBank.TalkHaru;
+                case "낯선 아이": return SoundBank.TalkHaru;   // 하루를 소개하기 전 이름
                 case "할머니": return SoundBank.TalkGrandma;
                 case "보리": return SoundBank.TalkBori;
                 case "모모": return SoundBank.TalkFire;

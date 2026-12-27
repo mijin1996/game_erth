@@ -37,5 +37,10 @@ namespace Erth.Tests.Fx {
             Assert.IsNull(SoundBank.Synthesize("__nope__"));
             Assert.IsNull(SoundBank.Load("__nope__"));
         }
+
+        [Test]
+        public void 하루를_소개하기_전_낯선_아이는_하루_목소리다() {
+            Assert.AreEqual(Erth.UI.DialogueBox.VoiceOf("하루"), Erth.UI.DialogueBox.VoiceOf("낯선 아이"));
+        }
     }
 }

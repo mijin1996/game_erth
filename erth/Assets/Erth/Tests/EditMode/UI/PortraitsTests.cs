@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Erth.Tests.UI {
     public class PortraitsTests {
-        private static readonly string[] Speakers = { "{me}", "하루", "할머니", "보리", "모모", "수호자" };
+        private static readonly string[] Speakers = { "{me}", "하루", "낯선 아이", "할머니", "보리", "모모", "수호자" };
 
         [Test]
         public void 모든_인물_그림은_정사각형이다() {
