@@ -134,5 +134,32 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(screen.yMax, BuildMode.VisibleArea(screen, bar).yMax, "안내가 없으면 위는 화면 끝");
             Assert.AreEqual(screen, BuildMode.VisibleArea(screen, default, default));
         }
+
+        [Test]
+        public void 막대가_아래면_카메라를_내려_지을_자리가_막대_위_가운데에_온다() {
+            var screen = new Rect(0f, 0f, 1280f, 720f);
+            var cover = new Rect(0f, 0f, 1280f, 360f);   // 막대 + 설명 창이 아래 절반
+            float size = 5f;
+
+            float shift = BuildMode.FocusShift(screen, cover, size);
+
+            // 카메라가 shift 만큼 움직이면 세계 y=0 인 자리는 화면 높이의 (1+f)/2 에 온다 = 보이는 영역(위 절반)의 가운데
+            float cursorOnScreen = 0.5f + (0f - shift) / (2f * size);
+            Assert.AreEqual(0.75f, cursorOnScreen, 0.0001f);
+            Assert.Less(shift, 0f);
+        }
+
+        [Test]
+        public void 막대가_위에_붙은_터치_화면은_카메라를_올린다() {
+            var screen = new Rect(0f, 0f, 640f, 360f);
+            var cover = new Rect(0f, 200f, 640f, 160f);
+
+            Assert.Greater(BuildMode.FocusShift(screen, cover, 4f), 0f);
+        }
+
+        [Test]
+        public void 막대가_없으면_카메라를_밀지_않는다() {
+            Assert.AreEqual(0f, BuildMode.FocusShift(new Rect(0f, 0f, 640f, 360f), default, 4f));
+        }
     }
 }

@@ -342,6 +342,18 @@ namespace Erth.Village {
             return visible;
         }
 
+        /// <summary>건설 중 카메라를 세로로 얼마나 밀어야 지을 자리가 막대(+설명 창) 위 보이는 영역 한가운데 오는지 (세계 칸).
+        /// 막대가 아래면 카메라를 내려(−), 위에 붙은 터치 화면이면 올린다(+). 막대가 없으면 0.</summary>
+        public static float FocusShift(Rect screen, Rect cover, float orthoSize) {
+            if (cover.width <= 0f || cover.height <= 0f || screen.height <= 0f) {
+                return 0f;
+            }
+            if (cover.center.y < screen.center.y) {
+                return -Mathf.Clamp01((cover.yMax - screen.yMin) / screen.height) * orthoSize;
+            }
+            return Mathf.Clamp01((screen.yMax - cover.yMin) / screen.height) * orthoSize;
+        }
+
         /// <summary>보이는 영역 안(가장자리에서 margin 안쪽)으로 점을 민다. 이미 보이면 그대로.</summary>
         public static Vector2 KeepInView(Vector2 point, Rect view, float margin) {
             return new Vector2(Mathf.Clamp(point.x, view.xMin + margin, view.xMax - margin), Mathf.Clamp(point.y, view.yMin + margin, view.yMax - margin));
@@ -407,7 +419,7 @@ namespace Erth.Village {
                 return Rect.MinMaxRect(float.MinValue * 0.5f, float.MinValue * 0.5f, float.MaxValue * 0.5f, float.MaxValue * 0.5f);
             }
             var screen = new Rect(0f, 0f, Screen.width, Screen.height);
-            var barRect = g != null ? g.Hud.BuildBarScreenRect() : default;
+            var barRect = g != null ? g.Hud.BuildCoverScreenRect() : default;
             var visible = VisibleArea(screen, barRect, g != null ? g.Hud.ToastScreenRect() : default);
             var min = cam.ScreenToWorldPoint(new Vector3(visible.xMin, visible.yMin, 10f));
             var max = cam.ScreenToWorldPoint(new Vector3(visible.xMax, visible.yMax, 10f));

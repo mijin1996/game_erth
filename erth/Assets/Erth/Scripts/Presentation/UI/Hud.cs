@@ -956,6 +956,17 @@ namespace Erth.UI {
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
+        /// <summary>건설 막대와 그 설명 창을 합친 칸(픽셀) — 지을 자리 미리보기와 화살표가 가려지지 않게 이 밖에 둔다.</summary>
+        public Rect BuildCoverScreenRect() {
+            var cover = BuildBarScreenRect();
+            if (cover.width <= 0f || buildBar.popup == null || !buildBar.IsPopupOpen) {
+                return cover;
+            }
+            var corners = new Vector3[4];
+            buildBar.popup.box.GetWorldCorners(corners);
+            return Rect.MinMaxRect(Mathf.Min(cover.xMin, corners[0].x), Mathf.Min(cover.yMin, corners[0].y), Mathf.Max(cover.xMax, corners[2].x), Mathf.Max(cover.yMax, corners[2].y));
+        }
+
         /// <summary>위쪽 안내 글이 떠 있는 동안 그 칸이 화면에서 차지하는 사각형(픽셀). 안 떠 있으면 빈 칸.</summary>
         public Rect ToastScreenRect() {
             if (toast == null || string.IsNullOrEmpty(toast.text) || toast.color.a <= 0.01f) {
