@@ -14,6 +14,8 @@ namespace Erth {
         private const float ZoneEliteHp = 3f;
         private const float SpringReach = 3f;   // 샘 가운데에서 (칸)
         private const int FogStep = 2;          // 안개 한 덩이가 덮는 칸 수
+        private const float FogJitter = 0.12f;  // 덩이 자리를 흩는 정도 (칸)
+        private const float FogAlpha = 0.85f;   // 바닥이 살짝 비치게
         private const float TagGap = 0.5f;      // 이름표와 글자 사이 (칸)
         private const float SpawnClear = 4f;    // 사람 바로 옆에는 내지 않는다 (칸)
 
@@ -228,12 +230,20 @@ namespace Erth {
             }
             var fog = new GameObject("Fog " + z.Id);
             fog.transform.SetParent(zoneMarks.transform, false);
-            for (int x = z.X0; x < z.X1; x += FogStep) {
-                for (int y = z.Y0; y < z.Y1; y += FogStep) {
+            // 같은 간격 격자는 스티커를 붙인 것처럼 보여서, 줄마다 반 칸 엇갈리고 자리 · 좌우를 조금씩 흩는다 (같은 구역은 늘 같은 모양)
+            int row = 0;
+            for (int y = z.Y0; y < z.Y1; y += FogStep, row++) {
+                float stagger = row % 2 == 0 ? 0f : FogStep * 0.5f;
+                for (int x = z.X0; x + stagger < z.X1; x += FogStep) {
+                    int hash = (x * 73 + y * 151 + z.X0 * 31) & 0xFF;
                     var sr = new GameObject("Puff").AddComponent<SpriteRenderer>();
                     sr.transform.SetParent(fog.transform, false);
-                    sr.transform.position = Map.Tile(x + 0.5f, y + 0.5f);
+                    float jitterX = (hash % 7 - 3) * FogJitter;
+                    float jitterY = (hash / 7 % 7 - 3) * FogJitter;
+                    sr.transform.position = Map.Tile(x + 0.5f + stagger + jitterX, y + 0.5f + jitterY);
                     sr.sprite = picture;
+                    sr.flipX = hash % 2 == 0;
+                    sr.color = new Color(1f, 1f, 1f, FogAlpha);
                     sr.sortingOrder = -24980;
                 }
             }
