@@ -223,10 +223,10 @@ namespace Erth.Tests {
         }
 
         [Test]
-        public void 데이터에는_가구_12종과_10x8_방이_있다() {
+        public void 데이터에는_가구_24종_만드는_12종과_선물_12종과_10x8_방이_있다() {
             var config = TestConfig.Load();
 
-            Assert.AreEqual(12, config.Furniture.Count);
+            Assert.AreEqual(24, config.Furniture.Count);
             Assert.AreEqual(10, config.Home.Width);
             Assert.AreEqual(8, config.Home.Height);
             Assert.AreEqual(40, config.Home.MaxFurniture);
@@ -234,9 +234,11 @@ namespace Erth.Tests {
             foreach (var f in config.Furniture) {
                 Assert.LessOrEqual(f.Width, config.Home.Width);
                 Assert.LessOrEqual(f.Height, config.Home.Height);
-                Assert.IsNotEmpty(f.Cost, f.Id + " 만드는 값이 없다");
+                if (!f.IsGift) {
+                    Assert.IsNotEmpty(f.Cost, f.Id + " 만드는 값이 없다");
+                }
             }
-            Assert.AreEqual(12, config.Furniture.Select(f => f.Id).Distinct().Count());
+            Assert.AreEqual(24, config.Furniture.Select(f => f.Id).Distinct().Count());
         }
     }
 }

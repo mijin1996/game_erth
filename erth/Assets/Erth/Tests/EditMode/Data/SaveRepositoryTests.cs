@@ -41,13 +41,13 @@ namespace Erth.Tests.Data {
         public void 옷장에서_산_것을_저장하고_불러온다() {
             var repo = new SaveRepository(new MemorySaveDataSource());
             repo.Save(Sample() with { Owned = OwnedLooks.Default.With(LookPart.Hat, 3), Keepsakes = 5, Zones = ZoneState.None.With(new ZoneProgress("thicket", 4)),
-                Neighbors = new NeighborState(3, "bori", true, new[] { new Friend("bori", 40, 3, 3, true) }) });
+                Neighbors = new NeighborState(3, "bori", true, new[] { new Friend("bori", 40, 3, 3, true, true, false) }) });
             var back = ((Result<SaveState, SaveError>.Success)repo.Load()).Data;
             Assert.IsTrue(back.Owned.Has(LookPart.Hat, 3));
             Assert.AreEqual(5, back.Keepsakes);
             Assert.AreEqual(4f, back.Zones.Of("thicket").Value);
             Assert.AreEqual("bori", back.Neighbors.News);
-            Assert.AreEqual(new Friend("bori", 40, 3, 3, true), back.Neighbors.Of("bori"));
+            Assert.AreEqual(new Friend("bori", 40, 3, 3, true, true, false), back.Neighbors.Of("bori"));
             Assert.IsFalse(back.Owned.Has(LookPart.Hat, 2));
         }
 
