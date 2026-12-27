@@ -39,6 +39,7 @@ namespace Erth.Data.Dto {
         public float trapOnSeconds;
         public float trapOffSeconds;
         public int trapDamage;
+        public float darkness;   // 동굴 안 어둠(0~1). 밤 어둠(rules.nightDarkness)보다 약하게 쓴다
         public CaveRewardDto[] rewards;
         public CaveRoomDto[] rooms;
     }

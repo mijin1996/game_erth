@@ -162,7 +162,7 @@ namespace Erth.Data.Mapper {
             var rewards = Map(d.rewards, r => new CaveRewardSpec(Parse(r.level, ThreatLevel.Calm), Math.Max(0, r.monsters),
                 Math.Max(0, r.gold), Math.Max(0, r.rare), r.blueprint));
             return new CaveSpec(rooms, rewards, d.trapOnSeconds > 0f ? d.trapOnSeconds : 1f, Math.Max(0f, d.trapOffSeconds),
-                Math.Max(0, d.trapDamage));
+                Math.Max(0, d.trapDamage), Math.Max(0f, Math.Min(1f, d.darkness)));
         }
 
         // 동굴 방은 지역 목록 뒤에 붙는다: 걷기 · 위치 계산을 다른 지역과 같은 길로 쓰려고

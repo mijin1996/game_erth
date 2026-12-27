@@ -87,9 +87,11 @@ namespace Erth.World {
             float nightDark = g.Data.Rules.NightDarkness;
             State = DayNightService.Evaluate(Hour, g.Data.DayNight, nightDark);
             IsNight = DayNightService.IsNight(State, nightDark);
-            globalLight.intensity = 1f - State.Darkness;
-            globalLight.color = Color.Lerp(Color.white, new Color(0.55f, 0.6f, 1f), State.Darkness / Mathf.Max(0.01f, nightDark));
-            float lightK = nightDark <= 0f ? 0f : State.Darkness / nightDark;
+            // 동굴 안에서는 낮에도 약한 어둠을 깐다 (값은 데이터 cave.darkness, 밤보다 약함). 밤 판정은 바깥 시각 그대로
+            var shown = g.IsInCave ? DayNightService.InCave(State, g.Data.Cave.Darkness, nightDark) : State;
+            globalLight.intensity = 1f - shown.Darkness;
+            globalLight.color = Color.Lerp(Color.white, new Color(0.55f, 0.6f, 1f), shown.Darkness / Mathf.Max(0.01f, nightDark));
+            float lightK = nightDark <= 0f ? 0f : shown.Darkness / nightDark;
             pointLights.RemoveAll(p => p.light == null);
             foreach (var p in pointLights) {
                 p.light.intensity = p.baseIntensity * lightK;

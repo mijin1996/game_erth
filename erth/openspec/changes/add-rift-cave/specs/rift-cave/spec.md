@@ -72,3 +72,11 @@
 
 ### Requirement: 쓰러짐
 둘 다 쓰러지면 기존 부활 규칙대로 마을에서 일어나고 골드 10%를 잃는다. 얻은 재료는 남는다.
+
+### Requirement: 동굴 기록과 어둠
+동굴은 한 번의 원정에서 지나간 가장 많은 방 수와 끝까지 간 횟수를 저장해야 한다(SHALL, 저장 칸 `caveBestRooms` · `caveClears`, 없으면 0). 동굴 안에서는 낮에도 약한 어둠(데이터 `cave.darkness`)을 깔되 밤 어둠(`rules.nightDarkness`)의 80% 를 넘지 않는다. 밤 판정과 시계는 바깥 시각 그대로다.
+
+#### Scenario: 낮의 동굴
+- **WHEN** 낮에 동굴에 들어가면
+- **THEN** 화면이 `cave.darkness` 만큼 어두워지고 밤보다는 밝다
+
