@@ -63,6 +63,14 @@ namespace Erth.World {
             }
         }
 
+        /// <summary>맞는 동안만 도트 한 칸씩 떨린다. 맞지 않을 때는 늘 제자리 (흔들리지 않는다).</summary>
+        public static Vector3 BodyOffset(float shakeLeft, float time) {
+            if (shakeLeft <= 0f) {
+                return Vector3.zero;
+            }
+            return new Vector3(Mathf.FloorToInt(time * 40f) % 2 == 0 ? Map.Px : -Map.Px, 0f, 0f);
+        }
+
         private void Update() {
             var g = Game.I;
             if (g == null || g.Paused) {
@@ -71,11 +79,8 @@ namespace Erth.World {
             float dt = Time.deltaTime;
             if (shake > 0f) {
                 shake -= dt;
-                sr.transform.localPosition = new Vector3(Mathf.FloorToInt(Time.time * 40f) % 2 == 0 ? Map.Px : -Map.Px, 0f, 0f);
-            } else {
-                float sway = IsTree ? Mathf.Round(Mathf.Sin(Time.time * 1.5f + transform.position.x) * 0.6f) * Map.Px : 0f;
-                sr.transform.localPosition = new Vector3(sway, 0f, 0f);
             }
+            sr.transform.localPosition = BodyOffset(shake, Time.time);
             if (!Active && (respawn -= dt) <= 0f) {
                 Active = true;
                 hp = MaxHits;
