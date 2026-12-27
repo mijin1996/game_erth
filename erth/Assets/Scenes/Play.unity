@@ -50053,17 +50053,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5ee6a2e76114b39a931f53070ee938c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Erth.Presentation::Erth.World.DepthLook
-  shadowColor: {r: 0.1, g: 0.07, b: 0.18, a: 1}
-  dayAlpha: 0.34
-  nightAlpha: 0.14
+  shadowColor: {r: 0.08, g: 0.05, b: 0.16, a: 1}
+  dayAlpha: 0.5
+  nightAlpha: 0.22
   shadowWidthRatio: 0.85
-  aspect: 0.32
-  dayShift: 0.12
-  dayStretch: 1.25
+  aspect: 0.38
+  dayShift: 0.18
+  dayStretch: 1.4
   topLightColor: {r: 1, g: 0.98, b: 0.88, a: 1}
-  topLightStrength: 0.24
+  topLightStrength: 0.38
   bandRatio: 0.2
-  vignetteStrength: 0.2
+  bottomShadeColor: {r: 0.12, g: 0.07, b: 0.26, a: 1}
+  bottomShadeStrength: 0.3
+  bottomRatio: 0.25
+  lightBoost: 1.5
+  extrasMinMemoryMb: 3000
+  vignetteStrength: 0.32
   vignetteNightScale: 0.5
   vignetteSmoothness: 0.5
 --- !u!1 &1014007578

@@ -32,7 +32,7 @@ namespace Erth.Village {
                     DepthLook.Shade(gameObject, true);   // 밭은 땅에 붙은 평면이라 그림자 · 윗면 띠 없음
                 }
                 if (def.Id == "lamp") {
-                    var light = g.DayNight.AddPointLight(transform, new Color(1f, 0.85f, 0.4f), 3f, 1f);
+                    var light = g.DayNight.AddPointLight(transform, new Color(1f, 0.85f, 0.4f), 3f, 1f, 0.05f);   // 등불만 아주 약하게 흔들린다
                     light.transform.localPosition = new Vector3(0.5f, 1f, 0f);
                 }
                 if (def.Effect == BuildingEffect.Magic) {

@@ -22,7 +22,7 @@ namespace Erth.World {
 
         private Light2D globalLight;
         private ColorAdjustments color;
-        private readonly List<(Light2D light, float baseIntensity)> pointLights = new List<(Light2D, float)>();
+        private readonly List<(Light2D light, float baseIntensity, float flicker, float seed)> pointLights = new List<(Light2D, float, float, float)>();
 
         private void Awake() {
             var lightGo = new GameObject("Global Light 2D");
@@ -58,7 +58,8 @@ namespace Erth.World {
             Game.I.OnNewDay(ended);
         }
 
-        public GameObject AddPointLight(Transform parent, Color c, float radius, float intensity) {
+        /// <summary>flicker: 불꽃 광원(모닥불 · 등불)만 아주 약하게 흔들리는 폭 (0 이면 안 흔들림).</summary>
+        public GameObject AddPointLight(Transform parent, Color c, float radius, float intensity, float flicker = 0f) {
             var go = new GameObject("Light");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, 0.5f, 0f);
@@ -68,7 +69,7 @@ namespace Erth.World {
             l.pointLightOuterRadius = radius;
             l.pointLightInnerRadius = radius * 0.15f;
             l.intensity = 0f;
-            pointLights.Add((l, intensity));
+            pointLights.Add((l, intensity, flicker, pointLights.Count));
             return go;
         }
 
@@ -96,8 +97,12 @@ namespace Erth.World {
             float lightK = nightDark <= 0f ? 0f : shown.Darkness / nightDark;
             NightK = lightK;
             pointLights.RemoveAll(p => p.light == null);
+            var look = DepthLook.I;
+            float boost = look != null && look.Active ? DepthMath.LightScale(look.Extras, look.lightBoost) : 1f;
+            bool flick = look != null && look.Active && look.Extras && !g.Paused;
             foreach (var p in pointLights) {
-                p.light.intensity = p.baseIntensity * lightK;
+                float shake = flick ? DepthMath.Flicker(Time.time, p.flicker, p.seed) : 1f;
+                p.light.intensity = p.baseIntensity * lightK * boost * shake;
             }
             ApplyColor(g);
         }

@@ -9,7 +9,9 @@ namespace Erth.World {
     public sealed class FloorShadow : MonoBehaviour {
         public const string PieceName = "Floor Shadow";
         private const int BehindBody = -1;
-        private const float FootOverlap = 0.3f;   // 그림자 높이의 이만큼은 발 위로 올려 발이 떠 보이지 않게
+        private const float FootOverlap = 0.3f;
+        private const byte RimAlpha = 110;       // 바깥 가장자리 투명도 (0~255) — 안쪽 핵은 255
+        private const float CoreInset = 0.3f;     // 핵이 가장자리에서 들어가는 정도 (반너비의 비율)   // 그림자 높이의 이만큼은 발 위로 올려 발이 떠 보이지 않게
 
         private static Sprite shared;
         private SpriteRenderer target;
@@ -100,17 +102,20 @@ namespace Erth.World {
             sr.color = c;
         }
 
-        // 24x8 칸 안에 꽉 찬 납작한 타원 (평면 색, 외곽선 없음)
+        // 24x8 칸 안에 꽉 찬 납작한 타원 — 안쪽 진한 핵(발 닿는 곳)과 바깥 옅은 가장자리 두 톤 (색은 흰색, 투명도로만 구분)
         private static Sprite Draw() {
             const int w = 24;
             const int h = 8;
             var p = new PixelCanvas(w, h);
-            var white = new Color32(255, 255, 255, 255);
+            var rim = new Color32(255, 255, 255, RimAlpha);
+            var core = new Color32(255, 255, 255, 255);
             for (int y = 0; y < h; y++) {
                 float dy = (y + 0.5f - h / 2f) / (h / 2f);
                 float half = Mathf.Sqrt(Mathf.Max(0f, 1f - dy * dy)) * (w / 2f);
                 int left = Mathf.RoundToInt(w / 2f - half);
-                p.Rect(left, y, w - left * 2, 1, white);
+                p.Rect(left, y, w - left * 2, 1, rim);
+                int inset = Mathf.RoundToInt(half * CoreInset);
+                p.Rect(left + inset, y, Mathf.Max(0, w - (left + inset) * 2), 1, core);
             }
             return p.ToSprite(new Vector2(0.5f, 0.5f));
         }
