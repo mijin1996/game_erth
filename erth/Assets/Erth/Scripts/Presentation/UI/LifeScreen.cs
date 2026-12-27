@@ -329,6 +329,7 @@ namespace Erth.UI {
                 bookGrid.gameObject.SetActive(book);
             }
             if (book) {
+                EmptyCard.Show(root.transform, false, "", "");
                 heading.text = "수집 도감";
                 noteText.text = $"얻은 수 {LivingService.CountFound(g.Found)}/{LivingService.CollectionSize}";
                 clearButton.gameObject.SetActive(false);
@@ -358,7 +359,7 @@ namespace Erth.UI {
                     actions.Add(() => g.SellToDori(item));
                     n++;
                 }
-                noteText.text = n == 0 ? "팔 것이 없어요" : ScaleService.Summary(day, g.Data.Scale).Split('\n')[0];
+                noteText.text = n == 0 ? "" : ScaleService.Summary(day, g.Data.Scale).Split('\n')[0];
             } else if (kitchen) {
                 // 윗줄부터: 만들기 5개, 그다음 줄부터 먹기 5개
                 for (var dish = ItemId.Jam; dish <= ItemId.Pie && n < 8; dish++, n++) {
@@ -398,9 +399,11 @@ namespace Erth.UI {
                     names.Add(LifeService.NameOf(id));
                     total += LifeService.SellPrice(id, shop);
                 }
-                noteText.text = names.Count == 0 ? (n == 0 ? "팔 것이 없어요. 밭에서 거두거나 요리해 오세요" : "진열한 물건은 잠들 때 팔려요")
+                noteText.text = names.Count == 0 ? (n == 0 ? "" : "진열한 물건은 잠들 때 팔려요")
                     : $"진열 {names.Count}/{LifeService.StallSlots}: {string.Join(", ", names)} · 내일 {total}G";
             }
+            bool isEmpty = !kitchen && n == 0;   // 상점 · 진열대에 올릴 물건이 하나도 없을 때만
+            EmptyCard.Show(root.transform, isEmpty, EmptyCard.TitleFor(dori), EmptyCard.HintFor(dori));
             for (int i = 0; i < buttons.Length; i++) {
                 bool used = labels[i] != null;
                 buttons[i].gameObject.SetActive(used);
