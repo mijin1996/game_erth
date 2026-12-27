@@ -8,12 +8,12 @@ using UnityEngine.UI;
 
 namespace Erth.UI {
     /// <summary>
-    /// 건설 막대: 두 줄의 건물 칸 + 할 일 · 비용 + 설명. 조각은 씬(Play)에 놓여 있고, 화면 폭에 맞춰 전체 자리만 잡는다.
+    /// 건설 막대: 두 줄의 건물 칸(그림 + 이름 + 재고). 칸을 누르면 위에 설명 창이 뜬다. 조각은 씬(Play)에 놓여 있고, 화면 폭에 맞춰 전체 자리만 잡는다.
     /// </summary>
     public sealed class BuildBarView : MonoBehaviour {
         private const int Columns = 7;
         private const float MaxWidth = 628f;
-        public const float Height = 142f;
+        public const float Height = 116f;   // 제목 · 설명 줄이 없어져 칸 격자 + 여백만
         private const float OldGridHeight = 78f, GridHeight = 106f;   // 칸이 두 줄 — 한 줄 53, 칸 높이 51 (그림 · 이름 · 능력 두 줄)
         private const float Margin = 6f;
         private const float CollapsedHeight = 20f;
@@ -21,8 +21,9 @@ namespace Erth.UI {
         private const float TouchRight = 64f;   // 터치: 건설 · 일시정지 버튼 자리
 
         public RectTransform bar;
-        public Text info;
-        public Text detail;
+        public Text info;      // 예전 씬에 남은 제목 줄 (이제 쓰지 않고 숨긴다)
+        public Text detail;    // 예전 씬에 남은 설명 줄 (이제 쓰지 않고 숨긴다)
+        public BuildPopup popup;
         public BuildSlot[] slots = new BuildSlot[0];
         public Button toggle;
         public Button move;
@@ -48,8 +49,6 @@ namespace Erth.UI {
         public static BuildBarView Create(Transform parent, IReadOnlyList<BuildingSpec> buildings) {
             var view = UiKit.Stretch(parent, "Build Bar").gameObject.AddComponent<BuildBarView>();
             view.bar = UiKit.Box(view.transform, "Bar", new Vector2(0.5f, 0f), new Vector2(0f, Margin), new Vector2(MaxWidth, Height), UiKit.Panel).rectTransform;
-            view.info = Line(view.bar, "Info", -3f, 11, UiKit.Gold, "집 짓기 · 나무 6");
-            view.detail = Line(view.bar, "Detail", -18f, 10, UiKit.Paper, "집: 체력 +2/Lv");
             var grid = UiKit.Area(view.bar, "Grid", Vector2.zero, Vector2.zero, Vector2.zero);
             grid.anchorMax = new Vector2(1f, 0f);
             grid.pivot = new Vector2(0.5f, 0f);
@@ -62,6 +61,7 @@ namespace Erth.UI {
             view.EnsureToggle();
             view.EnsureMove();
             view.EnsureSlotParts();
+            view.EnsurePopup();
             return view;
         }
 
@@ -95,9 +95,9 @@ namespace Erth.UI {
             return true;
         }
 
-        /// <summary>칸마다 능력 한 줄과 작은 옮기기 표시가 없으면 만든다 (씬에 있으면 그대로). 옛 기본 높이의 칸 격자만 키운다. 더했으면 true.</summary>
+        /// <summary>칸에는 그림 + 이름 + 재고만 둔다. 예전 능력 줄과 막대 위 제목 · 설명 줄은 숨기고, 작은 옮기기 표시는 없으면 만든다. 바꿨으면 true.</summary>
         public bool EnsureSlotParts() {
-            bool changed = false;
+            bool changed = HideOldLines();
             if (slots.Length > 0) {
                 var grid = (RectTransform)slots[0].transform.parent;
                 if (Mathf.Approximately(grid.offsetMax.y - grid.offsetMin.y, OldGridHeight)) {
@@ -111,27 +111,35 @@ namespace Erth.UI {
             return changed;
         }
 
-        private static bool AddSlotParts(BuildSlot slot) {
+        private bool HideOldLines() {
             bool changed = false;
-            var rect = (RectTransform)slot.transform;
-            if (slot.ability == null) {
-                var found = rect.Find("Ability");
-                if (found == null) {
-                    PlaceName(slot.label);   // 능력 줄이 없던 옛 칸: 이름을 그림 아래로 한 번만 옮긴다 (이후 씬 값은 그대로)
-                    found = AbilityLine(rect).transform;
+            foreach (var line in new[] { info, detail }) {
+                if (line != null && line.gameObject.activeSelf) {
+                    line.gameObject.SetActive(false);
+                    changed = true;
                 }
-                slot.ability = found.GetComponent<Text>();
-                changed = true;
             }
-            if (slot.move == null) {
-                var found = rect.Find("Move");
-                slot.move = found != null ? found.GetComponent<Button>() : MoveMark(rect);
-                changed = true;
+            foreach (var slot in slots) {
+                var ability = slot.transform.Find("Ability");
+                if (ability != null && ability.gameObject.activeSelf) {
+                    ability.gameObject.SetActive(false);
+                    changed = true;
+                }
             }
             return changed;
         }
 
-        // 칸 높이 51: 그림(위 2~22) → 이름(23~33) → 능력(33~51, 두 줄)
+        private static bool AddSlotParts(BuildSlot slot) {
+            if (slot.move != null) {
+                return false;
+            }
+            var rect = (RectTransform)slot.transform;
+            var found = rect.Find("Move");
+            slot.move = found != null ? found.GetComponent<Button>() : MoveMark(rect);
+            return true;
+        }
+
+        // 칸 높이 51: 그림(위 2~22) → 이름(23~33)
         private static void PlaceName(Text label) {
             label.fontSize = 9;
             label.alignment = TextAnchor.UpperCenter;
@@ -139,19 +147,6 @@ namespace Erth.UI {
             label.rectTransform.anchorMax = Vector2.one;
             label.rectTransform.offsetMin = new Vector2(0f, -33f);
             label.rectTransform.offsetMax = new Vector2(0f, -23f);
-        }
-
-        private static Text AbilityLine(RectTransform slot) {
-            var line = UiKit.Label(slot, "Ability", new Vector2(0.5f, 1f), new Vector2(0f, -33f), new Vector2(0f, 18f), 8, TextAnchor.UpperCenter, UiKit.Paper);
-            var r = line.rectTransform;
-            r.anchorMin = new Vector2(0f, 1f);
-            r.anchorMax = new Vector2(1f, 1f);
-            r.offsetMin = new Vector2(2f, -51f);
-            r.offsetMax = new Vector2(-2f, -33f);
-            line.horizontalOverflow = HorizontalWrapMode.Wrap;
-            line.verticalOverflow = VerticalWrapMode.Overflow;
-            UiKit.SetOutline(line, false);
-            return line;
         }
 
         // 지은 건물 칸 왼쪽 위 모서리의 작은 옮기기 표시
@@ -168,10 +163,20 @@ namespace Erth.UI {
             UiKit.Square(toggle, 16f);
             EnsureMove();
             EnsureSlotParts();
+            EnsurePopup();
             if (wired) {
                 return;
             }
             wired = true;
+            popup.action.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.Build.ConfirmOwner();
+                EventSystem.current?.SetSelectedGameObject(null);
+            });
+            popup.close.onClick.AddListener(() => {
+                Sfx.Click();
+                ClosePopup();
+            });
             foreach (var slot in slots) {
                 var id = slot.buildingId;
                 slot.move.onClick.AddListener(() => {
@@ -188,10 +193,9 @@ namespace Erth.UI {
             });
         }
 
-        /// <summary>접으면 할 일 · 비용 한 줄만 남겨 놓을 자리가 보이게 한다.</summary>
+        /// <summary>접으면 얇은 줄만 남는다.</summary>
         public void SetCollapsed(bool on) {
             Collapsed = on;
-            detail.gameObject.SetActive(!on);
             if (slots.Length > 0) {
                 slots[0].transform.parent.gameObject.SetActive(!on);
             }
@@ -208,16 +212,88 @@ namespace Erth.UI {
 
         public void Show(bool on) {
             bar.gameObject.SetActive(on);
+            if (!on) {
+                ClosePopup();
+            }
         }
 
-        private static Text Line(RectTransform parent, string name, float y, int size, Color color, string text) {
-            var t = UiKit.Label(parent, name, new Vector2(0f, 1f), Vector2.zero, Vector2.zero, size, TextAnchor.UpperCenter, color, text);
-            var r = t.rectTransform;
-            r.anchorMax = new Vector2(1f, 1f);
-            r.pivot = new Vector2(0.5f, 1f);
-            r.offsetMin = new Vector2(Margin, y - 14f);
-            r.offsetMax = new Vector2(-Margin, y);
-            return t;
+        // ---------- 건물 설명 창 ----------
+        /// <summary>칸을 골라 설명 창을 열기로 했는지 (닫으면 false).</summary>
+        public bool WantsPopup { get; set; }
+        public bool IsPopupOpen => popup != null && popup.gameObject.activeSelf;
+
+        /// <summary>설명 창이 씬에 없으면 만든다 (있으면 그대로). 만들었으면 true.</summary>
+        public bool EnsurePopup() {
+            if (popup == null) {
+                var found = transform.Find(BuildPopup.ObjectName);
+                popup = found != null ? found.GetComponent<BuildPopup>() : null;
+            }
+            if (popup != null) {
+                return false;
+            }
+            popup = BuildPopup.Create(transform);
+            return true;
+        }
+
+        public void ShowPopup(BuildInfo info, Sprite picture) {
+            EnsurePopup();
+            popup.Fill(info, picture);
+            PlacePopup();
+            popup.gameObject.SetActive(true);
+        }
+
+        public void ClosePopup() {
+            WantsPopup = false;
+            if (popup != null) {
+                popup.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>막대 바로 위 가운데 (터치는 막대가 위에 있어 바로 아래). 막대 칸은 가리지 않고 화면 안에 든다.</summary>
+        public void PlacePopup() {
+            if (popup == null) {
+                return;
+            }
+            var area = (RectTransform)bar.parent;
+            var r = popup.box;
+            float width = Mathf.Min(BuildPopup.Width, area.rect.width - Margin * 2f);
+            r.sizeDelta = new Vector2(width, BuildPopup.Height);
+            if (touchLayout) {
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.anchoredPosition = new Vector2(Margin, -TouchTop - bar.sizeDelta.y - 4f);
+            } else {
+                r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
+                r.pivot = new Vector2(0.5f, 0f);
+                r.anchoredPosition = new Vector2(0f, Margin + bar.sizeDelta.y + 4f);
+            }
+        }
+
+        // 막대 · 설명 창 밖을 누르면 설명 창만 닫는다
+        private void Update() {
+            if (!IsPopupOpen || !PressedThisFrame(out var screen)) {
+                return;
+            }
+            var canvas = GetComponentInParent<Canvas>();
+            var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(bar, screen, cam)
+                && !RectTransformUtility.RectangleContainsScreenPoint(popup.box, screen, cam)) {
+                ClosePopup();
+            }
+        }
+
+        private static bool PressedThisFrame(out Vector2 screen) {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) {
+                screen = mouse.position.ReadValue();
+                return true;
+            }
+            var touch = UnityEngine.InputSystem.Touchscreen.current;
+            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame) {
+                screen = touch.primaryTouch.position.ReadValue();
+                return true;
+            }
+            screen = default;
+            return false;
         }
 
         private static BuildSlot Slot(RectTransform grid, BuildingSpec spec, int index) {
@@ -231,6 +307,7 @@ namespace Erth.UI {
             r.offsetMax = new Vector2(-1f, -1f);
 
             var label = button.GetComponentInChildren<Text>();
+            PlaceName(label);
 
             var icon = UiKit.Picture(button.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(30f, 20f), WorldArt.Building(spec.Id, 1));
             var level = UiKit.Label(button.transform, "Level", new Vector2(1f, 1f), new Vector2(-2f, -1f), new Vector2(26f, 10f), 8, TextAnchor.UpperRight, UiKit.Paper);

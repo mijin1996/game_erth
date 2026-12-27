@@ -72,7 +72,7 @@ namespace Erth.Tests.Setup {
         }
 
         [Test]
-        public void 건설_막대를_접으면_한_줄만_남고_다시_펴진다() {
+        public void 건설_막대를_접으면_얇은_줄만_남고_다시_펴진다() {
             var screen = new GameObject("screen", typeof(RectTransform), typeof(Canvas));
             try {
                 var view = BuildBarView.Create(screen.transform, TestConfig.Load().Buildings);
@@ -81,8 +81,6 @@ namespace Erth.Tests.Setup {
                 view.SetCollapsed(true);
 
                 Assert.IsFalse(grid.activeSelf, "건물 칸");
-                Assert.IsFalse(view.detail.gameObject.activeSelf, "설명");
-                Assert.IsTrue(view.info.gameObject.activeSelf, "할 일 · 비용");
                 Assert.AreEqual(20f, view.bar.sizeDelta.y);
                 Assert.AreEqual("∧", view.toggle.GetComponentInChildren<Text>().text);
 

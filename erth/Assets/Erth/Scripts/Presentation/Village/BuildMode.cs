@@ -128,6 +128,7 @@ namespace Erth.Village {
 
         public void Select(int i) {
             index = Mathf.Clamp(i, 0, Game.I.Data.Buildings.Count - 1);
+            Game.I.Hud.OpenBuildPopup();   // 고르면 바로 설명 창
             Game.I.Hud.RefreshBuildBar();
         }
 
@@ -463,6 +464,13 @@ namespace Erth.Village {
             return hits.Count > 0;
         }
 
+        /// <summary>설명 창의 짓기 · 강화 버튼과 같은 칸을 다시 눌렀을 때: 건설 중인 사람 기준으로 설치/강화.</summary>
+        public void ConfirmOwner() {
+            if (owner != null) {
+                Confirm(owner);
+            }
+        }
+
         public void Confirm(PlayerController p) {
             var g = Game.I;
             if (moving != null) {
@@ -509,49 +517,6 @@ namespace Erth.Village {
             targetY = Mathf.FloorToInt((wy + fy * 14f) / 16f) - (spec.Size == 2 && fy < -0.3f ? 1 : 0);
         }
 
-        /// <summary>건설 막대 위 안내 문구 (패턴 매칭으로 모든 경우를 처리).</summary>
-        public string Describe() {
-            var g = Game.I;
-            if (owner == null) {
-                return "";
-            }
-            var spec = g.Data.Buildings[index];
-            if (moving != null) {
-                return $"{g.Data.FindBuilding(moving.Id).Name} 옮기는 중 · 끌어다 놓기 · 옮기기 = 취소";
-            }
-            switch (CurrentPlan(owner)) {
-                case Result<BuildPlan, BuildRejection>.Success { Data: { IsRepair: true } plan }:
-                    return $"{g.Data.FindBuilding(plan.Id).Name} 수리 · {CostText(plan.Cost)}";
-                case Result<BuildPlan, BuildRejection>.Success { Data: { IsUpgrade: true } plan }:
-                    return $"{g.Data.FindBuilding(plan.Id).Name} Lv{plan.Target.Level} → {plan.Target.Level + 1} 강화 · {CostText(plan.Cost)}";
-                case Result<BuildPlan, BuildRejection>.Success { Data: var plan }:
-                    return $"{spec.Name} 짓기 · {CostText(plan.Cost)}";
-                case Result<BuildPlan, BuildRejection>.Failure { Error: { Target: { } target } r }:
-                    var tSpec = g.Data.FindBuilding(target.Id);
-                    return r.Error == BuildError.MaxLevel
-                        ? $"{tSpec.Name}: 최대 레벨이에요"
-                        : $"{tSpec.Name} Lv{target.Level} → {target.Level + 1} 강화 · {CostText(tSpec.CostAt(target.Level))} (재료 부족)";
-                case Result<BuildPlan, BuildRejection>.Failure { Error: { Error: BuildError.NotEnough } }:
-                    return $"{spec.Name} 짓기 · {CostText(spec.CostAt(0))} (재료 부족)";
-                case Result<BuildPlan, BuildRejection>.Failure { Error: { Error: BuildError.AlreadyBuilt } }:
-                    return $"{spec.Name}은(는) 이미 있어요 — 그 건물 앞에서 공격 키로 강화";
-                default:
-                    return $"{spec.Name} 짓기 · {CostText(spec.CostAt(0))}";   // 못 짓는 까닭은 가운데 붉은 경고(WarningOf)로
-            }
-        }
-
-        public static string CostText(IReadOnlyList<Cost> cost) {
-            var parts = new string[cost.Count];
-            for (int i = 0; i < cost.Count; i++) {
-                parts[i] = $"{ResName(cost[i].Res)} {cost[i].Amount}";
-            }
-            return string.Join(" · ", parts);
-        }
-
-        public static string ResName(string res) {
-            return res == "wood" ? "나무" : res == "stone" ? "돌" : res == "gold" ? "골드" : res;
-        }
-
         private void Update() {
             var g = Game.I;
             if (owner == null || g == null) {
@@ -593,7 +558,6 @@ namespace Erth.Village {
             float pulse = 0.45f + Mathf.Sin(Time.unscaledTime * 8f) * 0.1f;
             ghost.color = ok ? new Color(0.55f, 1f, 0.55f, pulse) : new Color(1f, 0.45f, 0.45f, pulse);
             PlaceArrows();
-            g.Hud.SetBuildInfo(Describe());
         }
     }
 }

@@ -18,19 +18,18 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 건물_칸마다_이름_아래에_능력_한_줄이_있고_옮기기는_지은_건물만_보인다() {
+        public void 건물_칸에는_능력_줄이_없고_옮기기는_지은_건물만_보인다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
                 var bar = Bar(host);
                 var house = bar.slots[0];
-                Assert.IsNotNull(house.ability);
                 Assert.IsNotNull(house.move);
+                Assert.IsNull(house.transform.Find("Ability"), "칸에는 그림 + 이름 + 재고만");
 
-                house.Show("집", "체력 +2/Lv", "", false);
-                Assert.AreEqual("체력 +2/Lv", house.ability.text);
+                house.Show("집", "", false);
                 Assert.IsFalse(house.move.gameObject.activeSelf, "아직 안 지은 칸에는 옮기기가 없다");
 
-                house.Show("집", "체력 +2/Lv", "Lv1", true);
+                house.Show("집", "Lv1", true);
                 Assert.IsTrue(house.move.gameObject.activeSelf);
                 Assert.AreEqual("Lv1", house.level.text);
             } finally {
@@ -39,41 +38,72 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 능력_글은_이름_아래이고_칸_안에_들어간다() {
+        public void 막대에는_제목_줄과_설명_줄이_없다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
                 var bar = Bar(host);
-                var slot = bar.slots[0];
-                var name = (RectTransform)slot.label.transform;
-                var ability = (RectTransform)slot.ability.transform;
 
-                // 칸 높이 45 안에서 위에서부터: 그림 → 이름 → 능력 (서로 겹치지 않는다)
-                Assert.LessOrEqual(name.offsetMax.y, -23f + 0.01f, "이름은 그림(위 2~22) 아래");
-                Assert.LessOrEqual(ability.offsetMax.y, name.offsetMin.y + 0.01f, "능력은 이름 아래");
-                Assert.GreaterOrEqual(ability.offsetMin.y, -51f - 0.01f, "칸 높이 안");
-                Assert.AreEqual(8, slot.ability.fontSize);
-                Assert.AreEqual(HorizontalWrapMode.Wrap, slot.ability.horizontalOverflow);
+                Assert.IsNull(bar.bar.Find("Info"));
+                Assert.IsNull(bar.bar.Find("Detail"));
+                foreach (var t in bar.bar.GetComponentsInChildren<Text>(true)) {
+                    Assert.IsFalse(t.text.Contains("F =") || t.text.Contains("Q =") || t.text.Contains("Z ="), "키 안내 없음: " + t.name);
+                }
             } finally {
                 Object.DestroyImmediate(host);
             }
         }
 
         [Test]
-        public void 능력과_옮기기_조각은_두_번_불러도_더_만들지_않는다() {
+        public void 씬에_남은_제목_설명_능력_줄은_숨기고_두_번_하지_않는다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
                 var bar = Bar(host);
-                var slot = bar.slots[0];
-                int before = slot.transform.childCount;
+                bar.info = UiKit.Label(bar.bar, "Info", Vector2.zero, Vector2.zero, Vector2.one, 11, TextAnchor.UpperLeft, Color.white, "제재소 짓기");
+                bar.detail = UiKit.Label(bar.bar, "Detail", Vector2.zero, Vector2.zero, Vector2.one, 10, TextAnchor.UpperLeft, Color.white, "F = 설치/강화");
+                var ability = UiKit.Label(bar.slots[0].transform, "Ability", Vector2.zero, Vector2.zero, Vector2.one, 8, TextAnchor.UpperLeft, Color.white, "체력 +2/Lv");
 
-                bar.EnsureSlotParts();
-                bar.EnsureSlotParts();
+                Assert.IsTrue(bar.EnsureSlotParts());
 
-                Assert.AreEqual(before, slot.transform.childCount);
-                Assert.AreEqual(1, slot.transform.Cast<Transform>().Count(c => c.name == "Ability"));
-                Assert.AreEqual(1, slot.transform.Cast<Transform>().Count(c => c.name == "Move"));
+                Assert.IsFalse(bar.info.gameObject.activeSelf);
+                Assert.IsFalse(bar.detail.gameObject.activeSelf);
+                Assert.IsFalse(ability.gameObject.activeSelf);
+                Assert.IsFalse(bar.EnsureSlotParts(), "두 번 하지 않는다");
             } finally {
                 Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void 설명_창은_막대_바로_위_가운데에_뜨고_막대_칸을_가리지_않는다() {
+            var screen = new GameObject("screen", typeof(RectTransform), typeof(Canvas));
+            try {
+                screen.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                ((RectTransform)screen.transform).sizeDelta = new Vector2(640f, 360f);
+                var bar = BuildBarView.Create(screen.transform, new[] { Spec("house", "집", "체력 +2/Lv") });
+                bar.SetTouch(false);
+                Assert.IsFalse(bar.IsPopupOpen, "처음엔 닫혀 있다");
+
+                bar.ShowPopup(BuildInfo.Of(Spec("house", "집", "체력 +2/Lv"), 0, 0, r => 0), null);
+                Canvas.ForceUpdateCanvases();
+
+                Assert.IsTrue(bar.IsPopupOpen);
+                Assert.AreEqual("집", bar.popup.title.text);
+                var popup = (RectTransform)bar.popup.transform;
+                Assert.GreaterOrEqual(popup.anchoredPosition.y, bar.bar.anchoredPosition.y + bar.bar.sizeDelta.y, "막대 위");
+                Assert.AreEqual(0f, popup.anchoredPosition.x, 0.001f, "가운데");
+                var area = (RectTransform)screen.transform;
+                var corners = new Vector3[4];
+                popup.GetWorldCorners(corners);
+                foreach (var c in corners) {
+                    var p = area.InverseTransformPoint(c);
+                    Assert.IsTrue(area.rect.Contains(new Vector2(p.x, p.y)), "화면 안");
+                }
+
+                bar.ClosePopup();
+                Assert.IsFalse(bar.IsPopupOpen);
+                Assert.IsFalse(bar.WantsPopup);
+            } finally {
+                Object.DestroyImmediate(screen);
             }
         }
 
