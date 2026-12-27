@@ -6,25 +6,24 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace Erth.Tests.UI {
-    /// <summary>선택·진행 중 표시 규칙: 테두리 없이 노란 채움(#ffd23f) + 어두운 글(#2a2210) + 아래 한 단계 어두운 노랑 띠(#d9a82e).</summary>
+    /// <summary>선택·진행 중 표시 규칙: 테두리 · 띠 없이 평평한 노란 채움(#ffd23f) + 어두운 글(#2a2210).</summary>
     public class SelectLookTests {
         private static bool Same(Color a, string hex) {
             return Color.Lerp(a, Pal.Hex(hex), 0f) == Pal.Hex(hex);
         }
 
-        private static Image[] Bands(Transform host) {
-            return host.Cast<Transform>().Where(c => c.name == UiKit.SelectBandName).Select(c => c.GetComponent<Image>()).ToArray();
+        private static int Bands(Transform host) {
+            return host.Cast<Transform>().Count(c => c.name.Contains("Band") || c.name.Contains("Edge"));
         }
 
         [Test]
-        public void 선택_색은_노란_채움_어두운_글_어두운_노랑_띠다() {
+        public void 선택_색은_노란_채움과_어두운_글이다() {
             Assert.IsTrue(Same(UiKit.SelectFill, "#ffd23f"));
             Assert.IsTrue(Same(UiKit.SelectText, "#2a2210"));
-            Assert.IsTrue(Same(UiKit.SelectBand, "#d9a82e"));
         }
 
         [Test]
-        public void 강조는_노란_채움과_어두운_글과_아래_띠이고_테두리는_없고_끄면_원래대로다() {
+        public void 강조는_노란_채움과_어두운_글이고_띠도_테두리도_없고_끄면_원래대로다() {
             var go = new GameObject("host", typeof(RectTransform));
             try {
                 var b = UiKit.MakeButton(go.transform, "b", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80f, 24f), "x", null);
@@ -33,25 +32,17 @@ namespace Erth.Tests.UI {
                 UiKit.Highlight(b, true);
                 Assert.AreEqual(UiKit.SelectFill, b.image.color);
                 Assert.AreEqual(UiKit.SelectText, text.color);
-                var bands = Bands(b.transform);
-                Assert.AreEqual(1, bands.Length, "띠는 하나만");
-                Assert.IsTrue(bands[0].gameObject.activeSelf);
-                Assert.AreEqual(UiKit.SelectBand, bands[0].color);
-                var r = bands[0].rectTransform;
-                Assert.AreEqual(0f, r.anchorMax.y, 0.0001f, "칸 아래쪽");
-                Assert.AreEqual(UiKit.SelectBandHeight, r.offsetMax.y, 0.001f);
-                Assert.AreEqual(0, b.transform.Cast<Transform>().Count(c => c.name == "Select Edge"), "테두리 줄 없음");
+                Assert.AreEqual(0, Bands(b.transform), "띠 · 테두리 없음");
 
                 UiKit.Highlight(b, false);
                 Assert.AreEqual(UiKit.Theme.ghostButton, b.image.color);
-                Assert.IsFalse(bands[0].gameObject.activeSelf);
             } finally {
                 Object.DestroyImmediate(go);
             }
         }
 
         [Test]
-        public void 고른_카드는_노란_채움과_어두운_글과_아래_띠이고_놓으면_돌아온다() {
+        public void 고른_카드는_노란_채움과_어두운_글이고_놓으면_돌아온다() {
             var go = new GameObject("host", typeof(RectTransform));
             try {
                 var b = UiKit.MakeButton(go.transform, "card", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 28f), "계속하기", null);
@@ -64,11 +55,10 @@ namespace Erth.Tests.UI {
 
                 Assert.AreEqual(UiKit.SelectFill, b.image.color);
                 Assert.AreEqual(UiKit.SelectText, text.color);
-                Assert.AreEqual(1, Bands(b.transform).Count(x => x.gameObject.activeSelf));
+                Assert.AreEqual(0, Bands(b.transform));
                 card.SetSelected(false);
                 Assert.AreEqual(before, b.image.color);
                 Assert.AreEqual(textBefore, text.color);
-                Assert.AreEqual(0, Bands(b.transform).Count(x => x.gameObject.activeSelf));
             } finally {
                 Object.DestroyImmediate(go);
             }

@@ -239,7 +239,6 @@ namespace Erth.UI {
         private void MarkSwatch(LookOption o, bool on) {
             var img = o.GetComponent<Image>();
             img.color = Pal.Hex(CreatorSteps.Colors(o.part, spec)[o.value]);
-            UiKit.SetSelectBand(o.transform, on);   // 색 칸은 채움을 바꿀 수 없어 아래 노란 띠로 표시
             var old = o.GetComponent<Outline>();
             if (old != null) {
                 old.enabled = false;

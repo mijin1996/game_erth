@@ -38,7 +38,6 @@ namespace Erth.UI {
         public Button[] buttons;
 
         [Header("가까이 가면 뜨는 키 안내 (하이어라키에서 고치기)")]
-        public RectTransform frame;       // 물건을 두르는 빛
         public RectTransform bubble;      // 머리 위 말풍선
         public RectTransform attackRow, elementRow;
         public Image attackCap, elementCap;
@@ -62,6 +61,7 @@ namespace Erth.UI {
                 var canvas = UiKit.MakeCanvas(transform, "LifeCanvas", 61);
                 CreateLayout(canvas.transform);
             }
+            RemoveOldFrame(root.transform.parent);
             if (bubble == null) {
                 CreatePrompt(root.transform.parent);   // 예전에 놓은 화면에는 안내만 더한다
             }
@@ -111,37 +111,26 @@ namespace Erth.UI {
             CreatePrompt(canvas);
         }
 
-        public const float PromptEdgeWidth = 1f;
-        public const float PromptEdgeAlpha = 0.4f;
+        /// <summary>키 안내 조각: 머리 위 말풍선(키 + 할 일 두 줄). 물건을 두르는 틀은 그리지 않는다.</summary>
+        private const string OldFrameName = "Prompt Frame";
 
-        /// <summary>대상 테두리 색 — 연한 푸른 흰색, 반투명, 깜빡이지 않는다 (시간 값은 받지만 쓰지 않는다).</summary>
-        public static Color PromptEdgeColor(float time) {
-            return new Color(0.9f, 0.94f, 1f, PromptEdgeAlpha);
+        /// <summary>예전 씬에 구워진 노란 틀을 치운다 (이제 틀은 그리지 않는다).</summary>
+        private static void RemoveOldFrame(Transform canvas) {
+            var old = canvas.Find(OldFrameName);
+            if (old != null) {
+                Object.DestroyImmediate(old.gameObject);
+            }
         }
 
-        /// <summary>키 안내 조각: 물건을 두르는 테두리와 머리 위 말풍선(키 + 할 일 두 줄).</summary>
         public void CreatePrompt(Transform canvas) {
             var center = new Vector2(0.5f, 0.5f);
-            frame = UiKit.Area(canvas, "Prompt Frame", center, Vector2.zero, new Vector2(40f, 48f));
-            Edge("Top", new Vector2(0f, 1f), Vector2.one, new Vector2(0f, PromptEdgeWidth));
-            Edge("Bottom", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, PromptEdgeWidth));
-            Edge("Left", Vector2.zero, new Vector2(0f, 1f), new Vector2(PromptEdgeWidth, 0f));
-            Edge("Right", new Vector2(1f, 0f), Vector2.one, new Vector2(PromptEdgeWidth, 0f));
+            RemoveOldFrame(canvas);
             var box = UiKit.Box(canvas, "Prompt Bubble", center, Vector2.zero, new Vector2(150f, 44f), UiKit.Panel);
             box.raycastTarget = false;
             bubble = box.rectTransform;
             bubble.pivot = new Vector2(0.5f, 0f);
             attackRow = Row("Attack Row", -3f, out attackCap, out attackKey, out attackText);
             elementRow = Row("Element Row", -23f, out elementCap, out elementKey, out elementText);
-        }
-
-        private void Edge(string name, Vector2 min, Vector2 max, Vector2 size) {
-            var r = UiKit.Area(frame, name, min, Vector2.zero, size);
-            r.anchorMax = max;
-            r.pivot = (min + max) / 2f;
-            var img = r.gameObject.AddComponent<Image>();
-            img.color = PromptEdgeColor(0f);
-            img.raycastTarget = false;
         }
 
         /// <summary>키 조각(E · F)이 말풍선에 꽉 끼지 않게. 처음 크기일 때만 줄인다.</summary>
@@ -171,7 +160,6 @@ namespace Erth.UI {
         }
 
         private void HidePrompt() {
-            frame.gameObject.SetActive(false);
             bubble.gameObject.SetActive(false);
         }
 
@@ -182,10 +170,7 @@ namespace Erth.UI {
                 HidePrompt();
                 return;
             }
-            frame.gameObject.SetActive(true);
             bubble.gameObject.SetActive(true);
-            frame.anchoredPosition = (min + max) / 2f;
-            frame.sizeDelta = max - min;
             bubble.anchoredPosition = new Vector2((min.x + max.x) / 2f, max.y + 4f);
 
             bool touch = Game.I.TouchControls.Enabled;

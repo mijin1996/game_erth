@@ -126,18 +126,16 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 고른_카드는_노란_채움_띠와_살짝_커지고_놓으면_돌아온다() {
+        public void 고른_카드는_노란_채움과_살짝_커지고_놓으면_돌아온다() {
             var root = new GameObject("t", typeof(RectTransform));
             try {
                 var button = UiKit.MakeButton(root.transform, "b", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 30f), "설정", null, false);
                 var card = CardButton.Apply(button, "settings", Color.cyan);
                 Assert.AreSame(card, CardButton.Apply(button, "settings", Color.cyan));   // 두 번 만들지 않는다
-                Assert.IsNull(button.transform.Find(UiKit.SelectBandName));
                 card.SetSelected(true);
-                Assert.IsTrue(button.transform.Find(UiKit.SelectBandName).gameObject.activeSelf);
+                Assert.IsNull(button.transform.Find("Select Band"), "띠 없음");
                 Assert.AreEqual(CardButton.SelectedScale, button.transform.localScale.x, 0.001f);
                 card.SetSelected(false);
-                Assert.IsFalse(button.transform.Find(UiKit.SelectBandName).gameObject.activeSelf);
                 Assert.AreEqual(1f, button.transform.localScale.x, 0.001f);
             } finally {
                 Object.DestroyImmediate(root);

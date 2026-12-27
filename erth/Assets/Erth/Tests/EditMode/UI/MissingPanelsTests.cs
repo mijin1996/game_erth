@@ -91,7 +91,7 @@ namespace Erth.Tests.UI {
                 Assert.AreEqual(Color.white, now.Find("Now Title").GetComponent<Text>().color);
                 var page2 = Deep(row, "Page 2");
                 Assert.AreEqual(UiKit.SelectFill, page2.GetComponent<Image>().color, "지금 이야기 칸은 노란 채움");
-                Assert.AreEqual(1, page2.Cast<Transform>().Count(c => c.name == UiKit.SelectBandName), "아래 띠 하나");
+                Assert.AreEqual(0, page2.Cast<Transform>().Count(c => c.name.Contains("Band")), "띠 없음");
                 Assert.AreEqual(UiKit.SelectText, page2.Cast<Transform>().First(c => c.name == "Name").GetComponent<Text>().color);
                 Assert.AreEqual(0, page2.Cast<Transform>().Count(c => c.name.Contains("Edge")), "테두리 없음");
                 Assert.AreNotEqual(UiKit.SelectFill, Deep(row, "Page 1").GetComponent<Image>().color, "끝낸 칸은 노랑이 아니다");

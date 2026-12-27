@@ -104,7 +104,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 고른_건설_칸은_노란_채움과_어두운_글과_아래_띠이고_테두리는_없다() {
+        public void 고른_건설_칸은_노란_채움과_어두운_글이고_띠도_테두리도_없다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
                 var bar = Bar(host);
@@ -113,15 +113,11 @@ namespace Erth.Tests.UI {
 
                 slot.SetSelected(true);
                 Assert.AreEqual(UiKit.SelectFill, image.color);
-                var bands = slot.transform.Cast<Transform>().Where(c => c.name == UiKit.SelectBandName).ToList();
-                Assert.AreEqual(1, bands.Count);
-                Assert.IsTrue(bands[0].gameObject.activeSelf);
-                Assert.AreEqual(UiKit.SelectBand, bands[0].GetComponent<Image>().color);
+                Assert.AreEqual(0, slot.transform.Cast<Transform>().Count(c => c.name.Contains("Band")), "띠 없음");
                 Assert.AreEqual(0, slot.transform.Cast<Transform>().Count(c => c.name.Contains("Edge")), "테두리 없음");
 
                 slot.SetSelected(false);
                 Assert.AreEqual(UiKit.Theme.ghostButton, image.color);
-                Assert.IsFalse(bands[0].gameObject.activeSelf);
             } finally {
                 Object.DestroyImmediate(host);
             }

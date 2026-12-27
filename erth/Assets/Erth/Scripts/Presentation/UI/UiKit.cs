@@ -265,12 +265,11 @@ namespace Erth.UI {
             Highlight(b, false);
         }
 
-        /// <summary>고른 것 = 노란 채움 + 어두운 글 + 아래 띠 (건설 막대 등). 나머지 = 어두운 버튼.</summary>
+        /// <summary>고른 것 = 노란 채움 + 어두운 글 (건설 막대 등). 나머지 = 어두운 버튼.</summary>
         public static void Highlight(Button b, bool on) {
             if (b.image != null) {   // 그림이 비어도 다른 UI 만들기를 막지 않는다
                 b.image.color = on ? SelectFill : Theme.ghostButton;
             }
-            SetSelectBand(b.transform, on);
             var t = b.GetComponentInChildren<Text>();
             if (t != null) {
                 t.color = on ? SelectText : Theme.ghostText;
@@ -278,30 +277,9 @@ namespace Erth.UI {
             }
         }
 
-        // ---------- 선택 · 진행 중 표시 규칙: 테두리 없이 노란 채움 + 어두운 글 + 아래 한 단계 어두운 띠 ----------
-        public const string SelectBandName = "Select Band";
-        public const float SelectBandHeight = 2f;
+        // ---------- 선택 · 진행 중 표시 규칙: 테두리 · 띠 없이 평평한 노란 채움 + 어두운 글 ----------
         public static readonly Color SelectFill = Pal.Hex("#ffd23f");
         public static readonly Color SelectText = Pal.Hex("#2a2210");
-        public static readonly Color SelectBand = Pal.Hex("#d9a82e");
-
-        /// <summary>칸 아래쪽의 어두운 노랑 띠를 켜고 끈다 (처음 켤 때 한 번만 만든다).</summary>
-        public static void SetSelectBand(Transform host, bool on) {
-            var found = host.Find(SelectBandName);
-            if (found != null) {
-                found.gameObject.SetActive(on);
-                return;
-            }
-            if (!on) {
-                return;
-            }
-            var band = Fill(host, SelectBandName, SelectBand);
-            band.raycastTarget = false;
-            band.rectTransform.anchorMin = Vector2.zero;
-            band.rectTransform.anchorMax = new Vector2(1f, 0f);
-            band.rectTransform.offsetMin = Vector2.zero;
-            band.rectTransform.offsetMax = new Vector2(0f, SelectBandHeight);
-        }
 
         public static void SetOutline(Text t, bool on) {
             var o = t.GetComponent<Outline>();

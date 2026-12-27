@@ -176,9 +176,6 @@ namespace Erth.UI {
                 nowMarked |= isNow;
                 var card = UiKit.Box(pageRow, "Page " + (i + 1), Center, cells[i].pos - StoryBookLayout.PageRowPos, cells[i].size, isNow ? UiKit.SelectFill : done ? DoneBack : Back);
                 card.raycastTarget = false;
-                if (isNow) {
-                    UiKit.SetSelectBand(card.transform, true);   // 지금 이야기 = 노란 채움 + 아래 띠, 테두리 없음
-                }
                 // 번호는 두지 않는다 — 끝낸 이야기만 ✓, 이름은 칸 가운데
                 if (done) {
                     var check = Line(card.transform, "Check", new Vector2(0f, cells[i].size.y * 0.5f - 11f), new Vector2(cells[i].size.x, 16f), 14, TextAnchor.MiddleCenter, UiKit.Good, "✓");

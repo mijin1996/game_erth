@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Erth.UI {
     /// <summary>
     /// 메뉴 카드 모양 — 평면 색 바탕 + 왼쪽 아이콘 자리 + 이름 한 줄.
-    /// 고른 카드는 노란 채움 + 어두운 글 + 아래 띠로 바뀌며 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
+    /// 고른 카드는 노란 채움 + 어두운 글로 바뀌며 살짝 커지고, 못 쓰는 카드는 어둡다. 아이콘 그림(ui_card_이름)이 없으면 색 조각이 대신한다.
     /// </summary>
     public sealed class CardButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler {
         public const float SelectedScale = 1.04f;
@@ -159,7 +159,6 @@ namespace Erth.UI {
                 label.color = on ? UiKit.SelectText : baseText;
                 UiKit.SetOutline(label, !on);
             }
-            UiKit.SetSelectBand(transform, on);
             transform.localScale = on ? Vector3.one * SelectedScale : Vector3.one;
         }
     }

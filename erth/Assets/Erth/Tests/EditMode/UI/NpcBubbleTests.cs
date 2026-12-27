@@ -42,5 +42,21 @@ namespace Erth.Tests.UI {
                 SpriteStore.Clear();
             }
         }
+
+        [Test]
+        public void 말_걸_수_있는_주민은_가까이_가도_느낌표_말풍선이_남는다() {
+            Assert.IsTrue(Npc.ShowsMarker(true));
+            Assert.IsFalse(Npc.ShowsMarker(false));
+            Assert.IsTrue(Npc.MarkerIsNotice(false, true), "가까이 가면 '!' 그림");
+            Assert.IsFalse(Npc.MarkerIsNotice(false, false), "멀리선 일반 말풍선");
+            Assert.IsTrue(Npc.MarkerIsNotice(true, false), "새 소식은 늘 '!'");
+        }
+
+        [Test]
+        public void 말_걸기_글자는_말풍선과_겹치지_않게_할_말_없는_주민에게만_뜬다() {
+            Assert.IsFalse(Npc.ShowsPromptText(true, true));
+            Assert.IsTrue(Npc.ShowsPromptText(false, true));
+            Assert.IsFalse(Npc.ShowsPromptText(false, false));
+        }
     }
 }

@@ -20,6 +20,8 @@ namespace Erth.Story {
         private SpriteRenderer marker;
         private TextMesh prompt;
         private float fps = 1.6f;
+        private bool hasNotice;
+        private bool near;
 
         public static Npc Create(Transform parent, string id, Sprite[] frames, Vector2 pos, float markerHeight) {
             var go = new GameObject("Npc_" + id);
@@ -74,8 +76,19 @@ namespace Erth.Story {
 
         /// <summary>새 소식이 있는 주민은 '!' 말풍선, 아니면 일반 말풍선.</summary>
         public bool HasNotice {
-            set => marker.sprite = MarkerSprite(value);
+            set {
+                hasNotice = value;
+                marker.sprite = MarkerSprite(MarkerIsNotice(hasNotice, false));
+            }
         }
+
+        /// <summary>말 걸 수 있는 주민은 가까이 가면 '!' 알림 말풍선으로 바뀐다.</summary>
+        public static bool MarkerIsNotice(bool hasNotice, bool isNear) => hasNotice || isNear;
+
+        /// <summary>'!' 는 가까이 가도 사라지지 않는다. 말 걸 게 없는 주민만 "말 걸기" 글자를 쓴다.</summary>
+        public static bool ShowsMarker(bool wants) => wants;
+
+        public static bool ShowsPromptText(bool wants, bool isNear) => isNear && !wants;
 
         public void SetFrames(Sprite[] newFrames) {
             frames = newFrames;
@@ -92,12 +105,13 @@ namespace Erth.Story {
         private void Update() {
             var g = Game.I;
             body.sprite = frames[Mathf.FloorToInt(Time.time * fps) % frames.Length];
-            bool near = false;
+            near = false;
             if (g != null && g.Players[0] != null) {
                 near = IsNear(g.Players[0].Position) || (!g.Players[1].Hidden && !g.Players[1].IsAi && IsNear(g.Players[1].Position));
             }
-            prompt.gameObject.SetActive(near);
-            marker.enabled = Wants && !near;   // 나타나고 사라질 뿐 움직이지 않는다
+            prompt.gameObject.SetActive(ShowsPromptText(Wants, near));
+            marker.enabled = ShowsMarker(Wants);   // 나타나고 사라질 뿐 움직이지 않는다
+            marker.sprite = MarkerSprite(MarkerIsNotice(hasNotice, near && Wants));
         }
     }
 }
