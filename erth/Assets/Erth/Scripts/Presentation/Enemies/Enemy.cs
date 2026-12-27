@@ -234,7 +234,7 @@ namespace Erth.Enemies {
             if (state == State.Charge) {
                 if ((stateTimer -= dt) <= 0f) {
                     bool rage = Hp < Def.Hp / 2;
-                    g.Fx.Play("muzzle", Position, 0f, null, Palette);
+                    g.Fx.Play("muzzle", Position, 0f, null, Palette, Erth.Fx.SoundBank.Cannon);   // 바다 보스의 대포
                     if (SeaCombatService.AttackOf(phase) == TurtleAttack.Wave) {
                         SeaStrikes.Wave(Position, Vector2.left, Def.BulletSpeed * Map.Px * (rage ? 1.3f : 1f));
                     } else {

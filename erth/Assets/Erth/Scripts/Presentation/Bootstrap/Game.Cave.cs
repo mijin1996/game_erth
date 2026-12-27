@@ -33,6 +33,7 @@ namespace Erth {
         private int caveWaveIndex, caveSpawned;
         private float caveSeconds, caveSpawnTimer, caveHintTimer;
         private bool caveLooted;
+        private bool caveTrapWasOn;
 
         public bool IsInCave => IsAway && CaveService.IsRoom(regions.CurrentId);
 
@@ -117,12 +118,14 @@ namespace Erth {
                 caveSpotsUsed.Add(false);
             }
             caveSeconds = 0f;
+            caveTrapWasOn = false;
             caveSpawned = 0;
             caveWaveIndex = 0;
             caveSpawnTimer = CaveWaveDelay;
             int total = room.Kind == CaveRoomKind.Fight ? EarlyProtectionService.Cap(CaveService.Monsters(Data.Cave, CurrentThreat), IsEarlyProtected) : 0;
             caveWaves = room.Kind == CaveRoomKind.Fight ? CaveService.Waves(room, total) : new int[0];
             if (room.Kind == CaveRoomKind.Boss) {
+                Sfx.Play(Erth.Fx.SoundBank.CaveBoss);
                 SpawnCaveBosses(room);
             }
             if (room.Kind == CaveRoomKind.Fight && total == 0 || room.Kind == CaveRoomKind.Gather && room.Spots.Count == 0) {
@@ -203,6 +206,10 @@ namespace Erth {
             bool isOn = CaveService.IsTrapOn(Data.Cave, caveSeconds);
             bool isWarn = !isOn && CaveService.IsTrapOn(Data.Cave, caveSeconds + CaveTrapWarn);
             caveView.SetTrap(isOn ? 2 : isWarn ? 1 : 0);
+            if (isOn && !caveTrapWasOn) {
+                Sfx.Play(Erth.Fx.SoundBank.CaveSpike);   // 가시가 솟는 순간
+            }
+            caveTrapWasOn = isOn;
             if (!isOn) {
                 return;
             }
@@ -268,7 +275,7 @@ namespace Erth {
         }
 
         private void UseCaveSpot(CaveRoomSpec room, int index, Vector2 at) {
-            Sfx.Play("coin");
+            Sfx.Play(room.Rule == CaveRules.Chest ? Erth.Fx.SoundBank.CaveChest : room.Rule == CaveRules.Spring && index == 0 ? Erth.Fx.SoundBank.CaveSpring : "coin");
             if (room.Rule == CaveRules.Chest) {
                 for (int c = 0; c < CaveChestCoins; c++) {
                     Pickup.Spawn(at + Random.insideUnitCircle * 0.5f, "gold", Mathf.RoundToInt(CaveChestGold / CaveChestCoins));
@@ -290,7 +297,7 @@ namespace Erth {
         private void OpenCaveDoor() {
             caveRun = caveRun.Clear();
             caveView.SetDoorOpen(true);
-            Sfx.Play("page");
+            Sfx.Play(Erth.Fx.SoundBank.CaveDoor);
             if (caveRun.IsLast) {
                 GiveCaveLoot();
                 Hud.Toast("방을 모두 지나왔어요! 문으로 나가요");
