@@ -159,10 +159,15 @@ namespace Erth {
 
         private void UpdateRegions() {
             if (!IsAway) {
+                UpdateCaveHint(Time.deltaTime);
                 return;
             }
             if (RegionService.MustReturn(regions, Phase)) {
                 MoveToRegion(regions.MoveTo(RegionState.HomeId), Data.Regions.Home.Landing, "노을이 져요 — 배가 섬으로 데려다 줘요");
+                return;
+            }
+            if (IsInCave) {
+                UpdateCave(Time.deltaTime);
                 return;
             }
             UpdateSeaMonsters(CurrentRegion);
@@ -230,7 +235,7 @@ namespace Erth {
         }
 
         public bool TryRegionInteract(PlayerController p, Vector2? click) {
-            return TryFerry(p, click) || TryRegionNpc(p, click);
+            return TryFerry(p, click) || TryRegionNpc(p, click) || TryCaveInteract(p, click);
         }
 
         private bool TryRegionNpc(PlayerController p, Vector2? click) {

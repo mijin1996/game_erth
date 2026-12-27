@@ -76,7 +76,7 @@ namespace Erth.World {
                 return;
             }
             var spec = g.Data.DayNight.Clock;
-            if (g.Running && !g.Paused) {
+            if (g.Running && !g.Paused && g.IsClockRunning) {
                 int day = Clock.Day;
                 Clock = DayClockService.Advance(Clock, Time.deltaTime, spec);
                 if (Clock.Day != day) {

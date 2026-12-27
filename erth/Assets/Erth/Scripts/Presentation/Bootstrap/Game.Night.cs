@@ -100,6 +100,9 @@ namespace Erth {
                 FailInvasion();
                 RespawnAll(true);
                 DayNight.Sleep();
+            } else if (IsInCave) {
+                EndCaveByWipe();   // 동굴에서 쓰러지면 마을에서 일어나고 골드 10%를 잃는다 (얻은 재료는 남는다)
+                RespawnAll(true);
             } else if (IsFinalFight) {
                 RetryFinal();
             } else if (IsRegionBossFight) {

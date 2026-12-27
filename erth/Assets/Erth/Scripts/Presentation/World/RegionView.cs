@@ -65,6 +65,9 @@ namespace Erth.World {
             flatAsh = Flat(Ash);   // 재의 왕국 타일 그림이 없을 때의 평면 색
             flatSnow = Flat(Snow);   // 눈 타일 그림이 없을 때의 평면 색
             foreach (var region in g.Data.Regions.List) {
+                if (CaveService.IsRoom(region.Id)) {
+                    continue;   // 동굴 방은 들어갈 때 CaveRoomView 가 만든다
+                }
                 if (region.Land != null && region.Land.Count > 0) {
                     BuildGround(g, region);
                 }
@@ -73,7 +76,7 @@ namespace Erth.World {
                     BuildVeil(g, region);
                 }
                 foreach (var target in g.Data.Regions.List) {
-                    var dock = target.Id == region.Id ? null : RegionService.DockFor(g.Data.Regions, region, target);
+                    var dock = target.Id == region.Id || CaveService.IsRoom(target.Id) ? null : RegionService.DockFor(g.Data.Regions, region, target);
                     if (dock != null && IsPierBetween(region, target)) {
                         BuildPier(g, region, target, dock);
                     }

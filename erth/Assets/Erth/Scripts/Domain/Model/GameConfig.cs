@@ -39,7 +39,9 @@ namespace Erth.Domain.Model {
     public sealed record EnemySpec(string Id, string Name, int Hp, float Speed, float AggroRange, float LoseRange,
         float ShootRange, float ShootInterval, float ChargeSeconds, BulletPattern Pattern, float BulletSpeed,
         int ContactDamage, int Gold, string WeakTo = "", float WeakScale = 1f, string BulletArt = "") {
-        public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss || IsMarketBoss || IsFestivalBoss || IsFinalBoss;
+        public bool IsBoss => Pattern == BulletPattern.BossCycle || IsSeaBoss || IsMarketBoss || IsFestivalBoss || IsFinalBoss || IsCaveBoss;
+        /// <summary>틈새 동굴의 중간 보스(거대 잿방울 · 쌍둥이 도깨비불): 지역 보스가 아니라 방을 끝낸다.</summary>
+        public bool IsCaveBoss => Pattern == BulletPattern.CaveCycle;
         public bool IsSeaBoss => Pattern == BulletPattern.TurtleCycle;
         public bool IsMarketBoss => Pattern == BulletPattern.ScaleCycle;
         public bool IsFestivalBoss => Pattern == BulletPattern.ClownCycle;
@@ -130,7 +132,7 @@ namespace Erth.Domain.Model {
         IReadOnlyList<BranchSpec> Branches, IReadOnlyList<DifficultySpec> Difficulties,
         IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones, RegionsSpec Regions, IReadOnlyList<VolumeSpec> Volumes,
         ScaleSpec Scale, LightSpec Light, IReadOnlyList<PatternSpec> Patterns, FinaleSpec Finale,
-        HomeSpec Home, IReadOnlyList<FurnitureSpec> Furniture) {
+        HomeSpec Home, IReadOnlyList<FurnitureSpec> Furniture, CaveSpec Cave) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

@@ -53,6 +53,7 @@ namespace Erth.Data.Mapper {
         }
 
         public static GameConfig ToModel(this GameDataDto d) {
+            var cave = Cave(d.cave);
             return new GameConfig(
                 d.version,
                 d.world.ToModel(),
@@ -71,10 +72,10 @@ namespace Erth.Data.Mapper {
                 Difficulties(d.difficulties),
                 Neighbors(d.neighbors),
                 Zones(d.zones),
-                Regions(d.regions, d.world),
+                WithCaveRooms(Regions(d.regions, d.world), cave),
                 Volumes(d.volumes),
                 Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale),
-                Home(d.home), Furniture(d.furniture));
+                Home(d.home), Furniture(d.furniture), cave);
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -148,6 +149,32 @@ namespace Erth.Data.Mapper {
             }
             return new RegionsSpec(list);
         }
+
+        // cave 가 없는 옛 데이터는 동굴 없이
+        private static CaveSpec Cave(CaveDto d) {
+            if (d == null) {
+                return CaveSpec.None;
+            }
+            var rooms = Map(d.rooms, r => new CaveRoomSpec(r.id, r.name, Parse(r.kind, CaveRoomKind.Fight), r.rule ?? "",
+                Math.Max(1, r.width), Math.Max(1, r.height), Point(r.entry), Point(r.door), Map(r.land, Rect),
+                Map(r.spawns, Point), r.enemies ?? Array.Empty<string>(), Map(r.traps, Rect), Map(r.spots, Point),
+                r.boss ?? "", Math.Max(1, r.bossCount)));
+            var rewards = Map(d.rewards, r => new CaveRewardSpec(Parse(r.level, ThreatLevel.Calm), Math.Max(0, r.monsters),
+                Math.Max(0, r.gold), Math.Max(0, r.rare), r.blueprint));
+            return new CaveSpec(rooms, rewards, d.trapOnSeconds > 0f ? d.trapOnSeconds : 1f, Math.Max(0f, d.trapOffSeconds),
+                Math.Max(0, d.trapDamage));
+        }
+
+        // 동굴 방은 지역 목록 뒤에 붙는다: 걷기 · 위치 계산을 다른 지역과 같은 길로 쓰려고
+        private static RegionsSpec WithCaveRooms(RegionsSpec regions, CaveSpec cave) {
+            var list = new List<RegionSpec>(regions.List);
+            foreach (var r in cave.Rooms) {
+                list.Add(new RegionSpec(r.Id, r.Name, r.Width, r.Height, r.Entry, Land: r.Land, Ground: CaveGround));
+            }
+            return new RegionsSpec(list);
+        }
+
+        private const string CaveGround = "cave";
 
         // 보스 자리는 있는데 보스 이름이 없던 옛 데이터(바다)는 파도 거북
         private static string BossEnemyOf(RegionDto r) {
