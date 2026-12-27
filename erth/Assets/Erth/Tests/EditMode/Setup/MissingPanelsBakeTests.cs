@@ -27,6 +27,8 @@ namespace Erth.Tests.Setup {
                 Assert.IsNotNull(menus.settings.transform.Find(Overlays.ControlsButtonName), "설정의 조작 안내 줄");
                 Assert.IsNotNull(menus.pause.transform.Find(Overlays.FriendsButtonName), "일시정지의 이웃 카드");
                 Assert.IsNotNull(menus.canvas.transform.Find(Overlays.FriendsPanelName), "이웃 창");
+                Assert.IsNotNull(menus.sleep.transform.Find(Overlays.HomeEnterButtonName), "집 앞 창의 집 안으로 버튼");
+                Assert.IsNotNull(menus.canvas.transform.Find(Overlays.HomePanelName), "집 창");
 
                 int before = scene.GetRootGameObjects().Sum(o => o.GetComponentsInChildren<Transform>(true).Length);
                 Assert.IsFalse(MissingPanelsMenu.Create(scene), "두 번째는 바꿀 것이 없다");
