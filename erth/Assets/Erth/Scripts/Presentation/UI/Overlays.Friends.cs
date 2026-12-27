@@ -44,6 +44,24 @@ namespace Erth.UI {
             return created;
         }
 
+        /// <summary>실행 때만 만들어지던 메뉴 조각(카드 · 줄 · 창)을 한꺼번에 놓는다. 씬에 있는 것은 그대로 두고 빠진 것만 만든다. 만든 것이 있으면 true.</summary>
+        public bool EnsurePieces(Transform canvasT) {
+            int before = canvasT.GetComponentsInChildren<Transform>(true).Length;
+            EnsureMorningButton();
+            EnsureBigGoal();
+            EnsureDexButton();
+            EnsurePhotoButton();
+            EnsureDifficultyButton();
+            EnsureControlsButton();
+            EnsureFriendsButton();
+            EnsureFriends(canvasT);
+            EnsureBranchButton();
+            EnsureTalentButton();
+            EnsureSummaryCard();
+            EnsureRecord(canvasT);
+            return canvasT.GetComponentsInChildren<Transform>(true).Length != before;
+        }
+
         private void OpenFriends() {
             var g = Game.I;
             if (g == null) {

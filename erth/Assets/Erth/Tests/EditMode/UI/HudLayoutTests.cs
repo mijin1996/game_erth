@@ -304,10 +304,22 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 편지는_의뢰가_없어도_보이되_어둡다() {
-            Assert.AreEqual(1f, Hud.MailAlpha(true), 0.001f);
-            Assert.Less(Hud.MailAlpha(false), 0.5f);
-            Assert.Greater(Hud.MailAlpha(false), 0f);
+        public void 편지는_의뢰가_없어도_흐려지지_않고_씬에_구운_색_그대로다() {
+            var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            Assert.IsNull(typeof(Hud).GetMethod("MailAlpha", flags), "편지를 흐리게 하는 규칙은 없다");
+            Assert.IsNull(typeof(Hud).GetField("MailDimAlpha", flags));
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Play.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+            try {
+                var hud = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<Hud>(true)).First();
+                foreach (var group in hud.questButton.GetComponentsInParent<CanvasGroup>(true).Concat(hud.questButton.GetComponentsInChildren<CanvasGroup>(true))) {
+                    Assert.AreEqual(1f, group.alpha, 0.0001f, "씬에 흐린 알파가 저장돼 있다: " + group.name);
+                }
+                foreach (var image in hud.questButton.GetComponentsInChildren<Image>(true).Where(i => i.name == "Mail Icon")) {
+                    Assert.AreEqual(1f, image.color.a, 0.0001f);
+                }
+            } finally {
+                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+            }
         }
 
         [Test]

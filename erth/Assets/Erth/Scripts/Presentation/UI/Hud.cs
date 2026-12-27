@@ -180,13 +180,14 @@ namespace Erth.UI {
                 recordButton = UiKit.MakeButton(parent, RecordButtonName, settings.anchorMin,
                     settings.anchoredPosition - new Vector2(size.x + RecordGap, 0f), size, "", null);
             }
-            if (Deep(recordButton.transform, RecordIconName) == null) {
+            bool iconAdded = Deep(recordButton.transform, RecordIconName) == null;
+            if (iconAdded) {
                 UiKit.SetButtonText(recordButton, "");
                 var sprite = SpriteStore.Find("ui_card_book");
                 var icon = UiKit.Picture(recordButton.transform, RecordIconName, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RecordIconSize, RecordIconSize), sprite != null ? sprite : WorldArt.Pixel());
                 icon.raycastTarget = false;
             }
-            return created;
+            return created || iconAdded;   // 씬에 있던 버튼에 그림만 더한 경우도 저장할 변경이다
         }
 
         // 목표 버튼은 ! 글자 대신 깃발 그림
@@ -766,13 +767,6 @@ namespace Erth.UI {
             }
         }
 
-        private const float MailDimAlpha = 0.35f;
-
-        /// <summary>편지 아이콘 밝기 — 의뢰가 없으면 어둡게(자리는 그대로).</summary>
-        public static float MailAlpha(bool hasRequests) {
-            return hasRequests ? 1f : MailDimAlpha;
-        }
-
         /// <summary>새 의뢰 편지 흔들림 각도 — 1초에 한 번 짧게, 나머지는 가만히.</summary>
         public static float MailShake(float time) {
             float phase = time % 1.5f;
@@ -785,13 +779,9 @@ namespace Erth.UI {
         private void UpdateRequests(Game g) {
             var r = g.Requests;
             bool any = r.Slots.Count > 0;
-            // 편지 자리는 늘 지킨다 — 의뢰가 없으면 어둡게 두고 누르지 못하게
+            // 편지 자리는 늘 지킨다 — 색은 씬 그대로(흐리게 하지 않고), 의뢰가 없으면 누르지만 못 한다. 알림은 점 · 흔들림만
             questButton.gameObject.SetActive(true);
             questButton.interactable = any;
-            if (!questButton.TryGetComponent<CanvasGroup>(out var mailGroup)) {
-                mailGroup = questButton.gameObject.AddComponent<CanvasGroup>();
-            }
-            mailGroup.alpha = MailAlpha(any);
             requestBox.SetActive(any && questOpen);
             if (!any) {
                 if (questDot != null) {

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Erth.Domain.Common;
+using Erth.Domain.Model;
 using Erth.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -31,6 +33,7 @@ namespace Erth.EditorTools {
             bool changed = false;
             if (overlays != null && overlays.canvas != null) {
                 changed |= PlaceStoryBook(overlays);
+                changed |= overlays.EnsurePieces(overlays.canvas.transform);   // 먼저 조작 안내 줄 · 이웃 카드와 창 · 기록 탭 · 재능 창 같은 실행 때만 만들던 조각
                 changed |= overlays.BakeLayouts();   // 끝 창 · 설정 창의 자리를 씬에 굽는다 (한 번 구우면 이후 열 때 덮어쓰지 않는다)
             }
             if (hud != null && hud.EnsureRecordButton()) {
@@ -40,6 +43,18 @@ namespace Erth.EditorTools {
                 var touch = root.GetComponentInChildren<TouchControls>(true);
                 if (touch != null && touch.EnsureRecordButton()) {
                     changed = true;
+                }
+            }
+            foreach (var root in scene.GetRootGameObjects()) {
+                var bar = root.GetComponentInChildren<BuildBarView>(true);
+                if (bar != null && SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok
+                    && (bar.EnsureToggle() | bar.EnsureMove() | bar.AddMissingSlots(ok.Data.Buildings))) {
+                    EditorUtility.SetDirty(bar);   // 건설 막대의 접기 · 옮기기 · 빠진 칸
+                    changed = true;
+                }
+                var living = root.GetComponentInChildren<Erth.World.LivingWorld>(true);
+                if (living != null && living.EnsurePieces()) {
+                    changed = true;   // 연못 · 찌 · 물림 표시 · 손님
                 }
             }
             if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
