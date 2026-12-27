@@ -79,7 +79,8 @@
 - 아직 합치지 않은 변경은 `openspec/changes/`에 남김 — 코드는 끝났고 **Play 확인 대기**: `update-early-balance` · `add-first-minutes-guide`(합치기를 Play 확인 뒤로 적어 둠) · `add-talents` · `add-difficulty-challenge` · 그 밖의 옛 변경들(`add-day-invasion` · `add-editor-authoring` · `add-scene-flow` · `update-difficulty` · `update-progression-and-daily-hooks` 등). 합치기 순서는 `add-editor-authoring` → `add-scene-flow` → 나머지
 - EditMode 테스트: 마지막 보고는 복사본 기준 전부 통과 — 작업 폴더에서 다시 확인 필요
 - 알려진 남은 점: 1장(꽃밭 3개) 보상에서 새 마법이 빠짐 · 하루를 못 만난 예전 저장이 밭 이후였다면 씨앗값 12골드를 한 번 더 받음 · `ControlsGuide.ShowFirstTime` 안 쓰임(정리 대기) · 코드 규칙 남은 일 `Game.cs`의 `new` Service 4곳 · 가변 `PlacedBuilding`
-- 그림 필요: 구역 안개 · 말뚝/이름표 · 달빛 샘 · 포자 방울 + 둥지 · 콘 NPC 2프레임 + 초상화 · 머리 위 말풍선 · 케이크 · 행사 좌판 · 기념품 4종 · 사계절 모자
+- 계절 몬스터 · 야간 재료 4종 · 무기 강화 +10 구현(`add-seasonal-monsters-night-materials`, Play 확인 대기): 본섬 낮 숲 · 침공 웨이브에 계절 몬스터, 밤 채집 지점 3곳 · 엘리트 · 침공 보상 재료, 대장간 앞 클릭 두 번으로 주문 → 다음 날 아침 완성. 재료 개수 HUD · 강화 단계 표시 화면은 아직 없음
+- 그림 필요: 구역 안개 · 말뚝/이름표 · 달빛 샘 · 포자 방울 둥지 · 콘 NPC 2프레임 + 초상화 · 머리 위 말풍선 · 케이크 · 행사 좌판 · 기념품 4종 · 사계절 모자
 - 소리 필요: 침공 전용 곡(지금은 보스 곡) 외 새 소리 목록은 소리 세션 기록 참고
 
 ## 3. 다음 할 일

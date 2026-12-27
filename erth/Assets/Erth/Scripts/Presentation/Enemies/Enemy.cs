@@ -556,6 +556,9 @@ namespace Erth.Enemies {
             } else {
                 g.CountKill();
                 g.ZoneKill(this);
+                if (IsElite) {
+                    g.GainNightMaterial(g.CurrentSeason, SeasonMonsterService.EliteMaterials, Position);
+                }
                 if (IsGolden) {
                     g.OnGoldenDefeated(Position);
                 }
@@ -583,6 +586,8 @@ namespace Erth.Enemies {
                 sr.sprite = WorldArt.Boss(Mathf.FloorToInt(Time.time * 3f) % 2);
             } else if (Def.Id == WraithId && FileArt.Wraith() != null) {
                 sr.sprite = FileArt.Wraith();
+            } else if (Def.Pattern == BulletPattern.Spores && FileArt.Spore() != null) {
+                sr.sprite = FileArt.Spore();
             } else if (Def.Pattern == BulletPattern.Charge && FileArt.Boar() != null) {
                 sr.sprite = FileArt.Boar();
             } else if (Def.Pattern == BulletPattern.Lightning && FileArt.Wisp() != null) {

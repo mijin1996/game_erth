@@ -6,6 +6,9 @@ using UnityEngine;
 namespace Erth.Enemies {
     /// <summary>데이터의 pattern 이름에 맞는 탄막. spread3 · ring8 · bossCycle.</summary>
     public static class BulletPatterns {
+        private const float SporeSpread = 0.45f;
+        private const float SporeSeconds = 3f;
+
         public static void Fire(Enemy e, Vector2 target, float time, int phase, bool rage) {
             float speed = e.Def.BulletSpeed * Map.Px;
             Vector2 origin = e.Position + Vector2.up * (2f * Map.Px);
@@ -13,6 +16,12 @@ namespace Erth.Enemies {
             switch (e.Def.Pattern) {
                 case BulletPattern.Ring8:
                     Ring(origin, 8, time, speed, e.Palette, e.Def.BulletArt);
+                    break;
+                case BulletPattern.Spores:
+                    for (int i = -1; i <= 1; i++) {   // 느린 포자 3개가 3초 머문다
+                        float a = aim + i * SporeSpread;
+                        EnemyBullet.Spawn(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, e.Palette, e.Def.BulletArt, SporeSeconds);
+                    }
                     break;
                 case BulletPattern.Lightning:
                     break;   // 번개는 예고선 뒤에 SeaStrikes 가 친다

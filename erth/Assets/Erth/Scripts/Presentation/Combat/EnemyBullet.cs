@@ -8,6 +8,7 @@ namespace Erth.Combat {
     public sealed class EnemyBullet : MonoBehaviour {
         public static readonly List<EnemyBullet> All = new List<EnemyBullet>();
 
+        private const float DefaultLife = 5f;
         private readonly bool[] grazed = new bool[2];
         private Vector2 velocity;
         private float life;
@@ -18,7 +19,7 @@ namespace Erth.Combat {
         private static int spawned;
 
         /// <param name="art">데이터가 고른 탄 그림 종류. 비면 기본 탄.</param>
-        public static void Spawn(Vector2 pos, Vector2 velocity, int palette, string art = "") {
+        public static void Spawn(Vector2 pos, Vector2 velocity, int palette, string art = "", float life = DefaultLife) {
             var go = new GameObject("EnemyBullet");
             go.transform.position = pos;
             var sr = go.AddComponent<SpriteRenderer>();
@@ -27,7 +28,7 @@ namespace Erth.Combat {
             var b = go.AddComponent<EnemyBullet>();
             b.velocity = velocity * Game.I.DifficultyRule.BulletSpeedScale * EarlyProtectionService.BulletScale(Game.I.IsEarlyProtected);
             b.palette = palette;
-            b.life = 5f;
+            b.life = life;
         }
 
         private void OnEnable() {
