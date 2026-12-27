@@ -24,6 +24,7 @@
 |---|---|
 | `MapPreview` | 표식(Campfire · Ruin · Cave · Rift · Village Corner · Rock Gate · Boss Zone Line)을 끌고 Ctrl+S 또는 ▶ → `erth-data.json` 에 저장 · `TreesAndRocks` · `Grandma` · `Bori` · `Guardian` 은 놓은 자리 그대로 게임에 나옴 · 바닥 · 도감 그림은 하이어라키에 숨김(클릭 안 됨, 저장 안 됨) |
 | `GameBootstrap` | 기기(자동 · PC · 휴대폰 · 태블릿) · UI 크기 · 씬 오브젝트 연결 + 게임 데이터 전체 탭 (= 메뉴 erth → 데이터 편집기) |
+| `Regions (RegionView)` 아래 `CaveRoom (CaveRoomView)` | 틈새 동굴 방 하나의 바닥 · 벽 · 가시 · 문 — 방에 들어올 때 코드가 만들고 나가면 지움 (씬에 놓지 않음). 방 모양은 `erth-data.json` 의 `cave.rooms` (메뉴 **erth → 데이터 편집기**) |
 | `Main Camera` | 위치 · Size(확대) · 배경색 + `Camera Rig` 따라가기 · 오프셋 · 흔들림 · 히트스톱 |
 | `Game` + 자식 16개 | ▶ 때 시스템이 붙는 자리 (`Effects (FxSystem)` … `ControlsGuide`) — 각 메모 컴포넌트에 하는 일 · 파일 위치 |
 | `HUD (Hud)` 아래 `HudCanvas` | 목표 · 플레이어 카드 · 자원 · 시계 · 오늘의 의뢰 · 수호자 체력 — 화면 조각을 옮기고 고침. 빠진 조각은 **erth → 씬에 빠진 조각 채우기** (이미 있는 것은 그대로) · 목표 3갈래 선택 칸은 목표 창 아래에 실행 때 붙음 (씬에 놓이지 않음) |
