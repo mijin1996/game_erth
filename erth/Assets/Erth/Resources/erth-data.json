@@ -739,6 +739,23 @@
             "weakScale": 1.5
         },
         {
+            "id": "spore",
+            "name": "포자 방울",
+            "hp": 4,
+            "speed": 18.0,
+            "aggroRange": 92.0,
+            "loseRange": 170.0,
+            "shootRange": 110.0,
+            "shootInterval": 3.0,
+            "chargeSeconds": 0.6,
+            "pattern": "spores",
+            "bulletSpeed": 18.0,
+            "contactDamage": 1,
+            "gold": 3,
+            "weakTo": "fire",
+            "weakScale": 1.5
+        },
+        {
             "id": "clown",
             "name": "눈먼 광대",
             "hp": 200,
@@ -1164,7 +1181,7 @@
                         "text": "무너진 성벽 사이에, 누군가 검을 쥔 채 앉아 있다."
                     },
                     {
-                        "speaker": "???",
+                        "speaker": "낯선 아이",
                         "text": "…괴물이 아니네. 사람이야? 살아 있는 사람은 처음 봐."
                     },
                     {

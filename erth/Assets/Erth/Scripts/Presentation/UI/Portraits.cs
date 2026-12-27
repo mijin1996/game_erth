@@ -13,7 +13,7 @@ namespace Erth.UI {
             switch (speaker) {
                 case "{me}": return Hero(player, spec);
                 case "하루":
-                case "???": return Hero(Look.Haru, spec);
+                case "낯선 아이": return Hero(Look.Haru, spec);   // 하루를 소개하기 전 이름
                 case "할머니": return Fit("grandma", WorldArt.Grandma(0));
                 case "보리": return Fit("bori", WorldArt.Bori(0, false));
                 case "모모": return Fit("fire", WorldArt.Campfire(0));

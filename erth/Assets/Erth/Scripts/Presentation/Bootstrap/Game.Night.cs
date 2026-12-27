@@ -65,6 +65,7 @@ namespace Erth {
             if (Invasion.State == InvasionState.Won) {
                 nightResult = $"침공을 막았어요! 골드 +{Invasion.Reward}";
                 Wallet.Add("gold", Invasion.Reward);
+                GainNightMaterial(CurrentSeason, SeasonMonsterService.InvasionMaterials(Threat), Players[0].Position);
                 Sfx.Play(Erth.Fx.SoundBank.InvasionWon);
                 DayNight.Sleep();
             }

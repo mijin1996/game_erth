@@ -225,7 +225,7 @@ namespace Erth.Player {
                 attackUsed = true;
                 return;
             }
-            if (c.Attack && !IsAi && G.Wardrobe.TryOpen(this, click)) {
+            if (c.Attack && !IsAi && (G.Wardrobe.TryOpen(this, click) || G.TryForge(this, click))) {
                 attackUsed = true;
                 return;
             }
@@ -380,7 +380,7 @@ namespace Erth.Player {
             cooldown = w.Cooldown;
             attackTimer = AttackShow;
             animTime = 0f;
-            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith")) + G.AttackBonus + (Index == 0 ? G.TalentAttackBonus(w.IsRanged) : 0)
+            int dmg = CombatService.Damage(D, w, G.Village.PowerOf("smith"), G.EnhanceLevelOf(w.Id)) + G.AttackBonus + (Index == 0 ? G.TalentAttackBonus(w.IsRanged) : 0)
                 + CombatService.RollBonus(w, sinceRoll);
             Vector2 chest = Position + Vector2.up * (3f * Map.Px);
             Vector2 dir = AimDir;

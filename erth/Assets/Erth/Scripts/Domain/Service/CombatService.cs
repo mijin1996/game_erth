@@ -25,10 +25,10 @@ namespace Erth.Domain.Service {
             return r.GrazeGold * (night ? r.NightGrazeMultiplier : 1);
         }
 
-        public static int Damage(GameConfig c, WeaponSpec weapon, int smithLevel) {
+        public static int Damage(GameConfig c, WeaponSpec weapon, int smithLevel, int enhanceLevel = 0) {
             var smith = c.FindBuilding("smith");
             int perLevel = smith == null ? 1 : (int)Math.Round(smith.Value);
-            return c.Player.BaseDamage + smithLevel * perLevel + weapon.DamageBonus;
+            return c.Player.BaseDamage + smithLevel * perLevel + weapon.DamageBonus + ForgeService.AttackBonus(enhanceLevel);
         }
 
         /// <summary>해금 조건: 이야기 완성이 필요한 무기는 그것부터, 건물이 있으면 그 건물을 지어야 한다.</summary>

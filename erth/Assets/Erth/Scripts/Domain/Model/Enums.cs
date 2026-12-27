@@ -23,7 +23,9 @@ namespace Erth.Domain.Model {
         // 축제 (뒤에만 더한다)
         ClownCycle,
         // 마지막 장 (뒤에만 더한다)
-        AshCycle
+        AshCycle,
+        // 계절 몬스터 (뒤에만 더한다)
+        Spores
     }
 
     public enum PageType {
