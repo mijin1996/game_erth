@@ -153,7 +153,7 @@ namespace Erth.Story {
         // 소식은 파랑, 생일은 분홍 표시 (전용 그림이 생기기 전까지 색으로 구분)
         private static void MarkNeighbor(Game g, Npc npc) {
             bool birthday = g.IsBirthday(npc.Id);
-            bool news = g.HasNews(npc.Id);
+            bool news = g.HasNews(npc.Id) || g.HasReward(npc.Id);
             npc.Wants |= birthday || news;
             npc.HasNotice = news;
             npc.MarkerColor = birthday ? Pal.Hex("#ff8fb1") : news ? Pal.Hex("#7fd4ff") : Color.white;

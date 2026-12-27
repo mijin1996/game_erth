@@ -37,6 +37,29 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 만난_카드에_호감_막대와_보상_칸이_있다() {
+            var go = new GameObject("panel", typeof(RectTransform));
+            try {
+                var cards = new List<FriendCard> { new FriendCard {
+                    Name = "할머니", IsMet = true, Stage = 2, StageText = "가까운 친구", LikesLine = "좋아하는 것: 감자", BirthdayLine = "생일: 봄 3일", NewsLine = "소식 없음",
+                    Affinity = 50, ThanksText = "답례 받음", FurnitureText = "가구 80에서", ThanksStatus = Erth.Domain.Service.RewardStatus.Got, FurnitureStatus = Erth.Domain.Service.RewardStatus.Locked } };
+                var card = FriendsScreen.Fill(go.transform, cards).GetChild(0);
+
+                var texts = card.GetComponentsInChildren<Text>().ToDictionary(t => t.name, t => t.text);
+                Assert.AreEqual("답례 받음", texts["ThanksReward"]);
+                Assert.AreEqual("가구 80에서", texts["FurnitureReward"]);
+                var bar = (RectTransform)card.Find(FriendsLayout.BarName);
+                Assert.IsNotNull(bar);
+                Assert.AreEqual(FriendsLayout.BarWidth / 2f, ((RectTransform)bar.Find(FriendsLayout.BarFillName)).sizeDelta.x, 0.01f, "호감 50 은 막대 절반");
+                foreach (var mark in new[] { 10, 40, 80 }) {
+                    Assert.IsNotNull(bar.Find("Tick " + mark), "눈금 " + mark);
+                }
+            } finally {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void 다시_열면_옛_격자를_지우고_새로_그린다() {
             var go = new GameObject("panel", typeof(RectTransform));
             try {

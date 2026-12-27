@@ -61,8 +61,9 @@ namespace Erth.Tests.UI {
         [TestCase("con", "축제")]
         [TestCase("dudu", "축제")]
         [TestCase("byeol", "축제")]
+        [TestCase("sora", "바다")]
         public void 만나는_곳_힌트는_권_장소_이름을_말한다(string id, string place) {
-            var hint = FriendCards.MeetHint(id, r => r == "market" ? "시장" : r == "festival" ? "축제" : r);
+            var hint = FriendCards.MeetHint(id, r => r == "market" ? "시장" : r == "festival" ? "축제" : r == "sea" ? "바다" : r);
 
             StringAssert.Contains(place, hint);
             StringAssert.DoesNotContain("?", hint);
@@ -93,9 +94,46 @@ namespace Erth.Tests.UI {
 
         [Test]
         public void 카드_칸_수는_이웃_수와_같고_열_수로_줄이_나뉜다() {
-            Assert.AreEqual(4, FriendsLayout.Rows(11));
+            Assert.AreEqual(4, FriendsLayout.Rows(12));
             Assert.AreEqual(1, FriendsLayout.Rows(3));
             Assert.AreEqual(1, FriendsLayout.Rows(0));
+        }
+
+        [TestCase(0, "답례 30에서", "가구 80에서")]
+        [TestCase(35, "답례 받을 수 있음", "가구 80에서")]
+        [TestCase(80, "답례 받을 수 있음", "가구 받을 수 있음")]
+        public void 카드는_답례와_가구_보상_칸을_보여_준다(int affinity, string thanks, string furniture) {
+            var card = FriendCards.Of(Grandma, true, NeighborState.None.With(new Friend("grandma", affinity)), 10);
+
+            Assert.AreEqual(thanks, card.ThanksText);
+            Assert.AreEqual(furniture, card.FurnitureText);
+            Assert.AreEqual(affinity, card.Affinity);
+            StringAssert.DoesNotContain("?", card.ThanksText + card.FurnitureText);
+        }
+
+        [Test]
+        public void 받은_보상은_받음이다() {
+            var state = NeighborState.None.With(new Friend("grandma", 90, 0, 0, false, true, true));
+
+            var card = FriendCards.Of(Grandma, true, state, 10);
+
+            Assert.AreEqual("답례 받음", card.ThanksText);
+            Assert.AreEqual("가구 받음", card.FurnitureText);
+        }
+
+        [Test]
+        public void 전용_가구가_없는_주민은_가구_칸이_없다() {
+            var card = FriendCards.Of(Grandma, true, NeighborState.None, 10, null, false);
+
+            Assert.IsEmpty(card.FurnitureText);
+        }
+
+        [Test]
+        public void 못_만난_주민은_보상_칸이_없다() {
+            var card = FriendCards.Of(Grandma, false, NeighborState.None, 10);
+
+            Assert.IsNull(card.ThanksText);
+            Assert.IsNull(card.FurnitureText);
         }
     }
 }

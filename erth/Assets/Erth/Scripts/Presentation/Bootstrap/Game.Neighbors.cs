@@ -27,7 +27,7 @@ namespace Erth {
         public List<FriendCard> FriendCardList() {
             var here = PresentNeighbors();
             int day = DayNight.Clock.Day;
-            return Data.Neighbors.Select(n => FriendCards.Of(n, here.Contains(n.Id), neighbors, day, RegionNameOf)).ToList();
+            return Data.Neighbors.Select(n => FriendCards.Of(n, here.Contains(n.Id), neighbors, day, RegionNameOf, HomeService.GiftFor(Data.Furniture, n.Id) != null)).ToList();
         }
 
         private string RegionNameOf(string id) {
@@ -50,6 +50,7 @@ namespace Erth {
                 case "bori": return Story.BoriHome;
                 case "sue":
                 case DoriId: return regions.HasCleared(id);
+                case SoraId: return regions.Contains(SeaId);
                 case PipiId: return regions.HasCleared(id);
                 case "con":
                 case "dudu":
@@ -101,6 +102,9 @@ namespace Erth {
             var spec = PresentSpec(id);
             if (spec == null) {
                 return false;
+            }
+            if (TryNeighborReward(spec)) {
+                return true;
             }
             var talk = NeighborService.Talk(neighbors, spec, DayNight.Clock.Day);
             neighbors = talk.State;

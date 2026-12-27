@@ -6,11 +6,14 @@ namespace Erth.UI {
     /// <summary>이웃 카드 한 칸의 내용 (그리는 일은 FriendsScreen). 못 만난 이웃은 이름을 가리고 한 줄만 둔다.</summary>
     public sealed class FriendCard {
         public string Name, StageText, NewsLine, LikesLine, BirthdayLine, LockedLine;
+        public string ThanksText, FurnitureText;   // 호감 30 · 80 보상 칸 (전용 가구가 없으면 FurnitureText 는 빈 글)
+        public RewardStatus ThanksStatus, FurnitureStatus;
         public bool IsMet;
-        public int Stage;
+        public int Stage, Affinity;
     }
 
     public static class FriendCards {
+        private const string SeaRegionId = "sea";
         public const string DefaultHint = "이야기를 진행하면 만나요";
         private const string FilledHeart = "♥";
         private const string EmptyHeart = "♡";
@@ -23,6 +26,8 @@ namespace Erth.UI {
                 case "mori":
                 case "ruru":
                     return PlaceHint(regionName, MarketService.RegionId);
+                case "sora":
+                    return PlaceHint(regionName, SeaRegionId);
                 case "con":
                 case "dudu":
                 case "byeol":
@@ -38,21 +43,35 @@ namespace Erth.UI {
         }
 
         /// <summary>주민 하나의 카드. isHere = 지금 마을에 있는 주민(만난 주민). day = 오늘 일차. 못 만난 주민은 이름 없이 만나는 곳 힌트만.</summary>
-        public static FriendCard Of(NeighborSpec spec, bool isHere, NeighborState state, int day, Func<string, string> regionName = null) {
+        public static FriendCard Of(NeighborSpec spec, bool isHere, NeighborState state, int day, Func<string, string> regionName = null,
+            bool hasGiftFurniture = true) {
             if (!isHere) {
                 return new FriendCard { Name = "", LockedLine = MeetHint(spec.Id, regionName) };
             }
-            int stage = NeighborService.StageOf(state.Of(spec.Id).Affinity);
+            var friend = state.Of(spec.Id);
+            int stage = NeighborService.StageOf(friend.Affinity);
+            var thanks = NeighborService.ThanksStatus(friend);
+            var furniture = NeighborService.FurnitureStatus(friend);
             string birthday = $"생일: {DayClockService.SeasonNameOfIndex(spec.Season)} {spec.Day}일";
             return new FriendCard {
                 Name = spec.Name,
                 IsMet = true,
                 Stage = stage,
+                Affinity = friend.Affinity,
+                ThanksStatus = thanks,
+                FurnitureStatus = furniture,
+                ThanksText = "답례 " + RewardWord(thanks, NeighborService.ThanksAffinity),
+                FurnitureText = hasGiftFurniture ? "가구 " + RewardWord(furniture, NeighborService.FurnitureAffinity) : "",
                 StageText = NeighborService.StageName(stage),
                 LikesLine = "좋아하는 것: " + LifeService.NameOf(spec.Likes),
                 BirthdayLine = NeighborService.IsBirthday(spec, day) ? birthday + " · 오늘!" : birthday,
                 NewsLine = News(spec, state, day),
             };
+        }
+
+        // 받음 · 받을 수 있음 · "N에서" (그 호감부터)
+        private static string RewardWord(RewardStatus status, int need) {
+            return status == RewardStatus.Got ? "받음" : status == RewardStatus.Ready ? "받을 수 있음" : $"{need}에서";
         }
 
         private static string News(NeighborSpec spec, NeighborState state, int day) {

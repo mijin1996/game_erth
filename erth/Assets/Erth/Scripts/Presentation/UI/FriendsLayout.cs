@@ -12,6 +12,10 @@ namespace Erth.UI {
         public const float NameHeight = 13f;
         public const float LineHeight = 10f;
         public const float NewsHeight = 22f;   // 소식은 두 줄까지
+        public const float BarWidth = 96f;     // 호감 막대 (단계 줄 오른쪽 끝)
+        public const float BarHeight = 4f;
+        public const string BarName = "AffinityBar";
+        public const string BarFillName = "Fill";
 
         public static int Rows(int count) {
             return Mathf.Max(1, (count + Columns - 1) / Columns);

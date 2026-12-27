@@ -244,6 +244,7 @@ namespace Erth {
         // ---------- 시장 주민 (도리 · 모리 · 루루) ----------
         private const string DoriId = "dori";
         private const string RuruId = "ruru";
+        private const string SoraId = "sora";
 
         private bool TalkMarketNpc(string id) {
             var spot = Data.Regions.List.SelectMany(r => r.Npcs ?? new RegionNpc[0]).FirstOrDefault(n => n.Id == id);
@@ -278,6 +279,8 @@ namespace Erth {
                 } else {
                     Hud.Toast("루루: 시장이 평화로워지면 염색을 시작할게요");
                 }
+            } else if (id == SoraId) {
+                Hud.Toast("소라: 천천히 와도 바다는 기다려 줘요");
             } else {
                 Hud.Toast("모리: 나무는 다듬는 만큼 말을 들어요");
             }
