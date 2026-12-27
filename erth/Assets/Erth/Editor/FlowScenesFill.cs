@@ -732,7 +732,9 @@ namespace Erth.EditorTools {
                 foreach (var menus in root.GetComponentsInChildren<Erth.UI.Overlays>(true)) {
                     if (menus.okButton != null && (menus.EnsureCloseDocked() | menus.EnsureSummaryCard())) {
                         foreach (var piece in menus.GetComponentsInChildren<Component>(true)) {
-                            EditorUtility.SetDirty(piece);
+                            if (piece != null) {   // 스크립트가 빠진 조각은 null 로 온다
+                                EditorUtility.SetDirty(piece);
+                            }
                         }
                         EditorSceneManager.MarkSceneDirty(scene);
                     }

@@ -16,7 +16,7 @@ namespace Erth.UI {
         private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
 
         private Color baseColor = Back;   // 고르지 않았을 때의 바탕 (Tint 로 바뀐다)
-        private Color baseText = UiKit.Paper;   // 고르지 않았을 때의 글자색
+        private Color? baseText;   // 고르지 않았을 때의 글자색 (비면 기본 글자색 — 생성자에서 테마를 읽지 않게)
         private bool isSelected;
 
         /// <summary>버튼을 카드 모양으로 바꾼다. 여러 번 불러도 한 번만 만든다.</summary>
@@ -156,7 +156,7 @@ namespace Erth.UI {
             }
             var label = GetComponentInChildren<Text>();
             if (label != null && !IsUnusable()) {
-                label.color = on ? UiKit.SelectText : baseText;
+                label.color = on ? UiKit.SelectText : baseText ?? UiKit.Paper;
                 UiKit.SetOutline(label, !on);
             }
             transform.localScale = on ? Vector3.one * SelectedScale : Vector3.one;
