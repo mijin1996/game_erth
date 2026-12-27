@@ -44,7 +44,7 @@ namespace Erth.Data.Mapper {
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
                 NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d), LightFrom(d), new PatternState(Math.Max(0, d.patternOwned), Math.Max(0, d.patternWorn) - 1),
-                ForgeState.Restore(d.forgeMaterials, d.forgeLevels, d.forgeOrder - 1), HomeFrom(d), CaveRecord.Restore(d.caveBestRooms, d.caveClears));
+                ForgeState.Restore(d.forgeMaterials, d.forgeLevels, d.forgeOrder - 1), HomeFrom(d), CaveRecord.Restore(d.caveBestRooms, d.caveClears), VillageFrom(d));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -59,6 +59,24 @@ namespace Erth.Data.Mapper {
             return new VolumeState((d.volumes ?? Array.Empty<VolumeProgressDto>())
                 .Where(v => !string.IsNullOrEmpty(v.id))
                 .Select(v => new VolumeProgress(v.id, v.pages ?? Array.Empty<bool>(), Math.Max(0, v.catches), v.opened, Math.Max(0, v.sold), Math.Max(0, v.dishes))).ToArray());
+        }
+
+        // 마을 칸이 없는 옛 저장은 null — Game 이 현재 상태(건물 · 호감)로 단계와 칭호를 계산한다
+        private static VillageState VillageFrom(SaveDto d) {
+            if (!d.villageSaved) {
+                return null;
+            }
+            var titleIds = d.villageTitleIds ?? Array.Empty<string>();
+            var titleDays = d.villageTitleDays ?? Array.Empty<int>();
+            var titles = titleIds.Select((id, i) => new EarnedTitle(id, i < titleDays.Length ? titleDays[i] : 0)).ToArray();
+            var baseIds = d.villageBaseIds ?? Array.Empty<string>();
+            var baseAffinity = d.villageBaseAffinity ?? Array.Empty<int>();
+            var baseline = baseIds.Where((_, i) => i < baseAffinity.Length).Select((id, i) => new AffinityMark(id, baseAffinity[i])).ToArray();
+            var letter = d.villageLetterDay <= 0 ? null
+                : new VillageLetter(d.villageLetterDay, d.villageLetterKind ?? "", d.villageLetterSender ?? "", Math.Max(0, d.villageLetterPick), d.villageLetterArg ?? "", d.villageLetterRead);
+            return new VillageState(d.villageName ?? "", Math.Max(0, d.villageStage), d.villageStageDays ?? Array.Empty<int>(), titles,
+                Math.Max(0, d.villageGuests), Math.Max(0, d.villageDayGuests), Math.Max(0, d.villagePrevGuests),
+                d.villageDayBuilds ?? Array.Empty<string>(), d.villagePrevBuilds ?? Array.Empty<string>(), baseline, letter, Math.Max(0, d.villageSeenReal));
         }
 
         // 집 칸이 없는 옛 저장은 빈 방. 방 안인지 · 겹침은 설정이 있어야 알아서 Game 이 HomeService.Sanitize 로 고른다
@@ -218,6 +236,26 @@ namespace Erth.Data.Mapper {
                 forgeOrder = (s.Forge ?? ForgeState.None).Pending + 1,
                 caveBestRooms = (s.CaveLog ?? CaveRecord.None).BestRooms,
                 caveClears = (s.CaveLog ?? CaveRecord.None).Clears,
+                villageSaved = s.Village != null,
+                villageName = s.Village?.Name ?? "",
+                villageStage = s.Village?.Stage ?? 0,
+                villageStageDays = s.Village?.StageDays.ToArray() ?? new int[0],
+                villageTitleIds = s.Village?.Titles.Select(t => t.Id).ToArray() ?? new string[0],
+                villageTitleDays = s.Village?.Titles.Select(t => t.Day).ToArray() ?? new int[0],
+                villageGuests = s.Village?.TotalGuests ?? 0,
+                villageDayGuests = s.Village?.DayGuests ?? 0,
+                villagePrevGuests = s.Village?.PrevGuests ?? 0,
+                villageDayBuilds = s.Village?.DayBuilds.ToArray() ?? new string[0],
+                villagePrevBuilds = s.Village?.PrevBuilds.ToArray() ?? new string[0],
+                villageBaseIds = s.Village?.Baseline.Select(m => m.Id).ToArray() ?? new string[0],
+                villageBaseAffinity = s.Village?.Baseline.Select(m => m.Affinity).ToArray() ?? new int[0],
+                villageLetterDay = s.Village?.Letter?.Day ?? 0,
+                villageLetterKind = s.Village?.Letter?.Kind ?? "",
+                villageLetterSender = s.Village?.Letter?.Sender ?? "",
+                villageLetterPick = s.Village?.Letter?.Pick ?? 0,
+                villageLetterArg = s.Village?.Letter?.Arg ?? "",
+                villageLetterRead = s.Village?.Letter?.IsRead ?? false,
+                villageSeenReal = s.Village?.SeenReal ?? 0,
                 lanterns = (s.Light ?? LanternState.None).Lanterns
                     .Select(l => new LanternDto { region = l.RegionId, x = l.At.X, y = l.At.Y }).ToArray(),
                 zones = (s.Zones ?? ZoneState.None).Zones

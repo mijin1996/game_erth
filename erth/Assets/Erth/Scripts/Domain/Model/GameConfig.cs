@@ -132,7 +132,7 @@ namespace Erth.Domain.Model {
         IReadOnlyList<BranchSpec> Branches, IReadOnlyList<DifficultySpec> Difficulties,
         IReadOnlyList<NeighborSpec> Neighbors, ZonesSpec Zones, RegionsSpec Regions, IReadOnlyList<VolumeSpec> Volumes,
         ScaleSpec Scale, LightSpec Light, IReadOnlyList<PatternSpec> Patterns, FinaleSpec Finale,
-        HomeSpec Home, IReadOnlyList<FurnitureSpec> Furniture, CaveSpec Cave) {
+        HomeSpec Home, IReadOnlyList<FurnitureSpec> Furniture, CaveSpec Cave, VillageSpec Village) {
         public BuildingSpec FindBuilding(string id) {
             return Find(Buildings, b => b.Id == id);
         }

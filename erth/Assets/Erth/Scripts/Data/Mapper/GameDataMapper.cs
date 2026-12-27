@@ -75,7 +75,7 @@ namespace Erth.Data.Mapper {
                 WithCaveRooms(Regions(d.regions, d.world), cave),
                 Volumes(d.volumes),
                 Scale(d.scale), Light(d.light), Patterns(d.patterns), Finale(d.finale),
-                Home(d.home), Furniture(d.furniture), cave);
+                Home(d.home), Furniture(d.furniture), cave, Village(d.village));
         }
 
         private static InvasionSpec ToModel(this InvasionDto d) {
@@ -122,6 +122,17 @@ namespace Erth.Data.Mapper {
             return Map(dtos, d => new NeighborSpec(d.id, d.name, d.season, d.day, Parse(d.likes, ItemId.Strawberry),
                 d.news ?? Array.Empty<string>(), d.thanksGold,
                 Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null));
+        }
+
+        // village 가 없던 옛 데이터는 단계 · 칭호 · 편지 없이 (마을 성장 기능이 조용히 꺼진다)
+        private static VillageSpec Village(VillageDto d) {
+            if (d == null) {
+                return VillageSpec.None;
+            }
+            return new VillageSpec(
+                Map(d.stages, s => new VillageStageSpec(s.name ?? "", Math.Max(0, s.minScore))),
+                Map(d.titles, t => new VillageTitleSpec(t.id, t.name ?? t.id, t.rule ?? "", t.need, Math.Max(1, t.count), t.note ?? "")),
+                Map(d.letters, l => new VillageLetterSpec(l.kind ?? "", l.text ?? "")));
         }
 
         // zones 가 없던 옛 데이터는 구역 없이

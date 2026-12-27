@@ -262,7 +262,7 @@ namespace Erth.Domain.Service {
             Func<string, string> buildingName, Func<string, string> personName) {
             var lines = new List<VillageLine>();
             if (s.StageDay(s.Stage) == day && s.Stage > 0) {
-                lines.Add(new VillageLine("stage", spec.Stages[s.Stage].Name + "이 되었어요!"));
+                lines.Add(new VillageLine("stage", spec.Stages[s.Stage].Name + "로 자랐어요!"));
             }
             if (s.DayGuests > 0) {
                 lines.Add(new VillageLine("guest", $"새 손님 +{s.DayGuests}명"));
