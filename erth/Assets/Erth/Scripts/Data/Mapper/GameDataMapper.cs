@@ -200,7 +200,7 @@ namespace Erth.Data.Mapper {
             var seen = new HashSet<string>();
             foreach (var f in dtos ?? Array.Empty<FurnitureDto>()) {
                 if (f != null && !string.IsNullOrEmpty(f.id) && f.width > 0 && f.height > 0 && seen.Add(f.id)) {
-                    list.Add(new FurnitureSpec(f.id, string.IsNullOrEmpty(f.name) ? f.id : f.name, f.width, f.height, Map(f.cost, ToModel)));
+                    list.Add(new FurnitureSpec(f.id, string.IsNullOrEmpty(f.name) ? f.id : f.name, f.width, f.height, Map(f.cost, ToModel), string.IsNullOrEmpty(f.giftOf) ? null : f.giftOf));
                 }
             }
             return list;

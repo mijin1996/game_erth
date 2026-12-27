@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Erth.Art {
     /// <summary>
-    /// 집 안 그림 (코드로 도트를 그린다): 실내 바닥 · 가구 12종(외곽선 없는 평면 색) · 선택 아이콘(1px 남색 테두리 16x16).
+    /// 집 안 그림 (코드로 도트를 그린다): 실내 바닥 · 가구 24종(만드는 12 + 주민 선물 12, 외곽선 없는 평면 색) · 선택 아이콘(1px 남색 테두리 16x16).
     /// 가구는 한 칸 16도트 기준으로 설계하고, 놓인 그림은 칸 수만큼 크게, 아이콘은 14도트 안에 맞춰 줄인다.
     /// </summary>
     public static class FurnitureArt {
@@ -26,6 +26,8 @@ namespace Erth.Art {
         private const string GrayDark = "#5a6070";
         private const string Gold = "#ffd23f";
         private const string Dark = "#2a2438";
+        private const string Loaf = "#e0a050";
+        private const string Pink = "#ff8fa3";
 
         // 조각 하나 = (x, y, 폭, 높이, 색) — 한 칸 16도트 기준
         private readonly struct Part {
@@ -91,6 +93,60 @@ namespace Erth.Art {
             ["fireplace"] = new[] {
                 new Part(0, 1, 32, 3, "#7a8090"), new Part(1, 3, 30, 13, Gray), new Part(8, 6, 16, 10, Dark),
                 new Part(12, 10, 8, 6, "#f08a2a"), new Part(14, 8, 4, 6, Gold)
+            },
+            // 주민 전용 선물 가구 (호감 80 보상)
+            ["knit_basket"] = new[] {
+                new Part(4, 2, 5, 5, Red), new Part(8, 3, 5, 5, Blue), new Part(1, 6, 14, 2, WoodDark),
+                new Part(2, 7, 12, 8, WoodLight), new Part(2, 10, 12, 1, Wood), new Part(2, 13, 12, 1, Wood)
+            },
+            ["bread_rack"] = new[] {
+                new Part(1, 1, 30, 14, WoodDark), new Part(2, 2, 28, 12, Wood), new Part(2, 8, 28, 1, WoodDark),
+                new Part(4, 4, 7, 4, Loaf), new Part(13, 4, 7, 4, Loaf), new Part(22, 4, 6, 4, Loaf),
+                new Part(5, 10, 8, 4, Loaf), new Part(17, 10, 10, 4, Loaf)
+            },
+            ["mini_fire"] = new[] {
+                new Part(5, 4, 6, 8, "#f08a2a"), new Part(6, 2, 4, 6, Gold), new Part(7, 6, 2, 5, "#fff2a8"),
+                new Part(2, 11, 12, 3, WoodDark), new Part(4, 13, 8, 2, Wood)
+            },
+            ["fishbowl"] = new[] {
+                new Part(3, 4, 10, 1, "#d6f0fa"), new Part(3, 5, 10, 9, "#9fd8f0"), new Part(6, 8, 4, 3, "#f08a2a"),
+                new Part(10, 9, 2, 1, "#f08a2a"), new Part(3, 12, 10, 2, "#e8dcc0"), new Part(4, 14, 8, 1, Gray)
+            },
+            ["conch_lamp"] = new[] {
+                new Part(6, 2, 4, 4, "#fff2a8"), new Part(4, 6, 8, 8, "#f2c8b0"), new Part(6, 8, 4, 4, "#e8a890"),
+                new Part(11, 9, 3, 3, "#f2c8b0"), new Part(5, 14, 6, 1, GrayDark)
+            },
+            ["gold_scale"] = new[] {
+                new Part(7, 2, 2, 2, Gold), new Part(2, 4, 12, 1, Gold), new Part(7, 4, 2, 9, "#c8a030"),
+                new Part(1, 5, 4, 2, Gold), new Part(11, 5, 4, 2, Gold), new Part(4, 13, 8, 2, GrayDark)
+            },
+            ["wood_horse"] = new[] {
+                new Part(1, 4, 2, 3, WoodDark), new Part(3, 4, 9, 5, Wood), new Part(10, 2, 4, 4, Wood),
+                new Part(10, 2, 2, 5, WoodDark), new Part(13, 4, 2, 2, WoodLight), new Part(12, 3, 1, 1, Dark),
+                new Part(4, 9, 2, 3, WoodDark), new Part(10, 9, 2, 3, WoodDark), new Part(2, 12, 12, 2, WoodLight)
+            },
+            ["mannequin"] = new[] {
+                new Part(6, 1, 4, 2, Cream), new Part(7, 3, 2, 1, Cream), new Part(5, 4, 6, 7, Cream),
+                new Part(5, 7, 6, 1, Red), new Part(7, 11, 2, 3, GrayDark), new Part(4, 14, 8, 1, GrayDark)
+            },
+            ["easel"] = new[] {
+                new Part(2, 5, 2, 10, WoodDark), new Part(12, 5, 2, 10, WoodDark), new Part(7, 6, 2, 9, WoodDark),
+                new Part(3, 1, 10, 8, Cream), new Part(4, 2, 3, 3, Blue), new Part(8, 3, 4, 4, GreenLight),
+                new Part(5, 6, 3, 2, Red), new Part(2, 9, 12, 1, Wood)
+            },
+            ["music_box"] = new[] {
+                new Part(5, 3, 2, 3, Pink), new Part(7, 2, 3, 1, Pink), new Part(9, 2, 1, 3, Pink),
+                new Part(2, 5, 12, 3, WoodLight), new Part(2, 8, 12, 6, WoodDark), new Part(3, 9, 10, 4, Wood),
+                new Part(7, 10, 2, 2, Gold), new Part(14, 8, 1, 3, Gold)
+            },
+            ["radish_pot"] = new[] {
+                new Part(5, 1, 3, 4, Green), new Part(9, 2, 3, 3, GreenLight), new Part(5, 5, 3, 4, "#e8f0f8"),
+                new Part(9, 5, 3, 4, "#e8f0f8"), new Part(2, 8, 12, 2, "#d9824a"), new Part(3, 10, 10, 5, "#c8683c")
+            },
+            ["telescope"] = new[] {
+                new Part(2, 5, 2, 2, "#9fd8f0"), new Part(3, 4, 10, 4, BlueDark), new Part(7, 4, 1, 4, Gold),
+                new Part(10, 3, 5, 6, Gold), new Part(4, 9, 1, 6, WoodDark), new Part(11, 9, 1, 6, WoodDark),
+                new Part(7, 10, 2, 5, WoodDark)
             }
         };
 

@@ -30,6 +30,9 @@ namespace Erth {
             var state = home;
             bool isCrafted = state.StockOf(id) <= 0;
             if (isCrafted) {
+                if (spec.IsGift) {
+                    return Result<Unit, HomeError>.Fail(HomeError.GiftOnly);   // 주민에게 받아야 한다
+                }
                 if (!Wallet.CanAfford(spec.Cost)) {
                     return Result<Unit, HomeError>.Fail(HomeError.NotEnoughMaterials);
                 }

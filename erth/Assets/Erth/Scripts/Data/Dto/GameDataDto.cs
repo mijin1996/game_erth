@@ -48,6 +48,7 @@ namespace Erth.Data.Dto {
         public int width;
         public int height;
         public CostDto[] cost;
+        public string giftOf;   // 호감 80 보상으로 주는 주민 id (비면 만들 수 있는 가구)
     }
 
     [Serializable]

@@ -7,6 +7,14 @@ using Erth.Domain.Model;
 namespace Erth.Domain.Service {
     public sealed record NeighborTalk(NeighborState State, string News);
 
+    public enum RewardKind { Thanks, Furniture }
+
+    /// <summary>호감 보상 칸의 모습: 아직 멀다 · 받을 수 있다 · 받았다.</summary>
+    public enum RewardStatus { Locked, Ready, Got }
+
+    /// <summary>받은 보상. Thanks 는 Item 을 Count 개, Furniture 는 FurnitureId 한 개.</summary>
+    public sealed record RewardClaim(NeighborState State, RewardKind Kind, ItemId Item, int Count, string FurnitureId);
+
     public sealed record GiftOutcome(NeighborState State, int Gain, bool IsBirthday, bool IsFavorite, bool IsFirstBirthday);
 
     /// <summary>이웃 소식 · 생일 · 선물 규칙 (순수 함수). 주민 표는 데이터(NeighborSpec)에서 받는다.</summary>
@@ -20,10 +28,17 @@ namespace Erth.Domain.Service {
         public const int GiftAffinity = 3;
         public const int FriendAffinity = 10;
 
+        public const int ThanksAffinity = 30;
+        public const int FurnitureAffinity = 80;
+        public const int ThanksCount = 3;
+
         // 호감 단계: 처음 만난 사이 → 친구 → 가까운 친구 → 둘도 없는 사이 (각 단계가 시작하는 호감)
         private static readonly int[] StageStarts = { 0, FriendAffinity, 40, 80 };
         private static readonly string[] StageNames = { "처음 만난 사이", "친구", "가까운 친구", "둘도 없는 사이" };
         public static int StageCount => StageStarts.Length;
+
+        /// <summary>호감 막대의 눈금: 친구 · 가까운 친구 · 둘도 없는 사이가 시작하는 호감.</summary>
+        public static IReadOnlyList<int> StageMarks => new[] { StageStarts[1], StageStarts[2], StageStarts[3] };
 
         /// <summary>호감 점수가 속한 단계 (0 ~ StageCount-1). 범위 밖 점수는 끝 단계로 맞춘다.</summary>
         public static int StageOf(int affinity) {
@@ -83,6 +98,38 @@ namespace Erth.Domain.Service {
             }
             int affinity = Math.Min(MaxAffinity, friend.Affinity + ChatAffinity);
             return new NeighborTalk(state.With(friend with { Affinity = affinity, TalkedDay = day }), null);
+        }
+
+        public static RewardStatus ThanksStatus(Friend friend) {
+            return Status(friend.IsThanksGot, friend.Affinity, ThanksAffinity);
+        }
+
+        public static RewardStatus FurnitureStatus(Friend friend) {
+            return Status(friend.IsFurnitureGot, friend.Affinity, FurnitureAffinity);
+        }
+
+        private static RewardStatus Status(bool isGot, int affinity, int need) {
+            return isGot ? RewardStatus.Got : affinity >= need ? RewardStatus.Ready : RewardStatus.Locked;
+        }
+
+        /// <summary>지금 받을 수 있는 보상이 있나 (말을 걸면 받는다).</summary>
+        public static bool HasPendingReward(NeighborState state, NeighborSpec spec, IReadOnlyList<FurnitureSpec> furniture) {
+            return ClaimReward(state, spec, furniture) is Result<RewardClaim, NeighborError>.Success;
+        }
+
+        /// <summary>받을 보상 하나(답례 먼저, 그다음 가구). 없으면 NoReward. 가구는 그 주민 전용 가구가 있을 때만.</summary>
+        public static Result<RewardClaim, NeighborError> ClaimReward(NeighborState state, NeighborSpec spec, IReadOnlyList<FurnitureSpec> furniture) {
+            var friend = state.Of(spec.Id);
+            if (ThanksStatus(friend) == RewardStatus.Ready) {
+                return Result<RewardClaim, NeighborError>.Ok(new RewardClaim(state.With(friend with { IsThanksGot = true }),
+                    RewardKind.Thanks, spec.Likes, ThanksCount, null));
+            }
+            var gift = HomeService.GiftFor(furniture, spec.Id);
+            if (gift != null && FurnitureStatus(friend) == RewardStatus.Ready) {
+                return Result<RewardClaim, NeighborError>.Ok(new RewardClaim(state.With(friend with { IsFurnitureGot = true }),
+                    RewardKind.Furniture, spec.Likes, 0, gift.Id));
+            }
+            return Result<RewardClaim, NeighborError>.Fail(NeighborError.NoReward);
         }
 
         /// <summary>건넬 것: 좋아하는 것이 있으면 그것, 없으면 가장 많이 가진 것. 아무것도 없으면 null.</summary>

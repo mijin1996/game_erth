@@ -16,6 +16,8 @@ namespace Erth.Data.Dto {
         public int talkedDay;
         public int giftDay;
         public bool birthdayGifted;
+        public bool thanksGot;      // 호감 30 답례를 받았나
+        public bool furnitureGot;   // 호감 80 전용 가구를 받았나
     }
 
     [Serializable]

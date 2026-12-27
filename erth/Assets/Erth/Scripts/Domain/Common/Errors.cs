@@ -58,5 +58,5 @@ namespace Erth.Domain.Common {
         Cooldown
     }
 
-    public enum NeighborError { AlreadyGifted }
+    public enum NeighborError { AlreadyGifted, NoReward }
 }
