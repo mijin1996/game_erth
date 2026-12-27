@@ -739,6 +739,23 @@
             "weakScale": 1.5
         },
         {
+            "id": "spore",
+            "name": "포자 방울",
+            "hp": 4,
+            "speed": 18.0,
+            "aggroRange": 92.0,
+            "loseRange": 170.0,
+            "shootRange": 110.0,
+            "shootInterval": 3.0,
+            "chargeSeconds": 0.6,
+            "pattern": "spores",
+            "bulletSpeed": 18.0,
+            "contactDamage": 1,
+            "gold": 3,
+            "weakTo": "fire",
+            "weakScale": 1.5
+        },
+        {
             "id": "clown",
             "name": "눈먼 광대",
             "hp": 200,

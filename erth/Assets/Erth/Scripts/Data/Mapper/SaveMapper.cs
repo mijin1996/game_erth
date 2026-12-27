@@ -43,7 +43,8 @@ namespace Erth.Data.Mapper {
                 d.found, d.deliveredDay, d.daySold ?? Array.Empty<int>(), d.daySoldGold,
                 EventFrom(d), BranchFrom(d), d.keepsakes,
                 Enum.IsDefined(typeof(DifficultyId), d.difficulty) ? (DifficultyId)d.difficulty : DifficultyId.Normal,
-                NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d), LightFrom(d), new PatternState(Math.Max(0, d.patternOwned), Math.Max(0, d.patternWorn) - 1));
+                NeighborsFrom(d), ZonesFrom(d), RegionsFrom(d), GrowthFrom(d), VolumesFrom(d), LightFrom(d), new PatternState(Math.Max(0, d.patternOwned), Math.Max(0, d.patternWorn) - 1),
+                ForgeState.Restore(d.forgeMaterials, d.forgeLevels, d.forgeOrder - 1));
         }
 
         // 주민 칸이 없는 옛 저장은 호감 0 에서
@@ -184,6 +185,9 @@ namespace Erth.Data.Mapper {
                     .Select(v => new VolumeProgressDto { id = v.Id, pages = v.Pages.ToArray(), catches = v.Catch, opened = v.IsOpened, sold = v.Sold, dishes = v.Dishes }).ToArray(),
                 patternOwned = (s.Pattern ?? PatternState.None).Owned,
                 patternWorn = (s.Pattern ?? PatternState.None).Worn + 1,
+                forgeMaterials = (s.Forge ?? ForgeState.None).Materials.ToArray(),
+                forgeLevels = (s.Forge ?? ForgeState.None).Levels.ToArray(),
+                forgeOrder = (s.Forge ?? ForgeState.None).Pending + 1,
                 lanterns = (s.Light ?? LanternState.None).Lanterns
                     .Select(l => new LanternDto { region = l.RegionId, x = l.At.X, y = l.At.Y }).ToArray(),
                 zones = (s.Zones ?? ZoneState.None).Zones
