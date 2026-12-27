@@ -52,8 +52,8 @@ namespace Erth.EditorTools {
             foreach (var root in scene.GetRootGameObjects()) {
                 var bar = root.GetComponentInChildren<BuildBarView>(true);
                 if (bar != null && SceneServices.LoadConfig() is Result<GameConfig, ConfigFailure>.Success ok
-                    && (bar.EnsureToggle() | bar.EnsureMove() | bar.AddMissingSlots(ok.Data.Buildings))) {
-                    EditorUtility.SetDirty(bar);   // 건설 막대의 접기 · 옮기기 · 빠진 칸
+                    && (bar.EnsureToggle() | bar.EnsureMove() | bar.AddMissingSlots(ok.Data.Buildings) | bar.EnsureSlotParts() | bar.EnsurePopup())) {
+                    EditorUtility.SetDirty(bar);   // 건설 막대의 접기 · 옮기기 · 빠진 칸 · 설명 창 · 옛 줄 숨김
                     changed = true;
                 }
                 var living = root.GetComponentInChildren<Erth.World.LivingWorld>(true);

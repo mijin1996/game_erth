@@ -856,7 +856,12 @@ namespace Erth.UI {
                         int index = i;
                         slot.GetComponent<Button>().onClick.AddListener(() => {
                             Sfx.Click();
-                            Game.I.Build.Select(index);
+                            // 이미 설명 창이 떠 있는 칸을 다시 누르면 설치/강화
+                            if (buildBar.WantsPopup && Game.I.Build.Index == index) {
+                                Game.I.Build.ConfirmOwner();
+                            } else {
+                                Game.I.Build.Select(index);
+                            }
                         });
                     }
                 }
@@ -972,26 +977,19 @@ namespace Erth.UI {
                     }
                     int lv = g.Village.LevelOf(def.Id);
                     bool isBuilt = def.IsDeco ? g.Village.Count(def.Id) > 0 : lv > 0;
-                    slot.Show(def.Name, def.Desc, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
+                    slot.Show(def.Name, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
                     bool on = i == g.Build.Index;
                     slot.SetSelected(on);
-                    if (on) {
-                        buildBar.detail.text = $"{def.Name}: {def.Desc}  ·  " +
-                            BuildKeys(g.TouchControls.Enabled);
+                    if (on && buildBar.WantsPopup) {
+                        buildBar.ShowPopup(BuildInfo.Of(def, lv, g.Village.Count(def.Id), res => g.Wallet.Get(res)), slot.icon.sprite);
                     }
                 }
             }
         }
 
-        private static string BuildKeys(bool isTouch) {
-            string confirm = ControlHints.Name(GuideAction.Attack, isTouch, "F", "공격");
-            string close = ControlHints.Name(GuideAction.Build, isTouch, "Z", "건설");
-            string next = isTouch ? "" : $", {ControlHints.Name(GuideAction.Weapon, false, "Q", "")} = 다음";
-            return $"{confirm} = 설치/강화{next}, {close} = 닫기";
-        }
-
-        public void SetBuildInfo(string text) {
-            buildBar.info.text = text;
+        /// <summary>건물 칸을 고르면 설명 창을 연다 (이미 열려 있으면 내용만 바뀐다).</summary>
+        public void OpenBuildPopup() {
+            buildBar.WantsPopup = true;
         }
 
         // ---------- 매 프레임 ----------
