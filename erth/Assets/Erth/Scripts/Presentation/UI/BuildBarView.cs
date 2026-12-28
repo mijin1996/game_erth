@@ -237,6 +237,8 @@ namespace Erth.UI {
 
         public void ShowPopup(BuildInfo info, Sprite picture) {
             EnsurePopup();
+            // 글꼴 없이 씬에 구워진 설명 창은 글자가 안 그려져 빈 상자로 보인다 — 열 때 게임 글꼴을 끼운다 (정해진 글꼴은 그대로)
+            UiKit.FillMissingFonts(popup.transform);
             popup.Fill(info, picture);
             PlacePopup();
             popup.gameObject.SetActive(true);

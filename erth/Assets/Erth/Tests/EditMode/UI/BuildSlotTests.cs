@@ -108,6 +108,31 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 글꼴_없이_저장된_설명_창도_열면_글자가_그려진다() {
+            var screen = new GameObject("screen", typeof(RectTransform), typeof(Canvas));
+            try {
+                screen.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                ((RectTransform)screen.transform).sizeDelta = new Vector2(640f, 360f);
+                var bar = BuildBarView.Create(screen.transform, new[] { Spec("house", "집", "체력 +2/Lv") });
+                bar.EnsurePopup();
+                foreach (var t in bar.popup.GetComponentsInChildren<Text>(true)) {
+                    t.font = null;   // 편집 화면에서 글꼴을 정하기 전에 구워진 씬의 상태
+                }
+                var game = Font.CreateDynamicFontFromOSFont("Arial", 14);
+                UiKit.SetFont(game);
+
+                bar.ShowPopup(BuildInfo.Of(Spec("house", "집", "체력 +2/Lv"), 0, 0, r => 0), null);
+
+                foreach (var t in bar.popup.GetComponentsInChildren<Text>(true)) {
+                    Assert.IsNotNull(t.font, t.name + " 글꼴이 비면 글자가 안 보인다");
+                }
+            } finally {
+                UiKit.SetFont(null);
+                Object.DestroyImmediate(screen);
+            }
+        }
+
+        [Test]
         public void 막대_왼쪽_위의_큰_옮기기_버튼은_쓰지_않고_숨긴다() {
             var host = new GameObject("host", typeof(RectTransform));
             try {
