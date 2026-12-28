@@ -1,3 +1,4 @@
+# 보관용 — 새 톤(갈색 1px 외곽선 + 파스텔) 시험 그림 코드. 게임에는 쓰지 않는다 (사용자 결정으로 되돌림, 커밋 7d11d4b · 3d4669f).
 """주인공 부품 그림(Resources/Art/hero/*.png)을 새 톤(갈색 1px 외곽선 + 파스텔)으로 도트로 그린다.
 쓰기: python Tools/draw_hero.py [내보낼 폴더]   (기본: Assets/Erth/Resources/Art/hero 에 덮어쓴다)
 미리보기: python Tools/draw_hero.py [폴더] --preview 파일.png   (기본 차림 · 옷 색은 시안 색)
@@ -12,7 +13,7 @@ from PIL import Image
 
 W, H, COLS = 24, 32, 15
 X0, Y0 = 2, 8          # 칸 안에서 몸 그림(20×23)의 왼쪽 위
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", "Erth", "Resources", "Art", "hero")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")   # 보관용: 게임 그림 폴더를 덮어쓰지 않는다
 
 
 def hx(h):
