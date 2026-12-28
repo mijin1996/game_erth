@@ -138,6 +138,21 @@ namespace Erth {
             return true;
         }
 
+        /// <summary>숲의 이야기 중 아직 안 끝낸 쪽(지금 쪽은 뺀다). 안내 중이거나 이야기 밖이면 비어 있다.</summary>
+        public List<string> UpcomingObjectives() {
+            var list = new List<string>();
+            if (GuideService.IsActive(GuideProgress) || Story.Stage != StoryStage.Book) {
+                return list;
+            }
+            var pages = Data.Story.Pages;
+            for (int i = 0; i < pages.Count; i++) {
+                if (!Story.IsPageDone(i) && i != Story.NextPageIndex) {
+                    list.Add(pages[i].Title);
+                }
+            }
+            return list;
+        }
+
         public List<string> DoneObjectives() {
             var pages = Data.Story.Pages;
             var titles = new string[pages.Count];

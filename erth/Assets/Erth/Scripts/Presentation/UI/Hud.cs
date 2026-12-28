@@ -64,7 +64,6 @@ namespace Erth.UI {
         private int questSeenDay = -1;
         private bool hasGoalNews;   // 새 목표를 아직 목표 창에서 안 봤으면
         private float objectiveWidth;   // 하이어라키의 너비 = 가장 넓을 때
-        private int objectiveBack;   // 0 = 지금 목표, 1 = 바로 전에 끝낸 것
         private string shownObjective;
         private RectTransform requestRect;
         private Vector2 requestHome, questHome, goalHome;
@@ -266,7 +265,6 @@ namespace Erth.UI {
 
         private void CloseObjective() {
             objectivePinned = false;
-            objectiveBack = 0;
             questTitle.transform.parent.gameObject.SetActive(false);
         }
 
@@ -730,8 +728,6 @@ namespace Erth.UI {
                 objectivePinned = true;
                 Game.I.ShowGoalHint();
             });
-            objectivePrev.onClick.AddListener(() => Browse(1));
-            objectiveNext.onClick.AddListener(() => Browse(-1));
             PlaceObjective();
             DockPanels();
             questTitle.transform.parent.gameObject.SetActive(false);   // 깃발을 누를 때만 연다
@@ -1074,7 +1070,7 @@ namespace Erth.UI {
             }
             UpdateRequests(g);
             UpdateBoss();
-            UpdateObjective(g, title + objective);
+            UpdateObjective(g, title, objective);
             KeepOpenPanelsOnScreen();
             ArrangePanels(lvIsOpen);
             UpdateToast();
@@ -1144,34 +1140,16 @@ namespace Erth.UI {
                 && CornersA[0].y < CornersB[2].y && CornersB[0].y < CornersA[2].y;
         }
 
-        // 넘겨 보는 동안은 X 를 누를 때까지 열어 둔다
-        private void Browse(int step) {
-            Sfx.Click();
-            objectiveBack = Mathf.Max(0, objectiveBack + step);
-            objectivePinned = true;
-        }
-
-        private void ShowHistory(Game g) {
-            var done = g.DoneObjectives();
-            objectiveBack = Mathf.Min(objectiveBack, done.Count);
-            objectivePrev.gameObject.SetActive(done.Count > 0);
-            objectiveNext.gameObject.SetActive(done.Count > 0);
-            objectivePrev.interactable = objectiveBack < done.Count;
-            objectiveNext.interactable = objectiveBack > 0;
-            if (objectiveBack > 0) {
-                int index = done.Count - objectiveBack;
-                questTitle.text = $"끝낸 목표 {index + 1}/{done.Count}";
-                questText.text = "☑ " + done[index];
-            }
-        }
-
         // 목표 창은 저절로 뜨지 않는다. ! 를 누르면 X 를 누를 때까지 열어 둔다
-        private void UpdateObjective(Game g, string now) {
+        private void UpdateObjective(Game g, string title, string objective) {
+            string now = title + objective;
             // 진행 숫자(0/4)만 바뀐 것은 새 목표가 아니다
             string goal = System.Text.RegularExpressions.Regex.Replace(now, @"\d+", "");
+            shownTitle = title;
+            shownBody = objective;
             if (goal != shownObjective) {
                 shownObjective = goal;
-                objectiveBack = 0;
+                isGoalOpen = false;   // 새 목표는 접힌 채로
                 hasGoalNews = true;
             }
             bool show = objectivePinned && !bossBar.activeSelf;
@@ -1185,16 +1163,96 @@ namespace Erth.UI {
             if (!show) {
                 return;
             }
-            bool all = g.TryStoryLines(questText.text, out var lines);
-            if (all) {
-                // 숲의 이야기는 넘기지 않고 한 번에 다 보여 준다
-                questText.text = lines;
-                objectivePrev.gameObject.SetActive(false);
-                objectiveNext.gameObject.SetActive(false);
-            } else {
-                ShowHistory(g);
+            ShowGoalRows(g, shownTitle, shownBody);
+        }
+
+        // ---------- 목표 목록: 끝낸 목표(초록 ☑) · 지금 목표(눌러 펼침) · 남은 쪽 ----------
+        private const string GoalHeading = "목표";
+        private const string GoalRowsName = "Goal Rows";
+        private const float GoalRowMinHeight = 14f;
+        private const float GoalRowInset = 8f;
+        private readonly List<Text> goalRowTexts = new List<Text>();
+        private List<GoalLine> goalLines = new List<GoalLine>();
+        private bool isGoalOpen;
+        private string shownTitle = "", shownBody = "";
+
+        private void ShowGoalRows(Game g, string title, string body) {
+            var box = (RectTransform)questTitle.transform.parent;
+            questTitle.text = GoalHeading;   // 진행 점은 지금 목표를 펼쳤을 때만 보인다
+            questText.enabled = false;
+            objectivePrev.gameObject.SetActive(false);
+            objectiveNext.gameObject.SetActive(false);
+            goalLines = GoalList.Build(g.DoneObjectives(), title, body, g.UpcomingObjectives());
+            var holder = GoalRowsHolder(box);
+            var heights = new float[goalLines.Count];
+            float y = -GoalList.HeadHeight;
+            for (int i = 0; i < goalLines.Count; i++) {
+                var label = GoalRowText(holder, i);
+                label.gameObject.SetActive(true);
+                label.text = GoalList.RowText(goalLines[i], isGoalOpen);
+                label.color = GoalList.RowColor(goalLines[i].Kind);
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, objectiveWidth - 2f * GoalRowInset);
+                heights[i] = Mathf.Max(GoalRowMinHeight, Mathf.Ceil(label.preferredHeight));
+                var row = (RectTransform)label.transform.parent;
+                row.anchoredPosition = new Vector2(0f, y);
+                row.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, heights[i]);
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, heights[i]);
+                y -= heights[i];
             }
-                        FitObjective((RectTransform)questTitle.transform.parent, questTitle, questText, objectiveWidth, objectivePrev.gameObject.activeSelf ? 66f : 22f);
+            for (int i = goalLines.Count; i < goalRowTexts.Count; i++) {
+                goalRowTexts[i].transform.parent.gameObject.SetActive(false);
+            }
+            box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, objectiveWidth);
+            box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, GoalList.PanelHeight(heights));
+        }
+
+        private static RectTransform GoalRowsHolder(RectTransform box) {
+            var found = box.Find(GoalRowsName);
+            if (found != null) {
+                return (RectTransform)found;
+            }
+            var holder = UiKit.Area(box, GoalRowsName, Vector2.zero, Vector2.zero, Vector2.zero);
+            holder.anchorMin = Vector2.zero;
+            holder.anchorMax = Vector2.one;
+            holder.offsetMin = holder.offsetMax = Vector2.zero;
+            return holder;
+        }
+
+        // 씬에 있으면 그것을, 없을 때만 한 줄을 만든다
+        private Text GoalRowText(RectTransform holder, int index) {
+            while (goalRowTexts.Count <= index) {
+                int at = goalRowTexts.Count;
+                var found = holder.Find("Goal Row " + (at + 1));
+                var rowGo = found != null ? found.gameObject : NewGoalRow(holder, at);
+                var text = rowGo.GetComponentInChildren<Text>(true);
+                rowGo.GetComponent<Button>().onClick.AddListener(() => ToggleGoal(at));
+                goalRowTexts.Add(text);
+            }
+            return goalRowTexts[index];
+        }
+
+        private static GameObject NewGoalRow(RectTransform holder, int at) {
+            var go = new GameObject("Goal Row " + (at + 1), typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(holder, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.offsetMin = new Vector2(0f, 0f);
+            rect.offsetMax = new Vector2(0f, 0f);
+            go.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);   // 눌림 영역만 — 눈에 보이는 상자 없음
+            var label = UiKit.Label(go.transform, "Text", new Vector2(0f, 1f), new Vector2(GoalRowInset, 0f), new Vector2(200f, GoalRowMinHeight), 11, TextAnchor.UpperLeft, UiKit.Paper, "");
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.raycastTarget = false;
+            return go;
+        }
+
+        private void ToggleGoal(int index) {
+            if (index < goalLines.Count && GoalList.CanOpen(goalLines[index])) {
+                Sfx.Click();
+                isGoalOpen = !isGoalOpen;
+            }
         }
 
         // 자원은 필요할 때만: 바뀐 직후, 건설 중, 상점 · 밭 앞
