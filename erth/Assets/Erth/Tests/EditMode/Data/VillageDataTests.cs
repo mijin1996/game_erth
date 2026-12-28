@@ -5,7 +5,7 @@ using Erth.Domain.Model;
 using Erth.Domain.Service;
 
 namespace Erth.Tests.Data {
-    /// <summary>공유 JSON 의 village: 단계 4 · 칭호 5 · 종류마다 편지 문장.</summary>
+    /// <summary>공유 JSON 의 village: 단계 4 · 칭호 16 · 종류마다 편지 문장.</summary>
     public class VillageDataTests {
         private static VillageSpec Village => TestConfig.Load().Village;
 
@@ -13,15 +13,30 @@ namespace Erth.Tests.Data {
         public void 단계는_넷이고_점수가_올라가는_순서다() {
             var stages = Village.Stages;
             CollectionAssert.AreEqual(new[] { "오두막 마을", "마을", "큰 마을", "도시" }, stages.Select(s => s.Name).ToArray());
-            CollectionAssert.AreEqual(new[] { 0, 40, 120, 260 }, stages.Select(s => s.MinScore).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 40, 300, 600 }, stages.Select(s => s.MinScore).ToArray());
         }
 
         [Test]
-        public void 칭호는_다섯_종이고_모두_아는_조건이다() {
-            Assert.AreEqual(5, Village.Titles.Count);
-            var rules = new[] { VillageTitleRules.Affinity, VillageTitleRules.DayGuests, VillageTitleRules.Stage };
+        public void 칭호는_열여섯_종이고_모두_아는_조건이며_번호가_겹치지_않는다() {
+            Assert.AreEqual(16, Village.Titles.Count);
+            var rules = new[] {
+                VillageTitleRules.Affinity, VillageTitleRules.DayGuests, VillageTitleRules.Stage, VillageTitleRules.BuildingLevels,
+                VillageTitleRules.TotalGuests, VillageTitleRules.Thanks, VillageTitleRules.Furniture
+            };
             Assert.IsTrue(Village.Titles.All(t => rules.Contains(t.Rule)));
+            Assert.AreEqual(Village.Titles.Count, Village.Titles.Select(t => t.Id).Distinct().Count(), "칭호 번호는 하나씩");
+            Assert.AreEqual(Village.Titles.Count, Village.Titles.Select(t => t.Name).Distinct().Count(), "칭호 이름도 하나씩");
+            Assert.IsTrue(Village.Titles.All(t => !string.IsNullOrEmpty(t.Note)));
             Assert.AreEqual(TestConfig.Load().Neighbors.Count, Village.FindTitle("everyones_home").Count, "모두의 집 = 주민 전원");
+            Assert.AreEqual(TestConfig.Load().Neighbors.Count, Village.FindTitle("everyone_close").Count, "마음을 나눈 마을 = 주민 전원");
+        }
+
+        [Test]
+        public void 건물_칭호의_기준은_건물_여덟_채_세_단계_안이고_손님_칭호는_점점_커진다() {
+            var all = Village.FindTitle("all_built");
+            Assert.AreEqual(24, all.Count);
+            Assert.Less(Village.FindTitle("builder").Count, all.Count);
+            Assert.Less(Village.FindTitle("guests_100").Count, Village.FindTitle("guests_500").Count);
         }
 
         [Test]
@@ -29,7 +44,8 @@ namespace Erth.Tests.Data {
             foreach (var kind in new[] { VillageLetterKinds.Stage, VillageLetterKinds.Away, VillageLetterKinds.Guest, VillageLetterKinds.Build, VillageLetterKinds.Daily }) {
                 Assert.GreaterOrEqual(Village.Letters.Count(l => l.Kind == kind), 3, kind);
             }
-            Assert.GreaterOrEqual(Village.Letters.Count(l => l.Kind == VillageLetterKinds.Daily), 6);
+            Assert.GreaterOrEqual(Village.Letters.Count(l => l.Kind == VillageLetterKinds.Daily), 11);
+            Assert.GreaterOrEqual(Village.Letters.Count(l => l.Kind == VillageLetterKinds.Build), 9);
         }
 
         [Test]

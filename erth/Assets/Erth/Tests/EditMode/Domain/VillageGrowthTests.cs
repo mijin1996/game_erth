@@ -126,6 +126,51 @@ namespace Erth.Tests.Domain {
             Assert.IsTrue(up.State.Has("busy"));
         }
 
+        private static VillageSpec WithTitle(string rule, int need, int count) {
+            var spec = Spec();
+            return spec with { Titles = new[] { new VillageTitleSpec("t", "칭호", rule, need, count, "") } };
+        }
+
+        [Test]
+        public void 건물_레벨_합이_기준에_닿으면_건물_칭호를_얻는다() {
+            var spec = WithTitle(VillageTitleRules.BuildingLevels, 0, 24);
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 23, Neighbors(), 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh, spec, 24, Neighbors(), 3, false).State.Has("t"));
+        }
+
+        [Test]
+        public void 누적_손님이_기준에_닿으면_손님_칭호를_얻고_하루_수와는_별개다() {
+            var spec = WithTitle(VillageTitleRules.TotalGuests, 0, 100);
+            var s = VillageState.Fresh with { TotalGuests = 99, DayGuests = 6 };
+            Assert.IsFalse(VillageGrowthService.Refresh(s, spec, 0, Neighbors(), 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(s with { TotalGuests = 100 }, spec, 0, Neighbors(), 3, false).State.Has("t"));
+        }
+
+        [Test]
+        public void 둘도_없는_사이는_호감_80_이상_주민_수로_센다() {
+            var spec = WithTitle(VillageTitleRules.Affinity, 80, 2);
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 0, Neighbors(80, 79), 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh, spec, 0, Neighbors(80, 100), 3, false).State.Has("t"));
+        }
+
+        [Test]
+        public void 답례와_가구를_받은_주민_수로_칭호를_얻는다() {
+            var thanks = WithTitle(VillageTitleRules.Thanks, 0, 2);
+            var furniture = WithTitle(VillageTitleRules.Furniture, 0, 1);
+            var one = new NeighborState(1, null, false, new[] { new Friend("n0", 40, IsThanksGot: true), new Friend("n1", 40, IsFurnitureGot: true) });
+            var two = new NeighborState(1, null, false, new[] { new Friend("n0", 40, IsThanksGot: true), new Friend("n1", 40, IsThanksGot: true) });
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, thanks, 0, one, 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh, thanks, 0, two, 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh, furniture, 0, one, 3, false).State.Has("t"));
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, furniture, 0, two, 3, false).State.Has("t"));
+        }
+
+        [Test]
+        public void 모르는_조건의_칭호는_얻지_못한다() {
+            var spec = WithTitle("unknown", 0, 0);
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 99, Neighbors(100), 3, false).State.Has("t"));
+        }
+
         [Test]
         public void 큰_마을이_되면_마을의_얼굴을_얻는다() {
             var up = VillageGrowthService.Refresh(VillageState.Fresh, Spec(), 24, Neighbors(), 7, false);

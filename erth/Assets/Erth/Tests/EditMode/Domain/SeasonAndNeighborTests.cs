@@ -101,6 +101,32 @@ namespace Erth.Tests.Domain {
             Assert.AreEqual(3, again.State.Of("grandma").Affinity);
         }
 
+        [TestCase(0, 1)]
+        [TestCase(9, 10)]
+        [TestCase(10, 12)]
+        [TestCase(40, 42)]
+        [TestCase(99, 100)]
+        [TestCase(100, 100)]
+        [Test]
+        public void 대화_호감은_친구_이상이면_이_아니면_일이고_백을_넘지_않는다(int current, int expected) {
+            var state = NeighborState.None.With(new Friend("bori", current));
+
+            var talk = NeighborService.Talk(state, Bori, 2);
+
+            Assert.AreEqual(expected, talk.State.Of("bori").Affinity);
+        }
+
+        [Test]
+        public void 대화만_해도_서른_날_안에_호감_사십이_된다() {
+            var state = NeighborState.None;
+            int day = 1;
+            while (state.Of("bori").Affinity < 40) {
+                state = NeighborService.Talk(state, Bori, day).State;
+                day++;
+            }
+            Assert.LessOrEqual(day - 1, 30);
+        }
+
         [Test]
         public void 소식이_없는_날의_첫_대화는_일이다() {
             var talk = NeighborService.Talk(NeighborState.None, Bori, 2);

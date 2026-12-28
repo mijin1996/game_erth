@@ -84,7 +84,7 @@ namespace Erth.Domain.Service {
             var earned = new List<EarnedTitle>(next.Titles);
             var added = new List<EarnedTitle>();
             foreach (var title in spec.Titles) {
-                if (!next.Has(title.Id) && IsMet(title, next, neighbors)) {
+                if (!next.Has(title.Id) && IsMet(title, next, neighbors, buildingLevels)) {
                     var t = new EarnedTitle(title.Id, isRetro ? 0 : day);
                     earned.Add(t);
                     added.Add(t);
@@ -93,7 +93,7 @@ namespace Erth.Domain.Service {
             return new VillageUpdate(next with { Titles = earned }, isUp && !isRetro, added);
         }
 
-        private static bool IsMet(VillageTitleSpec title, VillageState state, NeighborState neighbors) {
+        private static bool IsMet(VillageTitleSpec title, VillageState state, NeighborState neighbors, int buildingLevels) {
             switch (title.Rule) {
                 case VillageTitleRules.Affinity:
                     return neighbors.Friends.Count(f => f.Affinity >= title.Need) >= title.Count;
@@ -101,6 +101,14 @@ namespace Erth.Domain.Service {
                     return state.DayGuests >= title.Count;
                 case VillageTitleRules.Stage:
                     return state.Stage >= title.Count;
+                case VillageTitleRules.BuildingLevels:
+                    return buildingLevels >= title.Count;
+                case VillageTitleRules.TotalGuests:
+                    return state.TotalGuests >= title.Count;
+                case VillageTitleRules.Thanks:
+                    return neighbors.Friends.Count(f => f.IsThanksGot) >= title.Count;
+                case VillageTitleRules.Furniture:
+                    return neighbors.Friends.Count(f => f.IsFurnitureGot) >= title.Count;
                 default:
                     return false;
             }

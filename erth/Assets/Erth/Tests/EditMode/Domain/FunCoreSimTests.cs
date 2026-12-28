@@ -211,6 +211,23 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
+        public void 부지런한_플레이는_큰_마을이_2_3주_도시가_6_8주쯤이고_캐주얼은_더_늦다() {
+            var diligent = Run(Diligent, SimDays);
+            var casual = Run(Casual, SimDays);
+            Assert.That(diligent.StageDay[2], Is.InRange(10, 28), "큰 마을은 2~3주 언저리");
+            Assert.That(diligent.StageDay[3], Is.InRange(35, 70), "도시는 6~8주 언저리");
+            Assert.Greater(casual.StageDay[2], diligent.StageDay[2], "캐주얼은 더 늦다");
+            Assert.Greater(diligent.StageDay[3] - diligent.StageDay[2], 14, "큰 마을과 도시 사이가 2주 넘게 벌어져 커지는 느낌이 이어진다");
+        }
+
+        [Test]
+        public void 부지런한_플레이는_칭호가_한_달_뒤에도_계속_생긴다() {
+            var r = Run(Diligent, SimDays);
+            Assert.GreaterOrEqual(r.TitleDay.Count, 12, "120일 안에 칭호 12개 이상");
+            Assert.GreaterOrEqual(r.TitleDay.Values.Count(d => d > 30), 3, "30일 뒤에도 새 칭호가 3개 이상 온다");
+        }
+
+        [Test]
         public void 점수와_단계는_하루가_지나도_줄지_않는다() {
             var r = Run(Diligent, SimDays);
             for (int d = 2; d <= SimDays; d++) {
