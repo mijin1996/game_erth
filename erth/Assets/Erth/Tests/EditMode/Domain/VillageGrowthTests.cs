@@ -166,6 +166,46 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
+        public void 선물을_건넬_때마다_센다() {
+            var s = VillageGrowthService.AddGift(VillageGrowthService.AddGift(VillageState.Fresh));
+            Assert.AreEqual(2, s.GiftCount);
+        }
+
+        [Test]
+        public void 선물_칭호는_기준_횟수에_닿으면_얻는다() {
+            var spec = WithTitle(VillageTitleRules.Gifts, 0, 30);
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh with { GiftCount = 29 }, spec, 0, Neighbors(), 3, false).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh with { GiftCount = 30 }, spec, 0, Neighbors(), 3, false).State.Has("t"));
+        }
+
+        [Test]
+        public void 날이_바뀌어_Refresh_를_부르면_그_계절을_겪은_것으로_적는다() {
+            var spec = WithTitle(VillageTitleRules.Seasons, 0, 4);
+            var s = VillageState.Fresh;
+            foreach (int day in new[] { 1, 3, 8, 15, 22 }) {
+                s = VillageGrowthService.Refresh(s, spec, 0, Neighbors(), day, false).State;
+                Assert.AreEqual(day == 22, s.Has("t"), day + "일째");
+            }
+            Assert.AreEqual(4, s.SeasonsSeen);
+        }
+
+        [Test]
+        public void 같은_계절은_한_번만_세고_옛_저장의_소급도_센다() {
+            var s = VillageGrowthService.Refresh(VillageState.Fresh, Spec(), 0, Neighbors(), 2, false).State;
+            s = VillageGrowthService.Refresh(s, Spec(), 0, Neighbors(), 5, false).State;
+            Assert.AreEqual(1, s.SeasonsSeen);
+            Assert.AreEqual(1, VillageGrowthService.Refresh(VillageState.Fresh, Spec(), 0, Neighbors(), 9, true).State.SeasonsSeen);
+        }
+
+        [Test]
+        public void 고친_나루터_수가_기준에_닿으면_개척_칭호를_얻는다() {
+            var spec = WithTitle(VillageTitleRules.Regions, 0, 3);
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 0, Neighbors(), 3, false, 2).State.Has("t"));
+            Assert.IsTrue(VillageGrowthService.Refresh(VillageState.Fresh, spec, 0, Neighbors(), 3, false, 3).State.Has("t"));
+            Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 0, Neighbors(), 3, false).State.Has("t"), "지역 수를 안 넘기면 0");
+        }
+
+        [Test]
         public void 모르는_조건의_칭호는_얻지_못한다() {
             var spec = WithTitle("unknown", 0, 0);
             Assert.IsFalse(VillageGrowthService.Refresh(VillageState.Fresh, spec, 99, Neighbors(100), 3, false).State.Has("t"));

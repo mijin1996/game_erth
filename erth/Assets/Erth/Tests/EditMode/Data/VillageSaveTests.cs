@@ -20,7 +20,8 @@ namespace Erth.Tests.Data {
                 TotalGuests = 21, DayGuests = 4, PrevGuests = 3,
                 DayBuilds = new[] { "house:2" }, PrevBuilds = new[] { "shop:1" },
                 Baseline = new[] { new AffinityMark("grandma", 12) },
-                Letter = new VillageLetter(9, VillageLetterKinds.Guest, "momo", 1, "3", true), SeenReal = 20100
+                Letter = new VillageLetter(9, VillageLetterKinds.Guest, "momo", 1, "3", true), SeenReal = 20100,
+                GiftCount = 17, SeasonMask = 0b0101
             };
         }
 
@@ -45,6 +46,9 @@ namespace Erth.Tests.Data {
             Assert.AreEqual("momo", back.Letter.Sender);
             Assert.IsTrue(back.Letter.IsRead);
             Assert.AreEqual(20100, back.SeenReal);
+            Assert.AreEqual(17, back.GiftCount);
+            Assert.AreEqual(0b0101, back.SeasonMask);
+            Assert.AreEqual(2, back.SeasonsSeen);
         }
 
         [Test]
@@ -53,6 +57,25 @@ namespace Erth.Tests.Data {
             new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Village = Sample() with { Letter = null } });
 
             Assert.IsNull(Load(source).Village.Letter);
+        }
+
+        [Test]
+        public void 선물_수와_계절_칸만_없는_옛_저장도_마을은_그대로_불러오고_새_칸은_0이다() {
+            var source = new MemorySaveDataSource();
+            new SaveRepository(source).Save(SaveRepositoryTests.Sample() with { Village = Sample() });
+            string json = source.Read();
+            StringAssert.Contains("villageGifts", json);
+            source.Write(Regex.Replace(json, ",\\s*\"village(Gifts|Seasons)\":\\s*-?\\d+", ""));
+            StringAssert.DoesNotContain("villageGifts", source.Read());
+            StringAssert.DoesNotContain("villageSeasons", source.Read());
+
+            var back = Load(source).Village;
+
+            Assert.AreEqual("달빛", back.Name);
+            Assert.AreEqual(21, back.TotalGuests);
+            Assert.AreEqual(0, back.GiftCount);
+            Assert.AreEqual(0, back.SeasonMask);
+            Assert.AreEqual(0, back.SeasonsSeen);
         }
 
         [Test]

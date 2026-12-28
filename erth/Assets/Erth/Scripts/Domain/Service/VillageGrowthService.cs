@@ -67,7 +67,7 @@ namespace Erth.Domain.Service {
         /// 점수 · 호감 · 손님을 다시 보고 단계와 칭호를 갱신한다. 단계는 올라가기만 한다.
         /// isRetro 는 옛 저장에 칸이 없을 때: 조건을 채운 칭호를 소급해 주되 오른 날 · 얻은 날은 0 으로 둔다.
         /// </summary>
-        public static VillageUpdate Refresh(VillageState state, VillageSpec spec, int buildingLevels, NeighborState neighbors, int day, bool isRetro) {
+        public static VillageUpdate Refresh(VillageState state, VillageSpec spec, int buildingLevels, NeighborState neighbors, int day, bool isRetro, int openedRegions = 0) {
             int score = Score(buildingLevels, neighbors, state.TotalGuests);
             int stage = Math.Max(state.Stage, StageOf(score, spec));
             bool isUp = stage > state.Stage;
@@ -80,11 +80,11 @@ namespace Erth.Domain.Service {
                     stageDays[i] = day;
                 }
             }
-            var next = state with { Stage = stage, StageDays = stageDays };
+            var next = state with { Stage = stage, StageDays = stageDays, SeasonMask = day > 0 ? state.SeasonMask | (1 << DayClockService.SeasonIndex(day)) : state.SeasonMask };
             var earned = new List<EarnedTitle>(next.Titles);
             var added = new List<EarnedTitle>();
             foreach (var title in spec.Titles) {
-                if (!next.Has(title.Id) && IsMet(title, next, neighbors, buildingLevels)) {
+                if (!next.Has(title.Id) && IsMet(title, next, neighbors, buildingLevels, openedRegions)) {
                     var t = new EarnedTitle(title.Id, isRetro ? 0 : day);
                     earned.Add(t);
                     added.Add(t);
@@ -93,7 +93,7 @@ namespace Erth.Domain.Service {
             return new VillageUpdate(next with { Titles = earned }, isUp && !isRetro, added);
         }
 
-        private static bool IsMet(VillageTitleSpec title, VillageState state, NeighborState neighbors, int buildingLevels) {
+        private static bool IsMet(VillageTitleSpec title, VillageState state, NeighborState neighbors, int buildingLevels, int openedRegions) {
             switch (title.Rule) {
                 case VillageTitleRules.Affinity:
                     return neighbors.Friends.Count(f => f.Affinity >= title.Need) >= title.Count;
@@ -109,6 +109,12 @@ namespace Erth.Domain.Service {
                     return neighbors.Friends.Count(f => f.IsThanksGot) >= title.Count;
                 case VillageTitleRules.Furniture:
                     return neighbors.Friends.Count(f => f.IsFurnitureGot) >= title.Count;
+                case VillageTitleRules.Gifts:
+                    return state.GiftCount >= title.Count;
+                case VillageTitleRules.Seasons:
+                    return state.SeasonsSeen >= title.Count;
+                case VillageTitleRules.Regions:
+                    return openedRegions >= title.Count;
                 default:
                     return false;
             }
@@ -123,6 +129,10 @@ namespace Erth.Domain.Service {
         // ---------- 기록 ----------
         public static VillageState AddGuest(VillageState s) {
             return s with { DayGuests = s.DayGuests + 1, TotalGuests = s.TotalGuests + 1 };
+        }
+
+        public static VillageState AddGift(VillageState s) {
+            return s with { GiftCount = s.GiftCount + 1 };
         }
 
         /// <summary>오늘 새로 지었거나 강화한 건물을 적는다 ("id:레벨"). 같은 것은 한 번만.</summary>

@@ -20,6 +20,12 @@ namespace Erth.Domain.Model {
         public const string Thanks = "thanks";
         /// <summary>호감 80 가구를 받은 주민이 Count 명 이상.</summary>
         public const string Furniture = "furniture";
+        /// <summary>선물을 Count 번 이상 건넸다.</summary>
+        public const string Gifts = "gifts";
+        /// <summary>봄 · 여름 · 가을 · 겨울 중 Count 개를 겪었다.</summary>
+        public const string Seasons = "seasons";
+        /// <summary>나루터를 고쳐 연 지역이 Count 곳 이상 (집 제외).</summary>
+        public const string Regions = "regions";
     }
 
     /// <summary>칭호 하나. 능력치는 올리지 않는다.</summary>
@@ -66,9 +72,20 @@ namespace Erth.Domain.Model {
     /// </summary>
     public sealed record VillageState(string Name, int Stage, IReadOnlyList<int> StageDays, IReadOnlyList<EarnedTitle> Titles,
         int TotalGuests, int DayGuests, int PrevGuests, IReadOnlyList<string> DayBuilds, IReadOnlyList<string> PrevBuilds,
-        IReadOnlyList<AffinityMark> Baseline, VillageLetter Letter, int SeenReal) {
+        IReadOnlyList<AffinityMark> Baseline, VillageLetter Letter, int SeenReal, int GiftCount = 0, int SeasonMask = 0) {
         public static VillageState Fresh { get; } = new VillageState("", 0, new int[0], new EarnedTitle[0], 0, 0, 0,
             new string[0], new string[0], new AffinityMark[0], null, 0);
+
+        /// <summary>겪은 계절 수 (SeasonMask 의 켜진 비트 수. 비트 0 봄 ~ 3 겨울).</summary>
+        public int SeasonsSeen {
+            get {
+                int n = 0;
+                for (int m = SeasonMask; m != 0; m &= m - 1) {
+                    n++;
+                }
+                return n;
+            }
+        }
 
         public bool Has(string titleId) {
             foreach (var t in Titles) {

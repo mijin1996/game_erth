@@ -156,6 +156,7 @@ namespace Erth {
             armedGift = null;
             if (NeighborService.Give(neighbors, spec, item, DayNight.Clock.Day) is Result<GiftOutcome, NeighborError>.Success ok) {
                 neighbors = ok.Data.State;
+                RecordVillageGift();
                 Life = LifeService.Give(Life, item);
                 string extra = "";
                 if (ok.Data.IsFavorite) {

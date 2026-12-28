@@ -5,7 +5,7 @@ using Erth.Domain.Model;
 using Erth.Domain.Service;
 
 namespace Erth.Tests.Data {
-    /// <summary>공유 JSON 의 village: 단계 4 · 칭호 16 · 종류마다 편지 문장.</summary>
+    /// <summary>공유 JSON 의 village: 단계 4 · 칭호 19 · 종류마다 편지 문장.</summary>
     public class VillageDataTests {
         private static VillageSpec Village => TestConfig.Load().Village;
 
@@ -17,11 +17,12 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
-        public void 칭호는_열여섯_종이고_모두_아는_조건이며_번호가_겹치지_않는다() {
-            Assert.AreEqual(16, Village.Titles.Count);
+        public void 칭호는_열아홉_종이고_모두_아는_조건이며_번호가_겹치지_않는다() {
+            Assert.AreEqual(19, Village.Titles.Count);
             var rules = new[] {
                 VillageTitleRules.Affinity, VillageTitleRules.DayGuests, VillageTitleRules.Stage, VillageTitleRules.BuildingLevels,
-                VillageTitleRules.TotalGuests, VillageTitleRules.Thanks, VillageTitleRules.Furniture
+                VillageTitleRules.TotalGuests, VillageTitleRules.Thanks, VillageTitleRules.Furniture,
+                VillageTitleRules.Gifts, VillageTitleRules.Seasons, VillageTitleRules.Regions
             };
             Assert.IsTrue(Village.Titles.All(t => rules.Contains(t.Rule)));
             Assert.AreEqual(Village.Titles.Count, Village.Titles.Select(t => t.Id).Distinct().Count(), "칭호 번호는 하나씩");
@@ -37,6 +38,8 @@ namespace Erth.Tests.Data {
             Assert.AreEqual(24, all.Count);
             Assert.Less(Village.FindTitle("builder").Count, all.Count);
             Assert.Less(Village.FindTitle("guests_100").Count, Village.FindTitle("guests_500").Count);
+            Assert.AreEqual(4, Village.FindTitle("four_seasons").Count, "봄 · 여름 · 가을 · 겨울");
+            Assert.LessOrEqual(Village.FindTitle("far_shores").Count, TestConfig.Load().Regions.List.Count - 1, "집을 뺀 지역 수 안");
         }
 
         [Test]

@@ -125,6 +125,8 @@ namespace Erth.Data.Dto {
         public int villageGuests;
         public int villageDayGuests;
         public int villagePrevGuests;
+        public int villageGifts;              // 선물 건넨 횟수. 옛 저장은 필드가 없어 0
+        public int villageSeasons;            // 겪은 계절 비트 (0 봄 ~ 3 겨울). 옛 저장은 0
         public string[] villageDayBuilds;
         public string[] villagePrevBuilds;
         public string[] villageBaseIds;
