@@ -396,10 +396,10 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
-        public void 어제와_같은_수의_손님이면_어제처럼으로_적는다() {
-            var s = VillageState.Fresh with { DayGuests = 4, PrevGuests = 4 };
+        public void 어제와_같은_수의_손님이면_짧게_누적_손님과_함께_적는다() {
+            var s = VillageState.Fresh with { DayGuests = 4, PrevGuests = 4, TotalGuests = 4 };
             var texts = Lines(s, 10, Neighbors(10)).Select(l => l.Text).ToList();
-            CollectionAssert.Contains(texts, "어제처럼 손님 4명");
+            CollectionAssert.Contains(texts, "손님 4명 · 모두 4명");
         }
 
         [Test]

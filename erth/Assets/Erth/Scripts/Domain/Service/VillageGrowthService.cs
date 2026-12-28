@@ -318,10 +318,10 @@ namespace Erth.Domain.Service {
             lines.Add(p.IsMax ? new VillageLine("max", MaxLine) : new VillageLine("progress", $"{p.NextName}까지 {p.Percent}%", p.Percent));
             return lines;
         }
-        // 어제와 견줘 줄 글을 바꾼다: 같으면 "어제처럼", 늘었으면 늘어난 수 (어제 기록이 없으면 견주지 않는다)
+        // 어제와 견줘 줄 글을 바꾼다: 같으면 매일 같은 말 대신 짧게 누적 손님과 함께, 늘었으면 늘어난 수 (어제 기록이 없으면 견주지 않는다)
         private static string GuestLine(VillageState s) {
             if (s.PrevGuests > 0 && s.DayGuests == s.PrevGuests) {
-                return $"어제처럼 손님 {s.DayGuests}명";
+                return $"손님 {s.DayGuests}명 · 모두 {s.TotalGuests}명";
             }
             if (s.PrevGuests > 0 && s.DayGuests > s.PrevGuests) {
                 return $"새 손님 +{s.DayGuests}명 (어제보다 +{s.DayGuests - s.PrevGuests})";
