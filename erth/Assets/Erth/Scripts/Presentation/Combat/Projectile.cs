@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Erth.Art;
 using Erth.Domain.Model;
 using Erth.Enemies;
+using Erth.World;
 using UnityEngine;
 
 namespace Erth.Combat {
@@ -66,6 +67,15 @@ namespace Erth.Combat {
                     onHit?.Invoke();
                     life = 0f;
                     break;
+                }
+            }
+            if (fromPlayer && life > 0f) {
+                foreach (var n in ResourceNode.All.ToArray()) {
+                    if (n.Active && Vector2.Distance(n.HitPoint, pos) < ResourceNode.ProjectileReachPx * Map.Px) {
+                        n.HitByProjectile();
+                        life = 0f;
+                        break;
+                    }
                 }
             }
             if (life <= 0f) {

@@ -42,6 +42,28 @@ namespace Erth.World {
             All.Remove(this);
         }
 
+        /// <summary>탄(활 · 지팡이)은 이만큼 맞아야 근접 한 번과 같다 (근접보다 약하게).</summary>
+        public const int ProjectileHitsPerHit = 2;
+        public const float ProjectileReachPx = 9f;   // 탄이 나무 · 바위에 닿는 거리
+
+        private int projectileProgress;
+
+        /// <summary>탄이 맞은 수를 세어, 다 모이면 isHit 로 한 번 친 것을 알린다.</summary>
+        public static int AddProjectileHit(int progress, out bool isHit) {
+            progress++;
+            isHit = progress >= ProjectileHitsPerHit;
+            return isHit ? 0 : progress;
+        }
+
+        public void HitByProjectile() {
+            projectileProgress = AddProjectileHit(projectileProgress, out bool isHit);
+            if (isHit) {
+                Hit(1);
+            } else {
+                shake = 0.1f;
+            }
+        }
+
         public void Hit(int damage) {
             var g = Game.I;
             if (!Active) {
