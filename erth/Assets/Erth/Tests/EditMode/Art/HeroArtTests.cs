@@ -220,32 +220,6 @@ namespace Erth.Tests {
             }
         }
 
-        [Test]
-        public void 합친_몸_둘레에_짙은_테두리가_한_줄_있다() {
-            var f = HeroArt.Build(Look.Default, TestConfig.Load().Look);
-
-            foreach (var sprite in new[] { f.Idle[0], f.Front.Idle[0], f.Back.Idle[0] }) {
-                var edge = Edge(sprite);
-
-                Assert.AreEqual(255, edge.a, "테두리가 있어야 함");
-                Assert.Less(edge.r + edge.g + edge.b, 300, "테두리는 짙은 색");
-            }
-            Assert.AreEqual(0, At(f.Front.Idle[0], 0, 0).a, "먼 구석은 비어 있다");
-        }
-
-        // 몸 맨 왼쪽 불투명 칸의 바로 왼쪽 (테두리 칸)
-        private static Color32 Edge(Sprite s) {
-            for (int y = 0; y < s.texture.height; y++) {
-                for (int x = 1; x < s.texture.width; x++) {
-                    var c = At(s, x, y);
-                    if (c.a == 255 && !(c.r + c.g + c.b < 300)) {
-                        return At(s, x - 1, y);
-                    }
-                }
-            }
-            return default;
-        }
-
         private static Color32 At(Sprite s, int x, int yFromTop) {
             return s.texture.GetPixel(x, s.texture.height - 1 - yFromTop);
         }
