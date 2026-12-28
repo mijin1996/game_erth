@@ -59,6 +59,9 @@ namespace Erth.UI {
             font = f;
         }
 
+        /// <summary>지금 게임 글꼴 (테스트가 바꿨다가 되돌릴 때 쓴다).</summary>
+        public static Font CurrentFont => font;
+
         /// <summary>
         /// 글꼴이 비어 저장된 글자(편집 화면에서 글꼴을 정하기 전에 만든 창)에 게임 글꼴을 끼운다.
         /// 글꼴이 없으면 글자가 그려지지 않아 창이 빈 칸으로 보인다. 이미 정해진 글꼴은 그대로 둔다. 바꾼 개수를 돌려준다.
@@ -75,6 +78,24 @@ namespace Erth.UI {
                 }
             }
             return fixedCount;
+        }
+
+        /// <summary>
+        /// 열려 있는 모든 씬(꺼진 창 포함)에서 글꼴이 빈 글자에 게임 글꼴을 끼운다 — 게임 시작 때 한 번. 씬 파일은 고치지 않는다.
+        /// 이미 정해진 글꼴은 그대로. 바꾼 개수를 돌려준다.
+        /// </summary>
+        public static int FillAllMissingFonts() {
+            if (font == null) {
+                return 0;
+            }
+            int filled = 0;
+            foreach (var text in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                if (text.font == null) {
+                    text.font = font;
+                    filled++;
+                }
+            }
+            return filled;
         }
 
         public static void EnsureEventSystem() {

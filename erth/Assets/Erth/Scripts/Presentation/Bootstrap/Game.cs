@@ -394,6 +394,7 @@ namespace Erth {
 
         private void BeginPlay() {
             Running = true;
+            UiKit.FillAllMissingFonts();   // 글꼴 없이 씬에 저장된 글자는 안 그려진다 — 시작 때 한 번 모두 채움
             Overlays.HideAll();
             Hud.Show(true);
             BranchPicker.Ensure(Hud);

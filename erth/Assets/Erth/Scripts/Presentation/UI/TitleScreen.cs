@@ -79,6 +79,7 @@ namespace Erth.UI {
                 AdoptVolumePips();
             }
             EnsureCoopButton();
+            UiKit.FillAllMissingFonts();   // 글꼴 없이 씬에 저장된 글자도 보이게 (음량 · 안내 창 포함)
             Bind(volumeButton, () => ShowVolume(true));
             Bind(volumeCloseButton, () => ShowVolume(false));
             Bind(musicDown, () => ChangeVolume(-0.1f, 0f));
