@@ -20,5 +20,21 @@ namespace Erth.World {
         public static int FlapFrame(float time, int seed) {
             return Mathf.FloorToInt(time * FlapPerSecond + seed) % 2;
         }
+
+        private const float TwinkleSpeed = 2.2f;
+        private const float TwinkleSharpness = 6f;   // 클수록 잠깐만 반짝
+        private const float SignGapTiles = 1.5f;     // 마을 오른쪽 끝에서 표지판까지
+        private const float SignRowTile = 14.4f;     // 가로 길(15~16줄) 바로 위
+
+        /// <summary>반짝임 밝기 0~1 (대부분 꺼져 있다가 잠깐 켜짐).</summary>
+        public static float Twinkle(float time, int seed) {
+            float wave = Mathf.Max(0f, Mathf.Sin(time * TwinkleSpeed + seed * SeedSpread));
+            return Mathf.Pow(wave, TwinkleSharpness);
+        }
+
+        /// <summary>숲 쪽 길을 가리키는 표지판 자리 (타일 좌표, y는 위에서 아래로).</summary>
+        public static Vector2 SignTile(Erth.Domain.Model.GridArea village) {
+            return new Vector2(village.X1 + SignGapTiles, SignRowTile);
+        }
     }
 }

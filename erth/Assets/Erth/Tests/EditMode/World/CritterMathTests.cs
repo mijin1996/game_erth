@@ -48,5 +48,38 @@ namespace Erth.Tests.World {
 
             CollectionAssert.AreEquivalent(new[] { 0, 1 }, seen);
         }
+
+        [Test]
+        public void 반짝임은_0과_1_사이이고_꺼지는_때와_가장_밝은_때가_있다() {
+            float min = 1f, max = 0f;
+            for (float t = 0f; t < 10f; t += 0.01f) {
+                float v = CritterMath.Twinkle(t, 2);
+                Assert.That(v, Is.InRange(0f, 1f));
+                min = Mathf.Min(min, v);
+                max = Mathf.Max(max, v);
+            }
+
+            Assert.AreEqual(0f, min, 0.001f);
+            Assert.Greater(max, 0.95f);
+        }
+
+        [Test]
+        public void 반짝임은_씨앗마다_때가_다르다() {
+            float gap = 0f;
+            for (float t = 0f; t < 10f; t += 0.05f) {
+                gap += Mathf.Abs(CritterMath.Twinkle(t, 1) - CritterMath.Twinkle(t, 4));
+            }
+
+            Assert.Greater(gap, 1f);
+        }
+
+        [Test]
+        public void 표지판은_마을_동쪽_길가에_선다() {
+            var sign = CritterMath.SignTile(new Erth.Domain.Model.GridArea(3, 8, 17, 23));
+
+            Assert.Greater(sign.x, 17f);
+            Assert.Less(sign.y, 15f);
+            Assert.Greater(sign.y, 13f);
+        }
     }
 }
