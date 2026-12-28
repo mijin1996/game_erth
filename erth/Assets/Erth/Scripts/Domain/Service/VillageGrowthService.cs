@@ -207,19 +207,32 @@ namespace Erth.Domain.Service {
                 arg = risen.ToString();
             } else if (isAway) {
                 kind = VillageLetterKinds.Away;
-            } else if (s.PrevGuests > 0) {
-                kind = VillageLetterKinds.Guest;
-                arg = s.PrevGuests.ToString();
-            } else if (s.PrevBuilds.Count > 0) {
-                kind = VillageLetterKinds.Build;
-                arg = s.PrevBuilds[s.PrevBuilds.Count - 1];
             } else {
-                kind = VillageLetterKinds.Daily;
+                (kind, arg) = PickRoutineLetter(s, day);
             }
             int same = spec.Letters.Count(l => l.Kind == kind);
             int pick = same == 0 ? 0 : (int)((uint)day * LetterSeed >> 8) % same;
             string sender = residents.Count == 0 ? "" : residents[(int)((uint)day * LetterSeed >> 12) % residents.Count].Id;
             return s with { Letter = new VillageLetter(day, kind, sender, pick, arg, false) };
+        }
+
+        // 손님 → 건물 → 일상 순이되, 어제도 같은 종류 편지였으면 다음 종류로 넘겨 매일 같은 편지가 오지 않게 한다
+        private static (string kind, string arg) PickRoutineLetter(VillageState s, int day) {
+            var options = new List<(string kind, string arg)>();
+            if (s.PrevGuests > 0) {
+                options.Add((VillageLetterKinds.Guest, s.PrevGuests.ToString()));
+            }
+            if (s.PrevBuilds.Count > 0) {
+                options.Add((VillageLetterKinds.Build, s.PrevBuilds[s.PrevBuilds.Count - 1]));
+            }
+            options.Add((VillageLetterKinds.Daily, ""));
+            bool isYesterday = s.Letter != null && s.Letter.Day == day - 1;
+            foreach (var option in options) {
+                if (!isYesterday || option.kind != s.Letter.Kind) {
+                    return option;
+                }
+            }
+            return options[0];
         }
 
         private static int RisenStage(VillageState s, int day) {
@@ -266,7 +279,7 @@ namespace Erth.Domain.Service {
                 lines.Add(new VillageLine("stage", spec.Stages[s.Stage].Name + "로 자랐어요!"));
             }
             if (s.DayGuests > 0) {
-                lines.Add(new VillageLine("guest", $"새 손님 +{s.DayGuests}명"));
+                lines.Add(new VillageLine("guest", GuestLine(s)));
             }
             foreach (var note in s.DayBuilds) {
                 lines.Add(new VillageLine("build", BuildNote(note, buildingName, true)));
@@ -287,6 +300,17 @@ namespace Erth.Domain.Service {
             lines.Add(p.IsMax ? new VillageLine("max", MaxLine) : new VillageLine("progress", $"{p.NextName}까지 {p.Percent}%", p.Percent));
             return lines;
         }
+        // 어제와 견줘 줄 글을 바꾼다: 같으면 "어제처럼", 늘었으면 늘어난 수 (어제 기록이 없으면 견주지 않는다)
+        private static string GuestLine(VillageState s) {
+            if (s.PrevGuests > 0 && s.DayGuests == s.PrevGuests) {
+                return $"어제처럼 손님 {s.DayGuests}명";
+            }
+            if (s.PrevGuests > 0 && s.DayGuests > s.PrevGuests) {
+                return $"새 손님 +{s.DayGuests}명 (어제보다 +{s.DayGuests - s.PrevGuests})";
+            }
+            return $"새 손님 +{s.DayGuests}명";
+        }
+
         // ---------- 광장 게시판 · 비석 ----------
         private const string NoTitleLine = "첫 칭호를 기다리고 있어요";
 

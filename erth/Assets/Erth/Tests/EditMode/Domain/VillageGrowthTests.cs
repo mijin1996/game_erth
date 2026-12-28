@@ -223,6 +223,24 @@ namespace Erth.Tests.Domain {
         }
 
         [Test]
+        public void 어제도_손님_편지였으면_오늘은_건물_편지로_돌린다() {
+            var s = WithPrev(3, "bakery:1") with { Letter = new VillageLetter(4, VillageLetterKinds.Guest, "n0", 0, "3", true) };
+            Assert.AreEqual(VillageLetterKinds.Build, Letter(s, 5).Kind);
+        }
+
+        [Test]
+        public void 어제도_손님_편지였고_건물이_없으면_일상_편지로_돌린다() {
+            var s = WithPrev(3) with { Letter = new VillageLetter(4, VillageLetterKinds.Guest, "n0", 0, "3", true) };
+            Assert.AreEqual(VillageLetterKinds.Daily, Letter(s, 5).Kind);
+        }
+
+        [Test]
+        public void 이틀_전_손님_편지였으면_오늘은_다시_손님_편지다() {
+            var s = WithPrev(3, "bakery:1") with { Letter = new VillageLetter(3, VillageLetterKinds.Guest, "n0", 0, "3", true) };
+            Assert.AreEqual(VillageLetterKinds.Guest, Letter(s, 5).Kind);
+        }
+
+        [Test]
         public void 아무것도_없으면_일상_한마디다() {
             Assert.AreEqual(VillageLetterKinds.Daily, Letter(WithPrev(0), 5).Kind);
         }
@@ -290,6 +308,28 @@ namespace Erth.Tests.Domain {
             Assert.IsTrue(texts.Any(t => t.Contains("쿰") && t.Contains("+6")));
             Assert.AreEqual(50, lines.Last().Percent);
             Assert.IsFalse(texts.Contains("조용한 하루였어요"));
+        }
+
+        [Test]
+        public void 어제와_같은_수의_손님이면_어제처럼으로_적는다() {
+            var s = VillageState.Fresh with { DayGuests = 4, PrevGuests = 4 };
+            var texts = Lines(s, 10, Neighbors(10)).Select(l => l.Text).ToList();
+            CollectionAssert.Contains(texts, "어제처럼 손님 4명");
+        }
+
+        [Test]
+        public void 어제보다_손님이_늘면_늘어난_수를_덧붙인다() {
+            var s = VillageState.Fresh with { DayGuests = 5, PrevGuests = 2 };
+            var texts = Lines(s, 10, Neighbors(10)).Select(l => l.Text).ToList();
+            CollectionAssert.Contains(texts, "새 손님 +5명 (어제보다 +3)");
+        }
+
+        [Test]
+        public void 어제보다_손님이_줄거나_어제가_없으면_새_손님_줄만_나온다() {
+            var fewer = Lines(VillageState.Fresh with { DayGuests = 1, PrevGuests = 3 }, 10, Neighbors(10)).Select(l => l.Text).ToList();
+            var first = Lines(VillageState.Fresh with { DayGuests = 2, PrevGuests = 0 }, 10, Neighbors(10)).Select(l => l.Text).ToList();
+            CollectionAssert.Contains(fewer, "새 손님 +1명");
+            CollectionAssert.Contains(first, "새 손님 +2명");
         }
 
         [Test]
