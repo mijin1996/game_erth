@@ -13,7 +13,7 @@ namespace Erth.Tests.Data {
         public void 단계는_넷이고_점수가_올라가는_순서다() {
             var stages = Village.Stages;
             CollectionAssert.AreEqual(new[] { "오두막 마을", "마을", "큰 마을", "도시" }, stages.Select(s => s.Name).ToArray());
-            CollectionAssert.AreEqual(new[] { 0, 40, 120, 260 }, stages.Select(s => s.MinScore).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 40, 300, 600 }, stages.Select(s => s.MinScore).ToArray());
         }
 
         [Test]
