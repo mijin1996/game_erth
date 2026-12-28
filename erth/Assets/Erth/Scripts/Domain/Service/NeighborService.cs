@@ -24,6 +24,8 @@ namespace Erth.Domain.Service {
         public const int MaxAffinity = 100;
 
         public const int ChatAffinity = 1;
+        /// <summary>친구(호감 10) 이상과의 대화: 선물 없이 말만 걸어도 30일 안에 40에 닿게 한다.</summary>
+        public const int CloseChatAffinity = 2;
         public const int FavoriteAffinity = 8;
         public const int GiftAffinity = 3;
         public const int FriendAffinity = 10;
@@ -96,7 +98,8 @@ namespace Erth.Domain.Service {
             if (friend.TalkedDay == day) {
                 return new NeighborTalk(state, null);
             }
-            int affinity = Math.Min(MaxAffinity, friend.Affinity + ChatAffinity);
+            int chat = friend.Affinity >= FriendAffinity ? CloseChatAffinity : ChatAffinity;
+            int affinity = Math.Min(MaxAffinity, friend.Affinity + chat);
             return new NeighborTalk(state.With(friend with { Affinity = affinity, TalkedDay = day }), null);
         }
 
