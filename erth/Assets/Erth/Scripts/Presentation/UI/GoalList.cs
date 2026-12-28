@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Erth.UI {
     public enum GoalKind { Done, Current, Upcoming, More }
 
-    /// <summary>목표 창의 한 줄. Detail 은 펼쳤을 때만 보이는 진행 점 · 힌트.</summary>
+    /// <summary>목표 창의 한 줄. Detail 은 지금 목표 아래에 붙는 진행 점 · 힌트.</summary>
     public readonly struct GoalLine {
         public readonly GoalKind Kind;
         public readonly string Title, Detail;
@@ -18,8 +18,8 @@ namespace Erth.UI {
     }
 
     /// <summary>
-    /// 목표 창 목록 규칙(화면 없이 계산): 끝낸 목표(초록 ☑) → 지금 목표(눌러 펼침) → 남은 쪽(흐린 □).
-    /// 진행 점(●○)과 힌트는 지금 목표를 펼쳤을 때만 보인다.
+    /// 목표 창 목록 규칙(화면 없이 계산): 끝낸 목표(초록 ☑) → 지금 목표(□) → 남은 쪽(흐린 □)을 모두 나열한다.
+    /// 접고 펴는 화살표는 없고, 지금 목표 아래에 진행 점(●○)과 힌트가 늘 보인다.
     /// </summary>
     public static class GoalList {
         public const int MaxDoneShown = 3;
@@ -51,16 +51,18 @@ namespace Erth.UI {
             return lines;
         }
 
-        public static bool CanOpen(GoalLine line) => line.Kind == GoalKind.Current && line.Detail.Length > 0;
+        // 글꼴의 □ 는 ☑ 보다 작아 보여 글자 크기를 맞춘 채 줄 맨 앞에 둔다
+        public const string EmptyBox = "<size=10>□</size>";
+        private const string DetailIndent = "    ";
 
-        public static string RowText(GoalLine line, bool isOpen) {
+        public static string RowText(GoalLine line) {
             switch (line.Kind) {
                 case GoalKind.Done: return "☑ " + line.Title;
-                case GoalKind.Upcoming: return "□ " + line.Title;
+                case GoalKind.Upcoming: return EmptyBox + " " + line.Title;
                 case GoalKind.More: return "   " + line.Title;
                 default:
-                    string head = (isOpen ? "▾ " : "▸ ") + line.Title;
-                    return isOpen && CanOpen(line) ? head + $"\n<size={HintSize}>" + line.Detail.Replace("\n", $"</size>\n<size={HintSize}>") + "</size>" : head;
+                    string head = EmptyBox + " " + line.Title;
+                    return line.Detail.Length == 0 ? head : head + $"\n{DetailIndent}<size={HintSize}>" + line.Detail.Replace("\n", $"</size>\n{DetailIndent}<size={HintSize}>") + "</size>";
             }
         }
 
