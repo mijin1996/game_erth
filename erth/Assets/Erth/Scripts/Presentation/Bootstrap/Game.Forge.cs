@@ -11,7 +11,6 @@ namespace Erth {
     public sealed partial class Game {
         private const string SmithId = "smith";
         private const float SmithReach = 2.4f;          // 대장간 앞에서 (칸)
-        private const float SmithClickRadius = 1.8f;
         private const float SpotAreaX0 = 20f, SpotAreaY0 = 3f, SpotAreaX1 = 35f, SpotAreaY1 = 29f;   // 몬스터가 나오는 숲 영역과 같다
 
         private ForgeState forge = ForgeState.None;
@@ -103,8 +102,7 @@ namespace Erth {
             if (smith == null || IsAway || ForgeWindow == null || ForgeWindow.IsOpen || Vector2.Distance(p.Position, SmithFront(smith)) > SmithReach) {
                 return false;
             }
-            float half = Data.FindBuilding(SmithId).Size / 2f;
-            if (!Input.PointerTarget.Hits(click, Map.Tile(smith.X + half, smith.Y + half), SmithClickRadius)) {
+            if (!Input.PointerTarget.HitsRect(click, BuildingRect(smith))) {
                 return false;
             }
             int weapon = WeaponIndex(p.WeaponId);

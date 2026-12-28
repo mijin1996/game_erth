@@ -8,7 +8,6 @@ namespace Erth {
     public sealed partial class Game {
         private const string HouseId = "house";
         private const float DoorReach = 2.2f;          // 문 앞에서 (칸)
-        private const float HouseClickRadius = 1.6f;   // 클릭으로 열 때 집 가운데에서 (칸)
 
         public bool HasHouse => Village.Find(HouseId) != null;
 
@@ -24,8 +23,7 @@ namespace Erth {
             if (house == null) {
                 return false;
             }
-            float half = Data.FindBuilding(HouseId).Size / 2f;
-            if (!Input.PointerTarget.Hits(click, Map.Tile(house.X + half, house.Y + half), HouseClickRadius)) {
+            if (!Input.PointerTarget.HitsRect(click, BuildingRect(house))) {
                 return false;
             }
             bool together = Mode == GameMode.Solo || Players.All(x => HouseNear(x.Position) == house);

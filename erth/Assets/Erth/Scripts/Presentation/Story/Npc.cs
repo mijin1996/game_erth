@@ -83,6 +83,17 @@ namespace Erth.Story {
             fps = value;
         }
 
+        /// <summary>클릭이 이 주민 그림(발 · 머리 위까지 그린 사각형) 안인가. 그림이 없는 주민은 몸 가운데 둘레로 본다.</summary>
+        public bool ContainsClick(Vector2 click) {
+            if (body.sprite == null) {
+                return Vector2.Distance(click, (Vector2)transform.position + new Vector2(0f, NoSpriteClickHeight)) <= NoSpriteClickRadius;
+            }
+            var b = body.bounds;
+            return new Rect(b.min, b.size).Contains(click);
+        }
+
+        private const float NoSpriteClickHeight = 0.5f, NoSpriteClickRadius = 1.2f;
+
         public bool IsNear(Vector2 p) {
             return Vector2.Distance(p, transform.position) < TalkRadius;
         }

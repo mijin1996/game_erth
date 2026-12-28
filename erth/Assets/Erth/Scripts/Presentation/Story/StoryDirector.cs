@@ -114,8 +114,6 @@ namespace Erth.Story {
             }
         }
 
-        private const float ClickRadius = 1.2f;
-
         public bool TryTalk(PlayerController p, Vector2? click = null) {
             Npc best = null;
             float bd = Npc.TalkRadius;
@@ -127,7 +125,7 @@ namespace Erth.Story {
                 }
             }
             // 클릭이면 그 주민(발 위 반 칸이 몸 가운데)을 눌러야 한다
-            if (best == null || !PointerTarget.Hits(click, (Vector2)best.transform.position + new Vector2(0f, 0.5f), ClickRadius)) {
+            if (best == null || (click != null && !best.ContainsClick(click.Value))) {
                 return false;
             }
             Talk(best.Id);

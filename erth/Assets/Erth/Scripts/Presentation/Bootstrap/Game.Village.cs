@@ -151,6 +151,12 @@ namespace Erth {
             growthStageUp = false;
         }
 
+        /// <summary>건물 그림이 그려진 사각형(월드) — 클릭이 이 안이면 건물을 눌렀다고 본다.</summary>
+        public Rect BuildingRect(PlacedBuilding b) {
+            var def = Data.FindBuilding(b.Id);
+            return Input.PointerTarget.SpriteRect(Map.Tile(b.X, b.Y + def.Size), Erth.Art.WorldArt.Building(def.Id, b.Level));
+        }
+
         // ---------- 편지 ----------
         public bool HasLetter => villageLog.Letter != null;
         public bool HasUnreadLetter => VillageGrowthService.HasUnread(villageLog);

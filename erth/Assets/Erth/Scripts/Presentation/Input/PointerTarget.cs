@@ -15,6 +15,16 @@ namespace Erth.Input {
             return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 10f));
         }
 
+        /// <summary>그림이 놓인 자리(origin = 그림 기준점의 월드 위치)에서 그린 사각형 전체. 건물 · 주민을 어디를 눌러도 열리게 한다.</summary>
+        public static Rect SpriteRect(Vector2 origin, Sprite sprite) {
+            var b = sprite.bounds;
+            return new Rect(origin + (Vector2)b.min, b.size);
+        }
+
+        public static bool HitsRect(Vector2? click, Rect rect) {
+            return click == null || rect.Contains(click.Value);
+        }
+
         public static bool Hits(Vector2? click, Vector2 target, float radius) {
             return click == null || Vector2.Distance(click.Value, target) <= radius;
         }

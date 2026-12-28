@@ -19,7 +19,6 @@ namespace Erth.UI {
     /// </summary>
     public sealed class WardrobeScreen : MonoBehaviour {
         public const int ItemSlots = 12;
-        private const float ShopClickRadius = 1.6f;   // 클릭으로 열 때 건물 가운데에서 (칸)
         private const float OpenRadius = 2.2f;   // 상점 앞에서 이 안이면 연다 (칸 단위)
         private static readonly LookPart[] PartOrder = {
             LookPart.Skin, LookPart.Hair, LookPart.HairColor, LookPart.Eyes, LookPart.Top, LookPart.TopColor,
@@ -244,7 +243,7 @@ namespace Erth.UI {
         /// <summary>상점 앞에서 열 수 있으면 연다 (이미 가까우면 true).</summary>
         public bool TryOpen(PlayerController p, Vector2? click = null) {
             var g = Game.I;
-            if (!NearShop(p.Position) || IsOpen || !PointerTarget.Hits(click, ShopCenter(), ShopClickRadius)) {
+            if (!NearShop(p.Position) || IsOpen || !PointerTarget.HitsRect(click, g.BuildingRect(g.Village.Find("shop")))) {
                 return false;
             }
             // 편집하느라 오브젝트를 꺼 둔 채여도 열린다 (꺼진 채면 게임만 멈추고 화면이 안 보인다)
@@ -282,14 +281,6 @@ namespace Erth.UI {
             root.SetActive(false);
             ClosedFrame = Time.frameCount;
             Game.I.ReleasePause(this);
-        }
-
-        // NearShop 이 true 일 때만 부른다
-        private Vector2 ShopCenter() {
-            var g = Game.I;
-            var shop = g.Village.Find("shop");
-            float half = g.Data.FindBuilding("shop").Size / 2f;
-            return g.Map.Tile(shop.X + half, shop.Y + half);
         }
 
         public bool NearShop(Vector2 pos) {
