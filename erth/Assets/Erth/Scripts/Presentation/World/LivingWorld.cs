@@ -9,7 +9,7 @@ namespace Erth.World {
     /// </summary>
     [ExecuteAlways]
     public sealed class LivingWorld : MonoBehaviour {
-        private static readonly Vector2 PondTile = new Vector2(9f, 4.5f);   // 마을(y 8~) 위라 건물과 겹치지 않는다
+        public static readonly Vector2 PondTile = new Vector2(9f, 4.5f);   // 마을(y 8~) 위라 건물과 겹치지 않는다
         private static readonly int HeightTiles = 32;
 
         public SpriteRenderer pond, bobber, bite, customer;
