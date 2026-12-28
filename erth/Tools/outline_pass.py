@@ -6,6 +6,7 @@
   python Tools/outline_pass.py --group building,npc ... 일부 묶음만 (building npc monster prop)
   python Tools/outline_pass.py --apply                 게임 그림 파일에 덮어쓴다 (승인 후에만)
   python Tools/outline_pass.py --exclude b_fence,souv_candle   이름이 이 글자로 시작하는 그림은 뺀다 (쉼표로 여러 개)
+  python Tools/outline_pass.py --grow-preview 폴더 [--from-git 커밋]   시안만: 잘림(지금) 대 확장(좌·우·위 1px 여백) 나란히 + 울타리 틈 살리기. 파일은 안 바꾼다
   python Tools/outline_pass.py --restore --yes         적용한 파일을 git 에서 원래대로 (git checkout -- 파일들)
 
 규칙
@@ -196,11 +197,113 @@ def preview(rows, folder, scale=6):
             sheet.convert("RGB").save(os.path.join(folder, "outline_%s_%d.png" % (g, part + 1)))
 
 
+def grown(im):
+    """그림 가장자리(좌 · 우 · 위)에 닿은 쪽에만 1px 여백을 붙인 새 그림과 (왼쪽, 위) 늘어난 칸 수. 아래는 땅에 닿게 둔다."""
+    w, h = im.size
+    px = im.load()
+    left = any(px[0, y][3] >= ALPHA_MIN for y in range(h))
+    right = any(px[w - 1, y][3] >= ALPHA_MIN for y in range(h))
+    top = any(px[x, 0][3] >= ALPHA_MIN for x in range(w))
+    out = Image.new("RGBA", (w + left + right, h + top), (0, 0, 0, 0))
+    out.paste(im, (int(left), int(top)))
+    return out, int(left), int(right), int(top)
+
+
+def keep_gaps(im, ring):
+    """울타리처럼 틈이 있는 그림: 바깥 모양만 테두리 — 칸마다 그 위(또는 아래)에 그림이 하나도 없는 줄, 줄마다 맨 왼쪽 · 맨 오른쪽 끝.
+    널 사이 틈과 가로대 사이 빈칸은 비워 둔다."""
+    w, h = im.size
+    px = im.load()
+    out = {}
+    for (x, y), c in ring.items():
+        col = [solid(px, w, h, x, yy) for yy in range(h)]
+        row = [solid(px, w, h, xx, y) for xx in range(w)]
+        if not any(col[:max(y, 0)]) or not any(col[y + 1:]) or not any(row[:max(x, 0)]) or not any(row[x + 1:]):
+            out[(x, y)] = c
+    return out
+
+
+def git_image(rev, name):
+    import io
+    path = "./Assets/Erth/Resources/Art/" + name
+    data = subprocess.check_output(["git", "show", "%s:%s" % (rev, path)], cwd=os.path.join(ART, "..", "..", "..", ".."))
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def meta_pivot(name):
+    import re
+    text = open(os.path.join(ART, name + ".meta"), encoding="utf-8").read()
+    piv = re.search(r"spritePivot: \{x: ([\d.]+), y: ([\d.]+)\}", text)
+    ali = re.search(r"alignment: (\d+)", text)
+    return float(piv.group(1)), float(piv.group(2)), int(ali.group(1))
+
+
+def grow_preview(folder, rev, scale=8):
+    """잘림(지금 적용한 그림) 대 확장 시안, 울타리 틈 시안. 원본은 rev 의 그림."""
+    os.makedirs(folder, exist_ok=True)
+    pad = 3
+    rows, report = [], []
+    for g, name in files_of(list(GROUPS)) + [("building", "b_fence_1.png")]:
+        if name.startswith(("souv_candle", "cave_spike_", "cave_door_0")) or (name == "b_fence_1.png" and any(r[1] == name for r in rows)):
+            continue
+        base = git_image(rev, name)
+        info = inspect(name, base)
+        if info["already"] or info["clipped"] <= 0 and name != "b_fence_1.png":
+            continue
+        cut = outlined(base, info["ring"])
+        big, l, r, t = grown(base)
+        ginfo = analyse(big)
+        grown_im = outlined(big, ginfo[0])
+        rows.append((name, cut, grown_im, l, r, t, info["clipped"]))
+        px, py, al = meta_pivot(name)
+        w, h = base.size
+        report.append((name, "%dx%d" % (w, h), "%dx%d" % grown_im.size, "+%d좌 +%d우 +%d상" % (l, r, t), "%.3g,%.3g/정렬%d" % (px, py, al), info["clipped"]))
+    # 울타리 틈 시안
+    fence = git_image(rev, "b_fence_1.png")
+    fi = analyse(fence)
+    plain = outlined(fence, fi[0])
+    gaps = outlined(fence, keep_gaps(fence, fi[0]))
+    cw = max(r[1].width for r in rows) + pad * 2
+    for part, chunk in enumerate([rows[i:i + 12] for i in range(0, len(rows), 12)]):
+        heights = [c[2].height + 2 + pad * 2 for c in chunk]
+        sheet = Image.new("RGB", (cw * 3 * scale, (sum(heights) + 8 * len(chunk)) * scale), (255, 255, 255))
+        d = ImageDraw.Draw(sheet)
+        y0 = 0
+        for i, (name, cut, big, l, r, t, clipped) in enumerate(chunk):
+            ch = heights[i]
+            if i:
+                y0 += (heights[i - 1] + 8) * scale
+            d.text((4, y0 + 2), "%s  grow L%d R%d T%d  clip %d" % (name, l, r, t, clipped), fill=(0, 0, 0))
+            for k, (src, ox, oy) in enumerate(((cut, 0, 0), (big, 0, 0))):
+                cell = Image.new("RGBA", (cw, ch), GRASS + (255,))
+                cell.alpha_composite(src, (pad, ch - pad - src.height))
+                cell = cell.resize((cw * scale, ch * scale), Image.NEAREST)
+                sheet.paste(cell.convert("RGB"), (k * cw * scale, y0 + 4 * scale))
+            cell = Image.new("RGBA", (cw, ch), DARK_BG + (255,))
+            cell.alpha_composite(big, (pad, ch - pad - big.height))
+            sheet.paste(cell.resize((cw * scale, ch * scale), Image.NEAREST).convert("RGB"), (2 * cw * scale, y0 + 4 * scale))
+        sheet.save(os.path.join(folder, "grow_before_after_%d.png" % (part + 1)))
+    f = Image.new("RGBA", (fence.width * 3 + 14, fence.height + 4), GRASS + (255,))
+    for k, im in enumerate((fence, plain, gaps)):
+        f.alpha_composite(im, (k * (fence.width + 4) + 2, 2))
+    f = f.resize((f.width * 14, f.height * 14), Image.NEAREST)
+    f.convert("RGB").save(os.path.join(folder, "fence_gaps_before_after.png"))
+    with open(os.path.join(folder, "grow_report.txt"), "w", encoding="utf-8") as fh:
+        fh.write("파일\t크기\t확장 뒤\t늘어난 곳\t피벗(x,y)/정렬\t잘리던 칸\n")
+        for row in report:
+            fh.write("\t".join(str(c) for c in row) + "\n")
+    print("시안:", folder, "(%d장)" % len(rows))
+
+
 def main():
     argv = sys.argv[1:]
     groups = list(GROUPS)
     if "--group" in argv:
         groups = argv[argv.index("--group") + 1].split(",")
+    if "--grow-preview" in argv:
+        rev = argv[argv.index("--from-git") + 1] if "--from-git" in argv else "HEAD"
+        grow_preview(argv[argv.index("--grow-preview") + 1], rev)
+        return
     prev = argv[argv.index("--preview") + 1] if "--preview" in argv else None
     targets = files_of(groups)
     if "--exclude" in argv:
