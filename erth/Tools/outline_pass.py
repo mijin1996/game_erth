@@ -5,6 +5,7 @@
   python Tools/outline_pass.py --preview 폴더           전/후 미리보기 PNG 를 폴더에 낸다 (게임 파일은 그대로)
   python Tools/outline_pass.py --group building,npc ... 일부 묶음만 (building npc monster prop)
   python Tools/outline_pass.py --apply                 게임 그림 파일에 덮어쓴다 (승인 후에만)
+  python Tools/outline_pass.py --exclude b_fence,souv_candle   이름이 이 글자로 시작하는 그림은 뺀다 (쉼표로 여러 개)
   python Tools/outline_pass.py --restore --yes         적용한 파일을 git 에서 원래대로 (git checkout -- 파일들)
 
 규칙
@@ -202,6 +203,9 @@ def main():
         groups = argv[argv.index("--group") + 1].split(",")
     prev = argv[argv.index("--preview") + 1] if "--preview" in argv else None
     targets = files_of(groups)
+    if "--exclude" in argv:
+        skip = tuple(argv[argv.index("--exclude") + 1].split(","))
+        targets = [(g, n) for g, n in targets if not n.startswith(skip)]
     if "--restore" in argv:
         paths = [os.path.join(ART, n) for _, n in targets]
         if "--yes" not in argv:
