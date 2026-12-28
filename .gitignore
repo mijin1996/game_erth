@@ -25,3 +25,6 @@ erth/[Mm]emoryCaptures/
 crashlytics-build.properties
 .claude/
 Claude outputs/
+
+# 제미나이 그림 원본 (용량이 커서 git 제외, 로컬 보관)
+erth 에셋/gemini-originals/
