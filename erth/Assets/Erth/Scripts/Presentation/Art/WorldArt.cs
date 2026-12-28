@@ -261,6 +261,7 @@ namespace Erth.Art {
                         DrawShore(p, w, tx, ty, T);
                         DrawGrassDecor(p, tx, ty, T);
                     } else if (village && !path) {
+                        DrawDirtSpeckle(p, tx, ty, T);
                         DrawPebbles(p, tx, ty, T);
                     }
                     if (tx == w.GateX && !gateOpen) {
@@ -297,6 +298,24 @@ namespace Erth.Art {
                 p.Rect(ox + fx + 1, oy + fy, 1, 3, petal);
                 p.Rect(ox + fx, oy + fy + 1, 3, 1, petal);
                 p.Rect(ox + fx + 1, oy + fy + 1, 1, 1, Pal.Gold);
+            }
+        }
+
+        // 마을 흙바닥 색: 타일마다 번갈아 칠하면 큰 체커로 보여서, 3×3 덩어리마다 거의 같은 세 톤 중 하나 (차이 2)
+        private static string DirtPatch(int tx, int ty) {
+            int cell = TileHash(tx / PatchCells, ty / PatchCells, 11) % 5;
+            return cell == 0 ? "#d7b888" : cell == 1 ? "#d3b484" : "#d5b686";
+        }
+
+        // 흙 얼룩: 타일 안에 2×2 · 3×2 칸의 밝은 흙 · 짙은 흙 몇 점 (격자 대신 무늬로 보이게)
+        private static void DrawDirtSpeckle(PixelCanvas p, int tx, int ty, int T) {
+            int count = 2 + TileHash(tx, ty, 12) % 3;
+            for (int i = 0; i < count; i++) {
+                int h = TileHash(tx, ty, 20 + i);
+                int x = tx * T + 1 + h % (T - 4);
+                int y = ty * T + 1 + h / 17 % (T - 4);
+                bool light = h / 5 % 2 == 0;
+                p.Rect(x, y, 2 + h / 3 % 2, 2, Pal.Hex(light ? "#e0c697" : "#c9a874"));
             }
         }
 
@@ -345,7 +364,7 @@ namespace Erth.Art {
                 return Pal.Hex(ty % 2 == 1 ? "#7a7d85" : "#6b6e75");
             }
             if (w.Village.Contains(tx, ty, 1)) {
-                return Pal.Hex((tx + ty) % 2 == 1 ? "#d8b98a" : "#d2b282");
+                return Pal.Hex(DirtPatch(tx, ty));
             }
             if (ty == 15 || ty == 16) {
                 return Pal.Hex("#c9a46a");
