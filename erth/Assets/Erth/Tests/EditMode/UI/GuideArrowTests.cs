@@ -39,5 +39,21 @@ namespace Erth.Tests.UI {
 
             Assert.Less(arrowOrder, characterOrder, "높은 자리 화살표가 더 낮은 발 자리 캐릭터 뒤");
         }
+
+        [Test]
+        public void 대상이_화면_안_가장자리_띠에_있어도_가장자리_화살표로_겹치지_않는다() {
+            var spot = FirstMinutesHud.Place(new Vector3(0.03f, 0.04f, 1f));
+
+            Assert.IsTrue(spot.inside, "화면에 보이면 머리 위 화살표 — 7% 선에 서서 대상을 덮지 않는다");
+        }
+
+        [Test]
+        public void 화면_밖_화살표는_대상에서_가장자리_띠_폭만큼_떨어져_선다() {
+            var view = new Vector3(-0.02f, 0.5f, 1f);
+            var spot = FirstMinutesHud.Place(view);
+
+            Assert.IsFalse(spot.inside);
+            Assert.GreaterOrEqual(Mathf.Abs(spot.anchor.x - view.x), FirstMinutesHud.EdgeInsetRatio);
+        }
     }
 }

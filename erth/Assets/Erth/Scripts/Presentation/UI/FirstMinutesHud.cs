@@ -43,7 +43,8 @@ namespace Erth.UI {
 
         /// <summary>대상의 화면 위치(viewport)로 화살표 자리를 정한다. 방향은 화면 가운데에서 대상 쪽이라 정확히 대상을 가리킨다.</summary>
         public static ArrowSpot Place(Vector3 view) {
-            bool inside = view.z > 0f && view.x > EdgeInset && view.x < 1f - EdgeInset && view.y > EdgeInset && view.y < 1f - EdgeInset;
+            // 화면에 보이면(가장자리 띠 안쪽 포함) 머리 위 화살표 — 7% 선에 세우면 대상과 겹친다
+            bool inside = view.z > 0f && view.x >= 0f && view.x <= 1f && view.y >= 0f && view.y <= 1f;
             if (inside) {
                 return new ArrowSpot(true, new Vector2(view.x, view.y), 0f);
             }
