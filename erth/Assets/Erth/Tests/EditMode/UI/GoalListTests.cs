@@ -17,25 +17,24 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 지금_목표도_네모_줄이고_화살표가_없으며_진행_점과_힌트가_늘_보인다() {
+        public void 지금_목표는_화살표와_진행_점_없이_제목과_힌트만_보인다() {
             var current = GoalList.Build(None, "●○○○", "꽃밭 1개 심기\n<size=9>땅을 눌러 심어요</size>", None)[0];
             var text = GoalList.RowText(current);
             StringAssert.Contains("꽃밭 1개 심기", text);
-            StringAssert.Contains("□", text);
-            StringAssert.DoesNotContain("▸", text);
-            StringAssert.DoesNotContain("▾", text);
-            StringAssert.Contains("●○○○", text);
             StringAssert.Contains("땅을 눌러 심어요", text);
+            StringAssert.DoesNotContain("▸", text);
+            StringAssert.DoesNotContain("●", text);
         }
 
         [Test]
-        public void 끝낸_줄은_초록_체크이고_모든_체크는_같은_자리에_온다() {
+        public void 체크박스는_글과_따로_같은_칸에_오고_끝낸_줄만_초록_체크다() {
             var lines = GoalList.Build(new[] { "집 짓기" }, "●○", "다음 목표", new[] { "남은 쪽" });
+            Assert.AreEqual("☑", GoalList.Mark(lines[0].Kind));
+            Assert.AreEqual("□", GoalList.Mark(lines[1].Kind));
+            Assert.AreEqual("□", GoalList.Mark(lines[2].Kind));
             Assert.AreEqual(UiKit.Good, GoalList.RowColor(lines[0].Kind));
-            StringAssert.StartsWith("☑ ", GoalList.RowText(lines[0]));
-            // 지금 · 남은 줄의 네모는 줄 맨 앞에 같은 크기로 온다
-            StringAssert.StartsWith(GoalList.EmptyBox + " ", GoalList.RowText(lines[1]));
-            StringAssert.StartsWith(GoalList.EmptyBox + " ", GoalList.RowText(lines[2]));
+            StringAssert.DoesNotContain("☑", GoalList.RowText(lines[0]));
+            StringAssert.DoesNotContain("□", GoalList.RowText(lines[2]));
         }
 
         [Test]
@@ -53,7 +52,7 @@ namespace Erth.Tests.UI {
             var lines = GoalList.Build(None, "숲의 이야기 1/4", "하루 집 짓기", new[] { "숲의 문", "마지막 쪽" });
             Assert.AreEqual(3, lines.Count);
             Assert.AreEqual(GoalKind.Upcoming, lines[2].Kind);
-            StringAssert.Contains("□", GoalList.RowText(lines[2]));
+            Assert.AreEqual("□", GoalList.Mark(lines[2].Kind));
         }
 
         [Test]

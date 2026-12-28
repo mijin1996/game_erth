@@ -1213,6 +1213,7 @@ namespace Erth.UI {
         private const float GoalRowMinHeight = 14f;
         private const float GoalRowInset = 8f;
         private readonly List<Text> goalRowTexts = new List<Text>();
+        private readonly List<Text> goalRowMarks = new List<Text>();
         private List<GoalLine> goalLines = new List<GoalLine>();
         private string shownTitle = "", shownBody = "";
 
@@ -1231,7 +1232,9 @@ namespace Erth.UI {
                 label.gameObject.SetActive(true);
                 label.text = GoalList.RowText(goalLines[i]);
                 label.color = GoalList.RowColor(goalLines[i].Kind);
-                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, objectiveWidth - 2f * GoalRowInset);
+                goalRowMarks[i].text = GoalList.Mark(goalLines[i].Kind);
+                goalRowMarks[i].color = label.color;
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, objectiveWidth - 2f * GoalRowInset - GoalList.MarkWidth);
                 heights[i] = Mathf.Max(GoalRowMinHeight, Mathf.Ceil(label.preferredHeight));
                 var row = (RectTransform)label.transform.parent;
                 row.anchoredPosition = new Vector2(0f, y);
@@ -1264,8 +1267,9 @@ namespace Erth.UI {
                 int at = goalRowTexts.Count;
                 var found = holder.Find("Goal Row " + (at + 1));
                 var rowGo = found != null ? found.gameObject : NewGoalRow(holder, at);
-                var text = rowGo.GetComponentInChildren<Text>(true);
+                var text = rowGo.transform.Find("Text").GetComponent<Text>();
                 goalRowTexts.Add(text);
+                goalRowMarks.Add(rowGo.transform.Find("Mark").GetComponent<Text>());
             }
             return goalRowTexts[index];
         }
@@ -1280,7 +1284,9 @@ namespace Erth.UI {
             rect.offsetMin = new Vector2(0f, 0f);
             rect.offsetMax = new Vector2(0f, 0f);
             go.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);   // 눈에 보이는 상자 없음
-            var label = UiKit.Label(go.transform, "Text", new Vector2(0f, 1f), new Vector2(GoalRowInset, 0f), new Vector2(200f, GoalRowMinHeight), 11, TextAnchor.UpperLeft, UiKit.Paper, "");
+            var mark = UiKit.Label(go.transform, "Mark", new Vector2(0f, 1f), new Vector2(GoalRowInset, 0f), new Vector2(GoalList.MarkWidth, GoalRowMinHeight), 11, TextAnchor.UpperLeft, UiKit.Paper, "");
+            mark.raycastTarget = false;
+            var label = UiKit.Label(go.transform, "Text", new Vector2(0f, 1f), new Vector2(GoalRowInset + GoalList.MarkWidth, 0f), new Vector2(200f, GoalRowMinHeight), 11, TextAnchor.UpperLeft, UiKit.Paper, "");
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             label.raycastTarget = false;
