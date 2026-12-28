@@ -7,6 +7,13 @@ namespace Erth.Art {
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
+        private const int GrassTuftEvery = 3;       // 풀 덤불이 있는 타일 비율 (1/3)
+        private const int FlowerEvery = 6;          // 꽃이 있는 타일 비율 (1/6)
+        private const int PebbleEvery = 5;
+        private const int ShoreWidth = 2;           // 바닷가 모래 폭 (픽셀)
+        private const int PatchCells = 3;           // 풀 색 덩어리 크기 (타일)
+        private static readonly Color32[] FlowerColors = { Pal.Hex("#ffffff"), Pal.Hex("#ff9ec7"), Pal.Hex("#9ad7ff"), Pal.Hex("#ffb35c") };
+
         private static Sprite Cached(string key, System.Func<Sprite> make) {
             return SpriteStore.Get(key, make);
         }
@@ -246,19 +253,88 @@ namespace Erth.Art {
                     bool village = w.Village.Contains(tx, ty, 1);
                     bool path = ty == 15 || ty == 16;
                     bool edge = tx == 0 || ty == 0 || tx == w.Width - 1 || ty == w.Height - 1;
-                    if ((tx * 13 + ty * 7) % 9 == 0 && !village && !path && !edge) {
-                        var g = Pal.Hex("#2f7d3a");
-                        p.Rect(tx * T + 5, ty * T + 9, 1, 3, g);
-                        p.Rect(tx * T + 7, ty * T + 8, 1, 4, g);
-                        p.Rect(tx * T + 9, ty * T + 10, 1, 2, g);
+                    bool gate = tx == w.GateX || tx == w.GateX + 1;
+                    bool grass = !village && !path && !edge && !gate && tx < w.BossX - 1;
+                    if (edge) {
+                        DrawWaterRipple(p, tx, ty, T);
+                    } else if (grass) {
+                        DrawShore(p, w, tx, ty, T);
+                        DrawGrassDecor(p, tx, ty, T);
+                    } else if (village && !path) {
+                        DrawPebbles(p, tx, ty, T);
                     }
                     if (tx == w.GateX && !gateOpen) {
                         p.Rect(tx * T + 3, ty * T + 3, 10, 5, Pal.Hex("#8d9199"));
-                        p.Rect(tx * T + 18, ty * T + 9, 10, 5, Pal.Hex("#8d9199"));
                     }
                 }
             }
             return p.ToSprite(Vector2.zero);
+        }
+
+        // 타일 좌표만으로 정해지는 값 (같은 맵은 늘 같은 그림 — 바닥은 파일로 구워 두므로)
+        private static int TileHash(int tx, int ty, int salt) {
+            unchecked {
+                int h = tx * 73856093 ^ ty * 19349663 ^ salt * 83492791;
+                h ^= h >> 13;
+                return h & 0x7fffffff;
+            }
+        }
+
+        // 풀 덤불 (한 타일에 하나) — 이전보다 자주, 모양 두 가지
+        private static void DrawGrassDecor(PixelCanvas p, int tx, int ty, int T) {
+            int h = TileHash(tx, ty, 1);
+            int ox = tx * T, oy = ty * T;
+            if (h % GrassTuftEvery == 0) {
+                var g = Pal.Hex("#2f7d3a");
+                int dx = 2 + h / 7 % 5;
+                p.Rect(ox + dx, oy + 9, 1, 3, g);
+                p.Rect(ox + dx + 2, oy + 8, 1, 4, g);
+                p.Rect(ox + dx + 4, oy + 10, 1, 2, g);
+            }
+            if (TileHash(tx, ty, 2) % FlowerEvery == 0) {
+                var petal = FlowerColors[TileHash(tx, ty, 3) % FlowerColors.Length];
+                int fx = 3 + TileHash(tx, ty, 4) % 9, fy = 3 + TileHash(tx, ty, 5) % 9;
+                p.Rect(ox + fx + 1, oy + fy, 1, 3, petal);
+                p.Rect(ox + fx, oy + fy + 1, 3, 1, petal);
+                p.Rect(ox + fx + 1, oy + fy + 1, 1, 1, Pal.Gold);
+            }
+        }
+
+        // 마을 흙바닥의 작은 돌 — 평평한 색 하나가 넓게 깔려 심심해 보이던 곳
+        private static void DrawPebbles(PixelCanvas p, int tx, int ty, int T) {
+            int h = TileHash(tx, ty, 6);
+            if (h % PebbleEvery != 0) {
+                return;
+            }
+            int x = tx * T + 2 + h / 11 % 10, y = ty * T + 2 + h / 13 % 10;
+            p.Rect(x, y, 3, 2, Pal.Hex("#bf9f6e"));
+            p.Rect(x + 1, y + 2, 1, 1, Pal.Hex("#e6cda4"));
+        }
+
+        // 바다와 맞닿은 풀밭 한 줄은 모래 (경계가 선 하나로 끊기지 않게)
+        private static void DrawShore(PixelCanvas p, WorldSpec w, int tx, int ty, int T) {
+            var sand = Pal.Hex("#e3cf9a");
+            int ox = tx * T, oy = ty * T;
+            if (ty == 1) {
+                p.Rect(ox, oy, T, ShoreWidth + TileHash(tx, ty, 7) % 2, sand);
+            }
+            if (ty == w.Height - 2) {
+                p.Rect(ox, oy + T - ShoreWidth, T, ShoreWidth, sand);
+            }
+            if (tx == 1) {
+                p.Rect(ox, oy, ShoreWidth + TileHash(tx, ty, 8) % 2, T, sand);
+            }
+            if (tx == w.Width - 2) {
+                p.Rect(ox + T - ShoreWidth, oy, ShoreWidth, T, sand);
+            }
+        }
+
+        // 물 위의 작은 물결
+        private static void DrawWaterRipple(PixelCanvas p, int tx, int ty, int T) {
+            int h = TileHash(tx, ty, 9);
+            if (h % 3 == 0) {
+                p.Rect(tx * T + 2 + h / 5 % 8, ty * T + 3 + h / 9 % 8, 3, 1, Pal.Hex("#8cc3ec"));
+            }
         }
 
         private static Color32 TileColor(WorldSpec w, int tx, int ty, bool gateOpen) {
@@ -278,9 +354,15 @@ namespace Erth.Art {
                 return Pal.Hex((tx + ty) % 2 == 1 ? "#9b8f7a" : "#948872");
             }
             if (tx >= 18) {
-                return Pal.Hex((tx * 7 + ty * 3) % 5 != 0 ? "#3f9a4b" : "#3a9146");
+                return Pal.Hex(GrassPatch(tx, ty, (tx * 7 + ty * 3) % 5 != 0 ? "#3f9a4b" : "#3a9146", "#48a655", "#358a41"));
             }
-            return Pal.Hex((tx * 7 + ty * 3) % 5 != 0 ? "#4fae5a" : "#49a554");
+            return Pal.Hex(GrassPatch(tx, ty, (tx * 7 + ty * 3) % 5 != 0 ? "#4fae5a" : "#49a554", "#5bb967", "#439e4e"));
+        }
+
+        // 3×3 타일 덩어리마다 밝은 풀 · 어두운 풀이 섞여 같은 초록이 넓게 깔리지 않게
+        private static string GrassPatch(int tx, int ty, string basic, string light, string dark) {
+            int cell = TileHash(tx / PatchCells, ty / PatchCells, 10) % 7;
+            return cell == 0 ? light : cell == 1 ? dark : basic;
         }
 
         // ---------- 자연물 ----------
