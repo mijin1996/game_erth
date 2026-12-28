@@ -7,6 +7,8 @@
   python Tools/outline_pass.py --apply                 게임 그림 파일에 덮어쓴다 (승인 후에만)
   python Tools/outline_pass.py --exclude b_fence,souv_candle   이름이 이 글자로 시작하는 그림은 뺀다 (쉼표로 여러 개)
   python Tools/outline_pass.py --grow-preview 폴더 [--from-git 커밋]   시안만: 잘림(지금) 대 확장(좌·우·위 1px 여백) 나란히 + 울타리 틈 살리기. 파일은 안 바꾼다
+  python Tools/outline_pass.py --audit [표.md]          물체 그림 전부를 완전 / 부분(끊김) / 없음으로 분류 (제외 목록과 이유 포함). 파일은 안 바꾼다
+  python Tools/outline_pass.py --fix                    없음 → 입히고, 부분 → 좌·우·위 1px 여백을 붙여 끝까지 잇는다 (.meta 피벗 보정 포함)
   python Tools/outline_pass.py --restore --yes         적용한 파일을 git 에서 원래대로 (git checkout -- 파일들)
 
 규칙
@@ -197,16 +199,30 @@ def preview(rows, folder, scale=6):
             sheet.convert("RGB").save(os.path.join(folder, "outline_%s_%d.png" % (g, part + 1)))
 
 
-def grown(im):
-    """그림 가장자리(좌 · 우 · 위)에 닿은 쪽에만 1px 여백을 붙인 새 그림과 (왼쪽, 위) 늘어난 칸 수. 아래는 땅에 닿게 둔다."""
+ICON_PREFIXES = ("hat_", "item_", "weapon_", "talent_", "souv_", "pickup_")   # 땅에 서지 않고 떠 있는 그림: 아래도 테두리를 닫는다
+
+
+def is_icon(name):
+    return name.startswith(ICON_PREFIXES)
+
+
+def open_pixel(px, x, y):
+    c = px[x, y]
+    return c[3] >= ALPHA_MIN and luminance(c[:3]) >= ALREADY_DARK
+
+
+def grown(im, bottom=False):
+    """테두리가 아닌 그림이 가장자리(좌 · 우 · 위, bottom 이면 아래도)에 닿은 쪽에만 1px 여백을 붙인 새 그림과 (왼, 오른, 위, 아래) 늘어난 칸 수.
+    서 있는 그림의 아래는 땅에 닿게 둔다."""
     w, h = im.size
     px = im.load()
-    left = any(px[0, y][3] >= ALPHA_MIN for y in range(h))
-    right = any(px[w - 1, y][3] >= ALPHA_MIN for y in range(h))
-    top = any(px[x, 0][3] >= ALPHA_MIN for x in range(w))
-    out = Image.new("RGBA", (w + left + right, h + top), (0, 0, 0, 0))
+    left = any(open_pixel(px, 0, y) for y in range(h))
+    right = any(open_pixel(px, w - 1, y) for y in range(h))
+    top = any(open_pixel(px, x, 0) for x in range(w))
+    low = bottom and any(open_pixel(px, x, h - 1) for x in range(w))
+    out = Image.new("RGBA", (w + left + right, h + top + low), (0, 0, 0, 0))
     out.paste(im, (int(left), int(top)))
-    return out, int(left), int(right), int(top)
+    return out, int(left), int(right), int(top), int(low)
 
 
 def keep_gaps(im, ring):
@@ -251,7 +267,7 @@ def grow_preview(folder, rev, scale=8):
         if info["already"] or info["clipped"] <= 0 and name != "b_fence_1.png":
             continue
         cut = outlined(base, info["ring"])
-        big, l, r, t = grown(base)
+        big, l, r, t, _ = grown(base)
         ginfo = analyse(big)
         grown_im = outlined(big, ginfo[0])
         rows.append((name, cut, grown_im, l, r, t, info["clipped"]))
@@ -295,6 +311,169 @@ def grow_preview(folder, rev, scale=8):
     print("시안:", folder, "(%d장)" % len(rows))
 
 
+# ---------- 감사 · 고치기 (물체 그림 전부) ----------
+# 물체가 아닌 것: (이름 시작, 이유)
+NOT_OBJECT = [
+    ("tile_", "바닥 타일(꽉 찬 칸)"), ("ground", "바닥"), ("zone_fog", "안개(반투명 덩어리)"), ("zone_nametag", "구역 이름표(UI 글자 바탕)"),
+    ("fx_", "이펙트"), ("bullet_", "탄환(이펙트)"), ("spell_", "마법 탄 · 타격 이펙트"), ("mark_", "상태 표식(이펙트)"),
+    ("shadow", "그림자"), ("pixel", "1px 점(재료)"), ("spot_", "밤 조명"), ("ember", "불씨 이펙트"), ("fire_", "모닥불 불꽃 이펙트"),
+    ("rift_", "균열 포털(반투명 틀 + 빛, 자체 윤곽)"), ("stump", "그림자 조각(반투명)"), ("cave_spike", "바닥 조각(꽉 찬 칸)"), ("ending_art", "엔딩 한 장면(전면 그림)"),
+    ("arrow", "방향 표시"), ("marker", "표시 선"), ("portrait_", "초상(UI)"), ("hero_default_", "주인공 합성 결과(조합 뒤 처리로 따로)"),
+    ("b_spring_moon", "샘 위에 겹치는 달"), ("ui_", "UI 아이콘(자체 남색 1px 규칙 유지)"),
+]
+SOURCE_REV = "46b594c~1"   # 1차 테두리를 입히기 전 그림 (그 뒤 안 바뀐 파일만 여기서 다시 만든다)
+SOURCE_COMMIT = "46b594c"
+
+
+def not_object_reason(name):
+    for prefix, why in NOT_OBJECT:
+        if name.startswith(prefix):
+            return why
+    return None
+
+
+def border_touch(im, bottom=False):
+    """왼쪽 · 오른쪽 · 위 가장자리에 닿은, 테두리가 아닌(어둡지 않은) 불투명 칸 수. 아래는 땅에 닿는 면이라 안 센다."""
+    w, h = im.size
+    px = im.load()
+
+    def open_px(x, y):
+        c = px[x, y]
+        return c[3] >= ALPHA_MIN and luminance(c[:3]) >= ALREADY_DARK
+    low = sum(1 for x in range(w) if open_px(x, h - 1)) if bottom else 0
+    return (sum(1 for y in range(h) if open_px(0, y)), sum(1 for y in range(h) if open_px(w - 1, y)),
+            sum(1 for x in range(w) if open_px(x, 0)) + low)
+
+
+def outlined_share(im, icon=False):
+    """가장자리 칸 중 테두리처럼 어두운(안쪽보다 눈에 띄게 어두운) 칸의 몫과 가장자리 칸 수."""
+    w, h = im.size
+    px = im.load()
+    total = dark = 0
+    for y in range(h if icon else h - 1):    # 서 있는 그림의 맨 아랫줄은 땅에 닿는 면이라 뺀다
+        for x in range(w):
+            if px[x, y][3] < ALPHA_MIN:
+                continue
+            if all(solid(px, w, h, x + dx, y + dy) or not (0 <= x + dx < w and 0 <= y + dy < h) for dx, dy in NEIGH):
+                continue
+            total += 1
+            le = luminance(px[x, y][:3])
+            inner = [luminance(px[x + dx, y + dy][:3]) for dx, dy in NEIGH if solid(px, w, h, x + dx, y + dy)]
+            if le < ALREADY_DARK and (not inner or max(inner) - le > BAND_STEP or le < 0.06):
+                dark += 1
+    return (dark / total if total else 0.0), total
+
+
+GAP_BY_DESIGN = {"b_fence_1.png"}   # 널 사이 틈을 살리려고 바깥 윤곽만 그린 그림
+
+
+def classify(im, name=""):
+    share, edge = outlined_share(im, is_icon(name))
+    l, r, t = border_touch(im, is_icon(name))
+    if edge == 0:
+        return "해당 없음", share, (l, r, t)
+    if name in GAP_BY_DESIGN:
+        return "완전(틈 유지)", share, (l, r, t)
+    if share < 0.25:
+        return "없음", share, (l, r, t)
+    if share >= 0.9 and l + r + t == 0:
+        return "완전", share, (l, r, t)
+    return "부분", share, (l, r, t)
+
+
+def original_source(name):
+    """1차에서 테두리를 입힌 그림은 입히기 전 원본에서 다시 만든다 (두 겹이 되지 않게)."""
+    path = "./Assets/Erth/Resources/Art/" + name
+    cwd = os.path.join(ART, "..", "..", "..", "..")
+    mine = subprocess.run(["git", "diff", "--quiet", SOURCE_REV, SOURCE_COMMIT, "--", path], cwd=cwd).returncode != 0
+    if mine and subprocess.run(["git", "diff", "--quiet", SOURCE_COMMIT, "HEAD", "--", path], cwd=cwd).returncode == 0:
+        return git_image(SOURCE_REV, name), True
+    return Image.open(os.path.join(ART, name)).convert("RGBA"), False
+
+
+def fix_one(name, keep_gap=False):
+    """(새 그림, 늘어난 칸 (왼, 오른, 위, 아래), 입히기 전 원본에서 만들었나)."""
+    src, fresh = original_source(name)
+    big, l, r, t, b = grown(src, is_icon(name))
+    ring = analyse(big)[0]
+    if not fresh and classify(src, name)[1] >= 0.5:
+        # 이미 테두리가 있는 그림: 새로 붙인 여백 줄에만 더한다 (두 겹 방지)
+        w, h = big.size
+        ring = {p: c for p, c in ring.items() if p[0] in (0, w - 1) or p[1] == 0 or (b and p[1] == h - 1)}
+    if keep_gap:
+        ring = keep_gaps(big, ring)
+    return outlined(big, ring), (l, r, t, b), fresh
+
+
+def update_meta(name, old_size, new_size, grow_by, fresh):
+    """그림이 커져도 같은 자리에 서도록 피벗을 다시 계산한다 (정렬은 사용자 지정 9).
+    fresh(입히기 전 원본에서 다시 만든 그림)면 .meta 도 원본 것을 기준으로 삼는다."""
+    import re
+    path = os.path.join(ART, name + ".meta")
+    if fresh:
+        cwd = os.path.join(ART, "..", "..", "..", "..")
+        text = subprocess.check_output(["git", "show", "%s:./Assets/Erth/Resources/Art/%s.meta" % (SOURCE_REV, name)], cwd=cwd).decode("utf-8")
+    else:
+        text = open(path, encoding="utf-8", newline="").read()
+    ow, oh = old_size
+    nw, nh = new_size
+    l, r, t, b = grow_by
+    px = float(re.search(r"spritePivot: \{x: ([\d.eE+-]+)", text).group(1))
+    py = float(re.search(r"spritePivot: \{x: [\d.eE+-]+, y: ([\d.eE+-]+)", text).group(1))
+    if int(re.search(r"alignment: (\d+)", text).group(1)) == 0:
+        px, py = 0.5, 0.5
+    nx, ny = (px * ow + l) / nw, (py * oh + b) / nh     # 새 그림에서 피벗 위치 (아래 · 왼쪽 기준)
+    text = re.sub(r"spritePivot: \{x: [\d.eE+-]+, y: [\d.eE+-]+\}", "spritePivot: {x: %.9g, y: %.9g}" % (nx, ny), text, count=1)
+    text = re.sub(r"(?m)^(  alignment: )\d+", r"\g<1>9", text, count=1)
+    text = re.sub(r"(      alignment: )\d+", r"\g<1>9", text)
+    text = re.sub(r"(      pivot: )\{x: [\d.eE+-]+, y: [\d.eE+-]+\}", lambda m: "%s{x: %.9g, y: %.9g}" % (m.group(1), nx, ny), text)
+    open(path, "w", encoding="utf-8", newline="").write(text)
+
+
+def audit(md_path=None):
+    rows, skipped = [], []
+    for name in sorted(os.listdir(ART)):
+        if not name.endswith(".png"):
+            continue
+        why = not_object_reason(name)
+        if why:
+            skipped.append((name, why))
+            continue
+        im = Image.open(os.path.join(ART, name)).convert("RGBA")
+        cls, share, (l, r, t) = classify(im, name)
+        rows.append((name, "%dx%d" % im.size, cls, round(share * 100), l, r, t))
+    count = {}
+    for r in rows:
+        count[r[2]] = count.get(r[2], 0) + 1
+    lines = ["# 그림 테두리 감사", "", "물체 그림 %d장: %s" % (len(rows), ", ".join("%s %d" % kv for kv in sorted(count.items()))), "",
+             "| 파일 | 크기 | 분류 | 테두리 칸 몫 % | 닿은 칸 좌/우/위 |", "|---|---|---|---|---|"]
+    for r in rows:
+        lines.append("| %s | %s | %s | %d | %d/%d/%d |" % r)
+    lines += ["", "## 물체가 아니라 제외", "", "| 파일 | 이유 |", "|---|---|"] + ["| %s | %s |" % s for s in skipped]
+    text = "\n".join(lines) + "\n"
+    if md_path:
+        open(md_path, "w", encoding="utf-8").write(text)
+    print("물체 %d장: %s / 제외 %d장" % (len(rows), ", ".join("%s %d" % kv for kv in sorted(count.items())), len(skipped)))
+    return rows
+
+
+def fix_all():
+    done = []
+    for name, size, cls, share, l, r, t in audit():
+        if cls.startswith("완전") or cls == "해당 없음":
+            continue
+        src, _ = original_source(name)
+        im, grow_by, fresh = fix_one(name, keep_gap=name.startswith("b_fence"))
+        im.save(os.path.join(ART, name))
+        if im.size != src.size:
+            update_meta(name, src.size, im.size, grow_by, fresh)
+        elif fresh:
+            update_meta(name, src.size, im.size, grow_by, fresh)
+        done.append((name, cls, src.size, im.size))
+    print("고침 %d장 (크기 바뀐 것 %d장)" % (len(done), sum(1 for d in done if d[2] != d[3])))
+    return done
+
+
 def main():
     argv = sys.argv[1:]
     groups = list(GROUPS)
@@ -303,6 +482,13 @@ def main():
     if "--grow-preview" in argv:
         rev = argv[argv.index("--from-git") + 1] if "--from-git" in argv else "HEAD"
         grow_preview(argv[argv.index("--grow-preview") + 1], rev)
+        return
+    if "--audit" in argv:
+        i = argv.index("--audit")
+        audit(argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("--") else None)
+        return
+    if "--fix" in argv:
+        fix_all()
         return
     prev = argv[argv.index("--preview") + 1] if "--preview" in argv else None
     targets = files_of(groups)
