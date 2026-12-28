@@ -1097,6 +1097,9 @@ namespace Erth.UI {
             if (Game.I != null && Game.I.LifeScreen != null && (Game.I.LifeScreen.IsOpen || Time.frameCount - Game.I.LifeScreen.ClosedFrame <= 1)) {
                 return;
             }
+            if (Game.I != null && Game.I.ForgeWindow != null && (Game.I.ForgeWindow.IsOpen || Time.frameCount - Game.I.ForgeWindow.ClosedFrame <= 1)) {
+                return;   // 대장간 창은 Esc · B 를 스스로 처리한다
+            }
             if (IsRecordOpen) {
                 CloseRecord();
                 return;

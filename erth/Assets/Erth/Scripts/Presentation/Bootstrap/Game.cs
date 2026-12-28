@@ -146,6 +146,8 @@ namespace Erth {
             Plaza.EnsurePieces(Map.Fire);
             Recognition = Add<VillageScreens>(SceneNames.Recognition);
             Recognition.gameObject.SetActive(true);
+            ForgeWindow = Add<ForgeScreen>(SceneNames.Forge);
+            ForgeWindow.gameObject.SetActive(true);
             Guide = Add<ControlsGuide>(SceneNames.Guide);
             FirstMinutes = Add<FirstMinutesHud>(SceneNames.FirstMinutes);
             ApplySettings(settingsRepo.Load(), false);
@@ -596,7 +598,7 @@ namespace Erth {
                 ("지역", UpdateRegions),
                 ("볼륨", UpdateVolumes),
                 ("무늬 표식", UpdatePatternBadge),
-                ("대장간", () => UpdateForge(frameDelta)),
+                ("대장간", () => UpdateForge()),
                 ("모닥불", () => UpdateCampfire(frameDelta)),
             };
         }

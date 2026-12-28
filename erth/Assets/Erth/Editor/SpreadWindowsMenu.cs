@@ -17,7 +17,7 @@ namespace Erth.EditorTools {
         private const string Menu = "erth/모든 창 펼쳐 놓기 (플레이 씬)";
 
         /// <summary>창을 담는 캔버스 이름 — HUD · 터치 · 건설 막대 캔버스의 전체화면 그룹은 창이 아니라 제외.</summary>
-        public static readonly string[] WindowCanvases = { "OverlayCanvas", "VillageCanvas", "WardrobeCanvas", "GuideCanvas", "LifeCanvas" };
+        public static readonly string[] WindowCanvases = { "OverlayCanvas", "VillageCanvas", "ForgeCanvas", "WardrobeCanvas", "GuideCanvas", "LifeCanvas" };
 
         [MenuItem(Menu, false, 38)]
         private static void Run() {
