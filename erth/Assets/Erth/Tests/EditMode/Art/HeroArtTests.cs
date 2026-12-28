@@ -8,6 +8,9 @@ namespace Erth.Tests {
     public sealed class HeroArtTests {
         private const int MinColorGap = 60;
         private static readonly Color32 Ink = Pal.Ink;
+        // 새 톤 그림의 눈 · 입 색 (갈색 기운 먹색)
+        private static readonly Color32 EyeInk = Pal.Hex("#3b2f2f");
+        private static readonly Color32 MouthInk = Pal.Hex("#5a4a42");
 
         [Test]
         public void 배경색은_어떤_피부_머리_옷_색과도_헷갈리지_않는다() {
@@ -34,7 +37,7 @@ namespace Erth.Tests {
 
             Assert.AreEqual(hair, At(back, 10, 16));
             Assert.AreEqual(hair, At(back, 13, 16));
-            Assert.AreNotEqual(Ink, At(back, 10, 16));
+            Assert.AreNotEqual(EyeInk, At(back, 10, 16));
         }
 
         [Test]
@@ -93,8 +96,8 @@ namespace Erth.Tests {
         public void 앞모습은_두_눈이_보인다() {
             var front = HeroArt.Build(Look.Default, TestConfig.Load().Look).Front.Idle[0];
 
-            Assert.AreEqual(Ink, At(front, 10, 16));
-            Assert.AreEqual(Ink, At(front, 13, 16));
+            Assert.AreEqual(EyeInk, At(front, 8, 16));
+            Assert.AreEqual(EyeInk, At(front, 15, 16));
         }
 
         [Test]
@@ -128,28 +131,28 @@ namespace Erth.Tests {
             var smile = HeroArt.Build(Look.Default.With(LookPart.Eyes, 1), cfg).Front.Idle[0];
             var sleepy = HeroArt.Build(Look.Default.With(LookPart.Eyes, 2), cfg).Front.Idle[0];
 
-            foreach (var (x, y) in new[] { (10, 16), (10, 17), (13, 16), (13, 17) }) {
-                Assert.AreEqual(Ink, At(round, x, y), $"동글 길쭉눈 ({x},{y})");
+            foreach (var (x, y) in new[] { (8, 15), (9, 15), (8, 16), (9, 16), (14, 15), (15, 15), (14, 16), (15, 16) }) {
+                Assert.AreEqual(EyeInk, At(round, x, y), $"동글 눈 2×2 ({x},{y})");
             }
-            Assert.AreNotEqual(Ink, At(round, 9, 16));
-            Assert.AreNotEqual(Ink, At(round, 10, 18));
-            foreach (var (x, y) in new[] { (8, 17), (9, 16), (10, 17), (13, 17), (14, 16), (15, 17) }) {
-                Assert.AreEqual(Ink, At(smile, x, y), $"웃음 ^ ({x},{y})");
+            Assert.AreNotEqual(EyeInk, At(round, 10, 15));
+            Assert.AreNotEqual(EyeInk, At(round, 8, 17));
+            foreach (var (x, y) in new[] { (7, 16), (8, 15), (9, 15), (10, 16), (13, 16), (14, 15), (15, 15), (16, 16) }) {
+                Assert.AreEqual(EyeInk, At(smile, x, y), $"웃음 ^ ({x},{y})");
             }
-            foreach (var (x, y) in new[] { (9, 17), (10, 17), (13, 17), (14, 17) }) {
-                Assert.AreEqual(Ink, At(sleepy, x, y), $"졸림 가로선 ({x},{y})");
+            foreach (var (x, y) in new[] { (8, 16), (9, 16), (14, 16), (15, 16) }) {
+                Assert.AreEqual(EyeInk, At(sleepy, x, y), $"졸림 가로선 ({x},{y})");
             }
-            Assert.AreNotEqual(Ink, At(sleepy, 10, 16));
+            Assert.AreNotEqual(EyeInk, At(sleepy, 8, 15));
         }
 
         [Test]
-        public void 얼굴에_입이_없다() {
+        public void 앞모습_입은_작은_두_칸_선이고_눈_모양과_상관없다() {
             foreach (int style in new[] { 0, 1, 2 }) {
                 var f = HeroArt.Build(Look.Default.With(LookPart.Eyes, style), TestConfig.Load().Look).Front.Idle[0];
 
-                foreach (int x in new[] { 10, 11, 12, 13 }) {
-                    Assert.AreEqual(At(f, 8, 19), At(f, x, 19), $"입 자리 {x} 눈 {style}");
-                }
+                Assert.AreEqual(MouthInk, At(f, 11, 18), $"입 왼쪽 눈 {style}");
+                Assert.AreEqual(MouthInk, At(f, 12, 18), $"입 오른쪽 눈 {style}");
+                Assert.AreNotEqual(MouthInk, At(f, 10, 18), $"입 폭 눈 {style}");
             }
         }
 
@@ -157,9 +160,9 @@ namespace Erth.Tests {
         public void 옆모습에서_내린_팔은_몸_밖으로_나오지_않는다() {
             var f = HeroArt.Build(Look.Default, TestConfig.Load().Look);
 
-            var c = At(f.Idle[0], 17, 23);
+            var c = At(f.Idle[0], 17, 23);   // 몸(8~14) 오른쪽 바깥
 
-            Assert.IsTrue(c.a == 0 || c.Equals(Ink), "몸 앞에 팔이 튀어나옴");
+            Assert.IsTrue(c.a == 0 || c.Equals(MouthInk), "몸 앞에 팔이 튀어나옴");
         }
 
         [Test]
