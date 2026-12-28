@@ -231,7 +231,54 @@ namespace Erth.Art {
                     }
                 }
             }
+            Outline(p);
             return p;
+        }
+
+        // 겹쳐 합친 몸 둘레에 1px 짙은 테두리 (월드 그림과 같은 규칙: 이웃 색을 어둡게 한 색 + 따뜻한 갈색. Tools/outline_pass.py)
+        private const float OutlineDarken = 0.45f;
+        private const float OutlineNeighborShare = 0.35f;
+        private static readonly Color32 OutlineWarm = new Color32(74, 50, 40, 255);
+        private const byte SolidAlpha = 128;
+
+        private static void Outline(PixelCanvas p) {
+            var px = p.Pixels;
+            var ring = new List<(int index, Color32 color)>();
+            for (int y = 0; y < p.Height; y++) {
+                for (int x = 0; x < p.Width; x++) {
+                    int i = y * p.Width + x;
+                    if (px[i].a >= SolidAlpha) {
+                        continue;
+                    }
+                    float r = 0f, g = 0f, b = 0f;
+                    int n = 0;
+                    Near(px, p.Width, p.Height, x + 1, y, ref r, ref g, ref b, ref n);
+                    Near(px, p.Width, p.Height, x - 1, y, ref r, ref g, ref b, ref n);
+                    Near(px, p.Width, p.Height, x, y + 1, ref r, ref g, ref b, ref n);
+                    Near(px, p.Width, p.Height, x, y - 1, ref r, ref g, ref b, ref n);
+                    if (n > 0) {
+                        ring.Add((i, new Color32(Mix(r / n, OutlineWarm.r), Mix(g / n, OutlineWarm.g), Mix(b / n, OutlineWarm.b), 255)));
+                    }
+                }
+            }
+            foreach (var (index, color) in ring) {
+                px[index] = color;
+            }
+        }
+
+        private static byte Mix(float neighbor, byte warm) {
+            return (byte)(neighbor * OutlineDarken * OutlineNeighborShare + warm * (1f - OutlineNeighborShare));
+        }
+
+        private static void Near(Color32[] px, int w, int h, int x, int y, ref float r, ref float g, ref float b, ref int n) {
+            if (x < 0 || y < 0 || x >= w || y >= h || px[y * w + x].a < SolidAlpha) {
+                return;
+            }
+            var c = px[y * w + x];
+            r += c.r;
+            g += c.g;
+            b += c.b;
+            n++;
         }
 
         /// <summary>아래를 보며 서기 · 이동 · 점프 · 기쁨일 때만 앞모습 (대각선은 옆모습).</summary>
