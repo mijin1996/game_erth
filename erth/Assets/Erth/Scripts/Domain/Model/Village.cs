@@ -12,6 +12,14 @@ namespace Erth.Domain.Model {
         public const string DayGuests = "dayGuests";
         /// <summary>마을 단계가 Count 이상.</summary>
         public const string Stage = "stage";
+        /// <summary>건물 레벨 합이 Count 이상 (건물 8개 × 3단계 = 24).</summary>
+        public const string BuildingLevels = "buildingLevels";
+        /// <summary>지금까지 온 손님이 Count 명 이상.</summary>
+        public const string TotalGuests = "totalGuests";
+        /// <summary>호감 30 답례를 받은 주민이 Count 명 이상.</summary>
+        public const string Thanks = "thanks";
+        /// <summary>호감 80 가구를 받은 주민이 Count 명 이상.</summary>
+        public const string Furniture = "furniture";
     }
 
     /// <summary>칭호 하나. 능력치는 올리지 않는다.</summary>
