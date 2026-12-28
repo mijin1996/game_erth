@@ -227,8 +227,7 @@ namespace Erth.Tests.Domain {
 
         // ---------- 규칙의 한계 (확정) ----------
         [Test]
-        public void 진열대는_6칸이라_하루_손님은_6명이_상한이다_북적이는_마을_10명_칭호는_못_얻는다() {
-            // 현재 규칙의 특성화 테스트 — 손님 상한이나 칭호 기준을 고치면 이 테스트가 실패해 알려 준다 (제안: fun-core-sim.md)
+        public void 진열대는_6칸이라_하루_손님은_6명이_상한이고_북적이는_마을은_그_안에서_얻는다() {
             var life = LifeService.Empty;
             for (int i = 0; i < 12; i++) {
                 life = LifeService.Gain(life, ItemId.Potato);
@@ -243,7 +242,8 @@ namespace Erth.Tests.Domain {
             Assert.AreEqual(6, log.DayGuests);
             var spec = TestConfig.Load().Village;
             var busy = spec.Titles.First(t => t.Rule == VillageTitleRules.DayGuests);
-            Assert.Greater(busy.Count, log.DayGuests, "북적이는 마을(하루 10명)은 진열 6칸으로는 닿지 못한다");
+            Assert.LessOrEqual(busy.Count, log.DayGuests, "북적이는 마을은 진열 6칸으로 닿는 수여야 한다");
+            Assert.IsTrue(VillageGrowthService.Refresh(log, spec, 0, NeighborState.None, 1, false).State.Titles.Any(t => t.Id == busy.Id), "하루 손님이 가득 차면 칭호를 얻는다");
         }
 
         [Test]

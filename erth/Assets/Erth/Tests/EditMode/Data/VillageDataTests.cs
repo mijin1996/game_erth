@@ -54,6 +54,12 @@ namespace Erth.Tests.Data {
         }
 
         [Test]
+        public void 손님_편지는_열_가지_이상이라_같은_글이_금방_돌아오지_않는다() {
+            var config = TestConfig.Load();
+            Assert.GreaterOrEqual(config.Village.Letters.Count(l => l.Kind == VillageLetterKinds.Guest), 10);
+        }
+
+        [Test]
         public void 편지마다_글에_남는_바꿀_자리가_없다() {
             var config = TestConfig.Load();
             var s = VillageGrowthService.IssueLetter(VillageState.Fresh with { PrevGuests = 2 }, config.Village, 4, config.Neighbors, false);
