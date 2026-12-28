@@ -1,5 +1,9 @@
 using System.Collections;
+using Erth.Domain.Service;
+using Erth.Player;
+using Erth.UI;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Erth {
     /// <summary>
@@ -41,6 +45,12 @@ namespace Erth {
         private float shake;
         private Coroutine stop;
         private Camera cam;
+        private Camera cam2;        // 둘이서 플레이에서 갈라졌을 때 2P 화면
+        private CoopDivider divider;
+        private bool isSplit;
+
+        private static readonly Rect LeftHalf = new Rect(0f, 0f, 0.5f, 1f);
+        private static readonly Rect RightHalf = new Rect(0.5f, 0f, 0.5f, 1f);
 
         private void Awake() {
             cam = GetComponent<Camera>();
@@ -54,6 +64,9 @@ namespace Erth {
                 focus = Clamp(focus, g);
             }
             transform.position = new Vector3(focus.x, focus.y, transform.position.z);
+            if (cam2 != null) {
+                cam2.transform.position = new Vector3(focus.x, focus.y, cam2.transform.position.z);
+            }
         }
 
         public void Shake(float amount) {
@@ -97,11 +110,15 @@ namespace Erth {
         }
 
         private Vector2 Clamp(Vector2 focus, Game g) {
+            return Clamp(focus, g, cam);
+        }
+
+        private Vector2 Clamp(Vector2 focus, Game g, Camera view) {
             if (!clampToMap) {
                 return focus;
             }
-            float halfH = cam.orthographicSize;
-            float halfW = halfH * cam.aspect;
+            float halfH = view.orthographicSize;
+            float halfW = halfH * view.aspect;
             float originX = g.RegionOrigin(g.CurrentRegion).x;
             focus.x = Mathf.Clamp(focus.x, originX + halfW, Mathf.Max(originX + halfW, originX + g.Map.Width - halfW));
             focus.y = Mathf.Clamp(focus.y, halfH, Mathf.Max(halfH, g.Map.Height - halfH));
@@ -114,10 +131,19 @@ namespace Erth {
                 return;
             }
             bool building = g.Build != null && g.Build.IsOpen;
+            var b = g.Players[1];
+            bool coop = g.Mode == GameMode.LocalCoop && !building && b != null && !b.Hidden;
+            if (coop && UpdateCoop(g, b)) {
+                return;
+            }
+            SetSplit(false);
             float size = baseSize * (building ? buildZoom : 1f);
+            if (coop) {
+                var d = g.Players[0].Position - b.Position;
+                size = baseSize * CoopViewService.Zoom(d.x, d.y, 2f * baseSize * FullAspect, 2f * baseSize);
+            }
             cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, size, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
             Vector2 focus = building ? g.Build.CursorWorld : g.Players[0].Position;
-            var b = g.Players[1];
             if (!building && b != null && !b.Hidden) {
                 focus = (focus + b.Position) / 2f;
             }
@@ -133,6 +159,70 @@ namespace Erth {
                 next += Random.insideUnitCircle * shake * shakeAmplitude;
             }
             transform.position = new Vector3(next.x, next.y, transform.position.z);
+        }
+
+        private static float FullAspect => (float)Screen.width / Mathf.Max(1, Screen.height);
+
+        // 둘이서: 멀어지면 화면을 둘로 가르고 각자 자기 캐릭터를 따라간다. 갈라졌으면 true (한 화면 따라가기는 건너뜀)
+        private bool UpdateCoop(Game g, PlayerController b) {
+            var d = g.Players[0].Position - b.Position;
+            bool split = CoopViewService.ShouldSplit(isSplit, d.x, d.y, 2f * baseSize * FullAspect, 2f * baseSize);
+            if (!split) {
+                return false;
+            }
+            SetSplit(true);
+            cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, baseSize, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+            cam2.orthographicSize = cam.orthographicSize;
+            Follow(cam, g.Players[0].Position, g);
+            Follow(cam2, b.Position, g);
+            if (shake > 0f) {
+                shake -= Time.unscaledDeltaTime;
+            }
+            return true;
+        }
+
+        private void Follow(Camera view, Vector2 target, Game g) {
+            Vector2 focus = Clamp(target + offset, g, view);
+            Vector2 cur = view.transform.position;
+            Vector2 next = Vector2.Lerp(cur, focus, 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime));
+            if (shake > 0f) {
+                next += Random.insideUnitCircle * shake * shakeAmplitude;
+            }
+            view.transform.position = new Vector3(next.x, next.y, view.transform.position.z);
+        }
+
+        private void SetSplit(bool on) {
+            if (on == isSplit) {
+                return;
+            }
+            isSplit = on;
+            if (on) {
+                EnsureSecondCamera();
+                cam.rect = LeftHalf;
+                cam2.rect = RightHalf;
+                cam2.transform.position = new Vector3(Game.I.Players[1].Position.x, Game.I.Players[1].Position.y, transform.position.z);
+            } else {
+                cam.rect = new Rect(0f, 0f, 1f, 1f);
+            }
+            if (cam2 != null) {
+                cam2.gameObject.SetActive(on);
+            }
+            if (divider == null) {
+                divider = gameObject.AddComponent<CoopDivider>();
+            }
+            divider.Show(on);
+            Game.I.Hud.PlacePlayerPanels(on);
+        }
+
+        private void EnsureSecondCamera() {
+            if (cam2 != null) {
+                return;
+            }
+            var go = new GameObject("Camera P2");
+            go.transform.SetParent(transform.parent, false);
+            cam2 = go.AddComponent<Camera>();
+            cam2.CopyFrom(cam);
+            cam2.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         }
     }
 }

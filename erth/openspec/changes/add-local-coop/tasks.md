@@ -1,0 +1,8 @@
+- [x] 1 테스트 먼저: 합치기/갈라지기 판정(`CoopViewServiceTests`), 갈라진 체력 칸 자리(`HudLayoutTests`), 둘이서 버튼(`TitleMenuTests`)
+- [x] 2 `CoopViewService` (Domain) — 거리 · 줌 · 합치기/가르기 겹침 구간
+- [x] 3 `CameraRig` 카메라 둘(`Camera P2`) + 가운데 선(`CoopDivider`)
+- [x] 4 갈라지면 2P 체력 칸을 오른쪽 화면 왼쪽 위로 (`Hud.PlacePlayerPanels(isSplit)`)
+- [x] 5 `Game.LocalCoopEnabled` 켜기 · 타이틀 "둘이서" 버튼
+- [x] 6 화면 전체 창 → 전체 정지: 기존 `Paused` 가 이미 전체 정지라 그대로 사용
+- [x] 7 건설은 연 사람만(기존 `owner`), 입력은 기존 `KeyScheme.Player1/Player2`
+- [ ] 8 ▶ Play 두 사람으로 확인 (가까이 · 멀리 · 다시 모임, 갈라진 화면의 낮밤 · 깊이 보정, 마우스 조준), 확인되면 `openspec/specs/local-coop` 으로 합치고 이 폴더 정리

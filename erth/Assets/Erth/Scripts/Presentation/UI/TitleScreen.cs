@@ -78,6 +78,7 @@ namespace Erth.UI {
             if (!EnsureVolumeLayout()) {
                 AdoptVolumePips();
             }
+            EnsureCoopButton();
             Bind(volumeButton, () => ShowVolume(true));
             Bind(volumeCloseButton, () => ShowVolume(false));
             Bind(musicDown, () => ChangeVolume(-0.1f, 0f));
@@ -297,6 +298,32 @@ namespace Erth.UI {
             ((RectTransform)restartButton.transform).anchoredPosition = new Vector2(0f, ys[1] - RestartBelow);
             return true;
         }
+
+        /// <summary>
+        /// 게스트 · 둘이서 · 로그인하기 순으로 세로로 쌓는다. 둘이서 버튼이 꺼져 있던 화면만 한 번 켜서 옮긴다 —
+        /// 그 뒤 하이어라키에서 고친 값은 그대로 둔다.
+        /// </summary>
+        public bool EnsureCoopButton() {
+            if (!Game.LocalCoopEnabled || coopButton == null || loginButton == null || soloButton == null || coopButton.gameObject.activeSelf) {
+                return false;
+            }
+            if (theme != null) {
+                UiKit.Theme = theme;
+            }
+            if (font != null) {
+                UiKit.SetFont(font);
+            }
+            var center = new Vector2(0.5f, 0.5f);
+            var size = new Vector2(200f, 30f);
+            coopButton.gameObject.SetActive(true);
+            Place(coopButton, center, new Vector2(0f, SoloY - CoopRowStep), size, "둘이서");
+            Place(loginButton, center, new Vector2(0f, SoloY - 2f * CoopRowStep), size, "로그인하기");
+            UiKit.Highlight(coopButton, false);
+            return true;
+        }
+
+        private const float SoloY = 17f;           // 게스트 줄 높이
+        private const float CoopRowStep = 34f;     // 메뉴 버튼 줄 간격
 
         // 씬에 이미 놓인 줄 카드에서 눈금 칸을 이름으로 찾는다
         private void AdoptVolumePips() {

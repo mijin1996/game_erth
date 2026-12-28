@@ -705,7 +705,7 @@ namespace Erth.EditorTools {
             }
             foreach (var root in scene.GetRootGameObjects()) {
                 var title = root.GetComponentInChildren<Erth.UI.TitleScreen>(true);
-                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX() | title.EnsureVolumeLayout() | title.EnsureIcons())) {
+                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX() | title.EnsureVolumeLayout() | title.EnsureCoopButton() | title.EnsureIcons())) {
                     EditorUtility.SetDirty(title);
                     EditorSceneManager.MarkSceneDirty(scene);
                 }

@@ -68,5 +68,35 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void 꺼져_있던_둘이서_버튼은_게스트_아래_로그인_위로_한_번만_켠다() {
+            var root = new GameObject("root", typeof(RectTransform));
+            var go = new GameObject("title");
+            try {
+                var menu = new GameObject("menu", typeof(RectTransform));
+                menu.transform.SetParent(root.transform, false);
+                var title = go.AddComponent<TitleScreen>();
+                title.soloButton = UiKit.MakeButton(menu.transform, "Solo", Vector2.zero, Vector2.zero, Vector2.one, "a", null);
+                title.continueButton = UiKit.MakeButton(menu.transform, "Continue", Vector2.zero, Vector2.zero, Vector2.one, "b", null);
+                title.quitButton = UiKit.MakeButton(menu.transform, "Quit", Vector2.zero, Vector2.zero, Vector2.one, "c", null);
+                title.coopButton = UiKit.MakeButton(menu.transform, "Coop", Vector2.zero, Vector2.zero, Vector2.one, "d", null);
+                title.coopButton.gameObject.SetActive(false);
+                title.EnsureMenu();
+                title.EnsureSimpleMenu();
+
+                Assert.IsTrue(title.EnsureCoopButton());
+
+                float y(Button b) => ((RectTransform)b.transform).anchoredPosition.y;
+                Assert.IsTrue(title.coopButton.gameObject.activeSelf);
+                Assert.Greater(y(title.soloButton), y(title.coopButton));
+                Assert.Greater(y(title.coopButton), y(title.loginButton));
+                Assert.AreEqual("둘이서", title.coopButton.GetComponentInChildren<Text>().text);
+                Assert.IsFalse(title.EnsureCoopButton(), "두 번 옮기지 않는다");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }

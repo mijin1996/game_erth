@@ -1215,13 +1215,22 @@ namespace Erth.UI {
         }
 
         /// <summary>씬에서 펼쳐 둔 체력 칸을 실행 때는 늘 왼쪽 위(아이콘 줄 아래)에 보이게 한다 (크기는 씬 값 그대로).</summary>
-        public void PlacePlayerPanels() {
+        public void PlacePlayerPanels(bool isSplit = false) {
             for (int i = 0; i < panels.Length; i++) {
                 var r = (RectTransform)panels[i].Root.transform;
-                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
-                r.anchoredPosition = PlayerPanelHome(i);
+                var anchor = PlayerPanelAnchor(i, isSplit);
+                r.anchorMin = r.anchorMax = anchor;
+                r.pivot = new Vector2(0f, 1f);
+                r.anchoredPosition = PlayerPanelPos(i, isSplit);
             }
         }
+
+        /// <summary>둘이서 화면이 갈라지면 2P 체력 칸은 오른쪽 화면 왼쪽 위로, 그 밖에는 왼쪽 위에 1P 아래로 쌓인다.</summary>
+        public static Vector2 PlayerPanelAnchor(int index, bool isSplit) => isSplit && index == 1 ? new Vector2(0.5f, 1f) : new Vector2(0f, 1f);
+
+        public static Vector2 PlayerPanelPos(int index, bool isSplit) => isSplit && index == 1 ? new Vector2(SplitPanelInset, -SplitPanelInset) : PlayerPanelHome(index);
+
+        private const float SplitPanelInset = 6f;
 
         private void UpdatePanel(PlayerPanel p, PlayerController pc) {
             bool visible = pc != null && !pc.Hidden;

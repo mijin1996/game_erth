@@ -42,8 +42,8 @@ namespace Erth {
         public MagicService Magic { get; private set; }
         public readonly PlayerController[] Players = new PlayerController[2];
 
-        /// <summary>같은 기기 2인 플레이는 보류 (둘이 하는 사냥 · 낚시는 나중에 온라인으로). 켜면 되돌아온다.</summary>
-        public static readonly bool LocalCoopEnabled = false;
+        /// <summary>같은 기기 둘이서 플레이 (명세 local-coop): 하루를 AI 대신 두 번째 사람이 맡는다.</summary>
+        public static readonly bool LocalCoopEnabled = true;
 
         public GameMode Mode { get; private set; }
         public string PlayerName { get; set; } = "나";

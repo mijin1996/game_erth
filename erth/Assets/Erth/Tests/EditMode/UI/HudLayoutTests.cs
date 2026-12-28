@@ -327,5 +327,13 @@ namespace Erth.Tests.UI {
             Assert.AreNotEqual(0f, Hud.MailShake(0.0f));
             Assert.AreEqual(0f, Hud.MailShake(0.9f));
         }
+
+        [Test]
+        public void 갈라진_화면에서는_2P_체력_칸이_오른쪽_화면_왼쪽_위로_간다() {
+            Assert.AreEqual(Hud.PlayerPanelHome(1), Hud.PlayerPanelPos(1, false), "합쳐졌을 땐 1P 아래");
+            Assert.AreEqual(new Vector2(0.5f, 1f), Hud.PlayerPanelAnchor(1, true));
+            Assert.Greater(Hud.PlayerPanelPos(1, true).x, 0f, "가운데 선에서 조금 띄운다");
+            Assert.AreEqual(Hud.PlayerPanelHome(0), Hud.PlayerPanelPos(0, true), "1P 는 그대로");
+        }
     }
 }
