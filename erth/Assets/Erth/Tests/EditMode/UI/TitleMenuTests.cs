@@ -36,5 +36,37 @@ namespace Erth.Tests.UI {
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void 음량_창은_설정_창과_같은_줄_카드와_눈금_열_칸을_쓴다() {
+            var root = new GameObject("root", typeof(RectTransform));
+            var go = new GameObject("title");
+            try {
+                var menu = new GameObject("menu", typeof(RectTransform));
+                menu.transform.SetParent(root.transform, false);
+                var title = go.AddComponent<TitleScreen>();
+                title.soloButton = UiKit.MakeButton(menu.transform, "Solo", Vector2.zero, Vector2.zero, Vector2.one, "a", null);
+                title.continueButton = UiKit.MakeButton(menu.transform, "Continue", Vector2.zero, Vector2.zero, Vector2.one, "b", null);
+                title.quitButton = UiKit.MakeButton(menu.transform, "Quit", Vector2.zero, Vector2.zero, Vector2.one, "c", null);
+                title.EnsureMenu();
+                title.EnsureSimpleMenu();
+
+                Assert.IsTrue(title.EnsureVolumeLayout());
+
+                foreach (var rowName in new[] { "음악 Row", "효과음 Row" }) {
+                    var row = title.volumePanel.transform.Find("Box/" + rowName);
+                    Assert.IsNotNull(row, rowName);
+                    Assert.AreEqual(SettingsLayout.PipCount, VolumeRow.PipsOf(row).Length);
+                }
+                Assert.AreSame(title.volumePanel.transform.Find("Box/음악 Row"), title.musicUp.transform.parent);
+                Assert.AreSame(title.volumePanel.transform.Find("Box/효과음 Row"), title.sfxDown.transform.parent);
+                Assert.AreEqual("◀", title.musicDown.GetComponentInChildren<Text>().text);
+                Assert.AreEqual("▶", title.musicUp.GetComponentInChildren<Text>().text);
+                Assert.IsFalse(title.EnsureVolumeLayout(), "두 번 옮기지 않는다");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }

@@ -33,7 +33,14 @@ namespace Erth.UI {
         public Button musicDown, musicUp, sfxDown, sfxUp, volumeCloseButton, restartButton;
         public Text musicText, sfxText;
 
+        private const string MusicRowName = "음악 Row";
+        private const float VolumeDim = 0.92f;         // 설정 창과 같은 어두운 배경
+        private const int VolumeHeadingSize = 26;      // 설정 창 제목과 같은 크기
+        private const float VolumeHeadingTop = 30f;
+        private const float RestartBelow = 50f;        // 마지막 줄에서 '처음부터 다시'까지
+
         private bool hasSave, restartAsked;
+        private Image[] musicPips, sfxPips;
 
         [Header("움직이는 그림 (비워도 됨)")]
         public Image heroImage;
@@ -68,6 +75,9 @@ namespace Erth.UI {
             EnsureMenu();
             EnsureSimpleMenu();
             EnsureCloseX();
+            if (!EnsureVolumeLayout()) {
+                AdoptVolumePips();
+            }
             Bind(volumeButton, () => ShowVolume(true));
             Bind(volumeCloseButton, () => ShowVolume(false));
             Bind(musicDown, () => ChangeVolume(-0.1f, 0f));
@@ -247,6 +257,58 @@ namespace Erth.UI {
             return changed;
         }
 
+        /// <summary>
+        /// 음량 창을 플레이 설정 창과 같은 모양으로: 어두운 전체 배경 · 위쪽 제목 · 줄 카드(이름 · ◀ ▶ · 눈금 10칸 · 퍼센트).
+        /// 줄 카드가 아직 없는 화면만 한 번 옮긴다 — 그 뒤 하이어라키에서 고친 값은 그대로 둔다.
+        /// </summary>
+        public bool EnsureVolumeLayout() {
+            if (volumePanel == null || musicDown == null || sfxDown == null || musicText == null || sfxText == null) {
+                return false;
+            }
+            var box = (RectTransform)volumePanel.transform.Find("Box");
+            if (box == null || box.Find(MusicRowName) != null) {
+                return false;
+            }
+            if (theme != null) {
+                UiKit.Theme = theme;
+            }
+            if (font != null) {
+                UiKit.SetFont(font);
+            }
+            volumePanel.GetComponent<Image>().color = new Color(0.06f, 0.06f, 0.1f, VolumeDim);
+            box.GetComponent<Image>().enabled = false;
+            box.anchorMin = Vector2.zero;
+            box.anchorMax = Vector2.one;
+            box.offsetMin = Vector2.zero;
+            box.offsetMax = Vector2.zero;
+            var heading = (RectTransform)box.Find("Title");
+            if (heading != null) {
+                heading.anchorMin = heading.anchorMax = new Vector2(0.5f, 1f);
+                heading.anchoredPosition = new Vector2(0f, -VolumeHeadingTop);
+                heading.sizeDelta = new Vector2(600f, VolumeHeadingSize + 10f);
+                heading.GetComponent<Text>().fontSize = VolumeHeadingSize;
+            }
+            var ys = SettingsLayout.Rows();
+            foreach (var arrow in new[] { (musicDown, "◀"), (musicUp, "▶"), (sfxDown, "◀"), (sfxUp, "▶") }) {
+                UiKit.SetButtonText(arrow.Item1, arrow.Item2);
+            }
+            musicPips = VolumeRow.Build(box, "음악", ys[0], musicDown, musicUp, musicText);
+            sfxPips = VolumeRow.Build(box, "효과음", ys[1], sfxDown, sfxUp, sfxText);
+            ((RectTransform)restartButton.transform).anchoredPosition = new Vector2(0f, ys[1] - RestartBelow);
+            return true;
+        }
+
+        // 씬에 이미 놓인 줄 카드에서 눈금 칸을 이름으로 찾는다
+        private void AdoptVolumePips() {
+            var box = volumePanel == null ? null : volumePanel.transform.Find("Box");
+            var music = box == null ? null : box.Find(MusicRowName);
+            var sfx = box == null ? null : box.Find("효과음 Row");
+            if (music != null && sfx != null) {
+                musicPips = VolumeRow.PipsOf(music);
+                sfxPips = VolumeRow.PipsOf(sfx);
+            }
+        }
+
         private static Text Row(Transform box, string name, float y, string text, out Button down, out Button up) {
             var center = new Vector2(0.5f, 0.5f);
             down = UiKit.MakeButton(box, name + " Down", center, new Vector2(-80f, y), new Vector2(28f, 28f), "\u2212", null);
@@ -272,8 +334,12 @@ namespace Erth.UI {
                 repo.Save(s);
                 SceneMusic.SetVolume(s.Music);
             }
-            musicText.text = $"음악 {Mathf.RoundToInt(s.Music * 100f)}%";
-            sfxText.text = $"효과음 {Mathf.RoundToInt(s.Sfx * 100f)}%";
+            musicText.text = $"{Mathf.RoundToInt(s.Music * 100f)}%";
+            sfxText.text = $"{Mathf.RoundToInt(s.Sfx * 100f)}%";
+            if (musicPips != null) {
+                VolumeRow.Fill(musicPips, s.Music);
+                VolumeRow.Fill(sfxPips, s.Sfx);
+            }
         }
 
         // 저장을 덮어쓰게 되므로 두 번 눌러야 한다

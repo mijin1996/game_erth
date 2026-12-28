@@ -516,8 +516,8 @@ namespace Erth.UI {
             difficultyPill.text = SettingsLayout.DifficultyValue(Game.I.DifficultyRule);
             musicText.text = $"{Mathf.RoundToInt(s.Music * 100f)}%";
             sfxText.text = $"{Mathf.RoundToInt(s.Sfx * 100f)}%";
-            FillPips(musicPips, s.Music);
-            FillPips(sfxPips, s.Sfx);
+            VolumeRow.Fill(musicPips, s.Music);
+            VolumeRow.Fill(sfxPips, s.Sfx);
             shakeText.text = "화면 흔들림·번쩍임";
             RefreshDepthRow(s);
             fullText.text = Application.isMobilePlatform ? "전체 화면 (모바일은 항상)" : "전체 화면";
@@ -528,16 +528,6 @@ namespace Erth.UI {
         private Image[] musicPips, sfxPips;
         private Text shakePill, fullPill, difficultyPill;
         private bool settingsArranged;
-        private static readonly Color PipOn = UiCard.BarOn;
-        private static readonly Color PipOff = UiCard.BackDim;
-
-        private static void FillPips(Image[] pips, float value) {
-            int filled = SettingsLayout.FilledPips(value);
-            for (int i = 0; i < pips.Length; i++) {
-                pips[i].color = i < filled ? PipOn : PipOff;
-            }
-        }
-
         private static void SetPill(Text pill, bool on) {
             pill.text = on ? "켜짐" : "꺼짐";
             pill.color = on ? UiKit.Good : new Color(0.58f, 0.69f, 0.76f, 1f);
@@ -554,51 +544,12 @@ namespace Erth.UI {
                 return;
             }
             var ys = SettingsLayout.Rows();
-            var center = new Vector2(0.5f, 0.5f);
-            var rowSize = new Vector2(SettingsLayout.RowWidth, SettingsLayout.RowHeight);
-            var steppers = new[] { (musicText, musicDown, musicUp, "음악", ys[0]), (sfxText, sfxDown, sfxUp, "효과음", ys[1]) };
-            var pipSets = new List<Image[]>();
-            foreach (var (percent, down, up, label, y) in steppers) {
-                var row = UiKit.Box(settings.transform, label + " Row", center, new Vector2(0f, y), rowSize, UiCard.Back);
-                row.raycastTarget = false;
-                row.transform.SetAsFirstSibling();
-                var name = UiKit.Label(row.transform, "Name", center, new Vector2(SettingsLayout.NameX, 0f), new Vector2(SettingsLayout.NameWidth, 20f), UiType.Name, TextAnchor.MiddleLeft, UiKit.Paper, label);
-                name.alignment = TextAnchor.MiddleLeft;
-                Place(down, row.transform, SettingsLayout.DownX, y);
-                Place(up, row.transform, SettingsLayout.UpX, y);
-                percent.transform.SetParent(row.transform, false);
-                var pr = percent.rectTransform;
-                pr.anchorMin = pr.anchorMax = center;
-                pr.anchoredPosition = new Vector2(SettingsLayout.PercentX, 0f);
-                pr.sizeDelta = new Vector2(SettingsLayout.PercentWidth, 20f);
-                percent.fontSize = UiType.Name;
-                percent.alignment = TextAnchor.MiddleRight;
-                var pips = new Image[SettingsLayout.PipCount];
-                for (int i = 0; i < pips.Length; i++) {
-                    pips[i] = UiKit.Box(row.transform, "Pip " + (i + 1), center, new Vector2(SettingsLayout.PipX(i), 0f), new Vector2(SettingsLayout.PipWidth, 14f), PipOff);
-                    pips[i].raycastTarget = false;
-                }
-                pipSets.Add(pips);
-            }
-            musicPips = pipSets[0];
-            sfxPips = pipSets[1];
+            musicPips = VolumeRow.Build(settings.transform, "음악", ys[0], musicDown, musicUp, musicText);
+            sfxPips = VolumeRow.Build(settings.transform, "효과음", ys[1], sfxDown, sfxUp, sfxText);
             shakePill = ValueRow(shakeButton, ys[2], UiKit.Good);
             fullPill = ValueRow(fullButton, ys[3], UiKit.Good);
             difficultyPill = ValueRow(difficultyButton, ys[4], UiKit.Gold);
             LinkSettingsRows();
-        }
-
-        // 위쪽 줄의 ◀ ▶ 는 화면 가운데 줄에 두고, 줄 안쪽 좌표로 옮긴다
-        private static void Place(Button b, Transform row, float x, float rowY) {
-            b.transform.SetParent(row, false);
-            var r = (RectTransform)b.transform;
-            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-            r.anchoredPosition = new Vector2(x, 0f);
-            r.sizeDelta = new Vector2(SettingsLayout.StepSize, SettingsLayout.StepSize);
-            var label = b.GetComponentInChildren<Text>();
-            if (label != null) {
-                label.fontSize = 10;
-            }
         }
 
         // 이름은 줄 가운데, 값은 오른쪽 (음량 퍼센트와 같은 오른쪽 끝). 색 칩 · 그림 없이 글자만

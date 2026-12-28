@@ -41,8 +41,8 @@ namespace Erth.UI {
 
         /// <summary>씬의 설정 창을 구워진 대로 쓴다: 줄 안의 칸 · 글 조각을 이름으로 찾아 잇는다 (위치 · 크기는 그대로).</summary>
         private void AdoptSettings() {
-            musicPips = PipsOf(settings.transform.Find("음악 Row"));
-            sfxPips = PipsOf(settings.transform.Find("효과음 Row"));
+            musicPips = VolumeRow.PipsOf(settings.transform.Find("음악 Row"));
+            sfxPips = VolumeRow.PipsOf(settings.transform.Find("효과음 Row"));
             shakePill = settingsPillOf(shakeButton);
             fullPill = settingsPillOf(fullButton);
             difficultyPill = settingsPillOf(difficultyButton);
@@ -52,14 +52,6 @@ namespace Erth.UI {
         private static Text settingsPillOf(Button b) {
             var piece = b.transform.Find(SettingsPillName);
             return piece != null ? piece.GetComponent<Text>() : null;
-        }
-
-        private static Image[] PipsOf(Transform row) {
-            var pips = new Image[SettingsLayout.PipCount];
-            for (int i = 0; i < pips.Length; i++) {
-                pips[i] = row.Find("Pip " + (i + 1)).GetComponent<Image>();
-            }
-            return pips;
         }
 
         /// <summary>끝 창 · 설정 창의 자리를 씬에 굽는다 (편집기 메뉴에서). 이미 구워졌으면 건드리지 않는다. 바꿨으면 true.</summary>

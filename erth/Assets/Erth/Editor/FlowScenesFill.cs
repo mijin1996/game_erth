@@ -485,6 +485,7 @@ namespace Erth.EditorTools {
             screen.EnsureMenu();
             screen.EnsureSimpleMenu();
             screen.EnsureCloseX();
+            screen.EnsureVolumeLayout();
             EditorUtility.SetDirty(screen);
         }
 
@@ -704,7 +705,7 @@ namespace Erth.EditorTools {
             }
             foreach (var root in scene.GetRootGameObjects()) {
                 var title = root.GetComponentInChildren<Erth.UI.TitleScreen>(true);
-                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX() | title.EnsureIcons())) {
+                if (title != null && (title.EnsureMenu() | title.EnsureSimpleMenu() | title.EnsureCloseX() | title.EnsureVolumeLayout() | title.EnsureIcons())) {
                     EditorUtility.SetDirty(title);
                     EditorSceneManager.MarkSceneDirty(scene);
                 }
