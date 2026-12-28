@@ -1214,15 +1214,34 @@ namespace Erth.UI {
             hp.color = HpColor(share);
         }
 
-        /// <summary>씬에서 펼쳐 둔 체력 칸을 실행 때는 늘 왼쪽 위(아이콘 줄 아래)에 보이게 한다 (크기는 씬 값 그대로).</summary>
+        /// <summary>체력 칸: 씬에서 화면 안에 놓은 자리는 그대로 두고, 화면 밖으로 펼쳐 둔 칸만 왼쪽 위(아이콘 줄 아래)로 돌린다. 크기는 씬 값 그대로. 갈라진 화면이면 2P 칸만 오른쪽 화면으로.</summary>
         public void PlacePlayerPanels(bool isSplit = false) {
+            if (panelPlaces == null) {
+                panelPlaces = new Vector2[panels.Length];
+                for (int i = 0; i < panels.Length; i++) {
+                    panelPlaces[i] = ScenePlaceOrHome((RectTransform)panels[i].Root.transform, i);
+                }
+            }
             for (int i = 0; i < panels.Length; i++) {
                 var r = (RectTransform)panels[i].Root.transform;
-                var anchor = PlayerPanelAnchor(i, isSplit);
-                r.anchorMin = r.anchorMax = anchor;
+                bool atSplit = isSplit && i == 1;
+                r.anchorMin = r.anchorMax = PlayerPanelAnchor(i, isSplit);
                 r.pivot = new Vector2(0f, 1f);
-                r.anchoredPosition = PlayerPanelPos(i, isSplit);
+                r.anchoredPosition = atSplit ? PlayerPanelPos(i, true) : panelPlaces[i];
             }
+        }
+
+        private Vector2[] panelPlaces;   // 처음 본 씬 자리 (갈라졌다 합쳐질 때 되돌릴 곳)
+
+        // 씬에서 화면 안(왼쪽 위 기준)에 놓은 자리는 그대로 (하이어라키 = 플레이 화면), 펼쳐 둔(화면 밖) 것만 제자리로
+        private static Vector2 ScenePlaceOrHome(RectTransform r, int index) {
+            bool isTopLeft = r.anchorMin == new Vector2(0f, 1f) && r.anchorMax == new Vector2(0f, 1f) && r.pivot == new Vector2(0f, 1f);
+            return isTopLeft && IsInsideScreen(r.anchoredPosition, r.sizeDelta, UiKit.ReferenceResolution) ? r.anchoredPosition : PlayerPanelHome(index);
+        }
+
+        /// <summary>왼쪽 위 기준 칸이 화면(기준 해상도) 안에 통째로 들어 있는가.</summary>
+        public static bool IsInsideScreen(Vector2 pos, Vector2 size, Vector2 screen) {
+            return pos.x >= 0f && pos.y <= 0f && pos.x + size.x <= screen.x && -pos.y + size.y <= screen.y;
         }
 
         /// <summary>둘이서 화면이 갈라지면 2P 체력 칸은 오른쪽 화면 왼쪽 위로, 그 밖에는 왼쪽 위에 1P 아래로 쌓인다.</summary>

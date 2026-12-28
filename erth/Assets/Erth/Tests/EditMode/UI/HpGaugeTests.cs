@@ -22,6 +22,29 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
+        public void 체력_칸을_씬에서_화면_안에_놓았으면_실행_때도_그_자리다() {
+            var go = new GameObject("hud");
+            var canvas = new GameObject("canvas", typeof(RectTransform));
+            try {
+                var hud = go.AddComponent<Hud>();
+                hud.canvas = canvas.AddComponent<Canvas>();
+                hud.CreateLayout(canvas.transform);
+                var placed = new Vector2(12.3f, -9.7f);
+                ((RectTransform)hud.panels[0].Root.transform).anchoredPosition = placed;
+
+                hud.PlacePlayerPanels();
+
+                Assert.AreEqual(placed, ((RectTransform)hud.panels[0].Root.transform).anchoredPosition);
+                hud.PlacePlayerPanels(true);
+                hud.PlacePlayerPanels(false);
+                Assert.AreEqual(placed, ((RectTransform)hud.panels[0].Root.transform).anchoredPosition, "갈라졌다 합쳐져도 씬 자리");
+            } finally {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
         public void 체력_칸은_씬에_멀리_옮겨_둬도_실행_때_왼쪽_위_아이콘_줄_아래로_돌아온다() {
             var go = new GameObject("hud");
             var canvas = new GameObject("canvas", typeof(RectTransform));
@@ -29,7 +52,7 @@ namespace Erth.Tests.UI {
                 var hud = go.AddComponent<Hud>();
                 hud.canvas = canvas.AddComponent<Canvas>();
                 hud.CreateLayout(canvas.transform);
-                ((RectTransform)hud.panels[0].Root.transform).anchoredPosition = new Vector2(511.8f, -35.7f);   // 펼쳐 둔 자리
+                ((RectTransform)hud.panels[0].Root.transform).anchoredPosition = new Vector2(1511.8f, -35.7f);   // 화면 밖으로 펼쳐 둔 자리
 
                 hud.PlacePlayerPanels();
 
