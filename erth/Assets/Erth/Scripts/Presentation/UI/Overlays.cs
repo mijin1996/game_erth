@@ -134,6 +134,7 @@ namespace Erth.UI {
         }
 
         private void Open(GameObject screen) {
+            WindowPanel.CapDimIfFramed(screen);   // 가운데 패널이 있는 창은 바탕을 옅게 (뒤 화면이 비친다)
             screen.SetActive(true);
             UiKit.Select(screen.GetComponentInChildren<Button>());
         }

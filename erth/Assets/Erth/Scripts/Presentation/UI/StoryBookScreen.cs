@@ -159,6 +159,7 @@ namespace Erth.UI {
         }
 
         public void Open() {
+            WindowPanel.CapDimIfFramed(Root);
             Root.SetActive(true);
         }
 
