@@ -25,7 +25,7 @@ namespace Erth.UI {
     /// 칸 나누기는 StoryBookLayout, 이 클래스는 그리기만 한다. 열 때마다 칸을 다시 채운다.
     /// </summary>
     public sealed class StoryBookScreen {
-        private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color Back = UiCard.Back;
         private static readonly Color DoneBack = new Color(0.17f, 0.31f, 0.24f, 1f);
         private static readonly Color DimLabel = new Color(0.58f, 0.69f, 0.76f, 1f);
         public const string NowLabelName = "Now Label";

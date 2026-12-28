@@ -141,7 +141,7 @@ namespace Erth.UI {
 
         // 칸 높이 51: 그림(위 2~22) → 이름(23~33)
         private static void PlaceName(Text label) {
-            label.fontSize = 9;
+            label.fontSize = UiType.Caption;
             label.alignment = TextAnchor.UpperCenter;
             label.rectTransform.anchorMin = new Vector2(0f, 1f);
             label.rectTransform.anchorMax = Vector2.one;
@@ -152,7 +152,7 @@ namespace Erth.UI {
         // 지은 건물 칸 왼쪽 위 모서리의 작은 옮기기 표시
         private static Button MoveMark(RectTransform slot) {
             var button = UiKit.MakeButton(slot, "Move", new Vector2(0f, 1f), new Vector2(1f, -1f), new Vector2(26f, 11f), "옮기기", null);
-            button.GetComponentInChildren<Text>().fontSize = 8;
+            button.GetComponentInChildren<Text>().fontSize = UiType.Caption;
             button.gameObject.SetActive(false);
             return button;
         }
@@ -310,7 +310,7 @@ namespace Erth.UI {
             PlaceName(label);
 
             var icon = UiKit.Picture(button.transform, "Icon", new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(30f, 20f), WorldArt.Building(spec.Id, 1));
-            var level = UiKit.Label(button.transform, "Level", new Vector2(1f, 1f), new Vector2(-2f, -1f), new Vector2(26f, 10f), 8, TextAnchor.UpperRight, UiKit.Paper);
+            var level = UiKit.Label(button.transform, "Level", new Vector2(1f, 1f), new Vector2(-2f, -1f), new Vector2(26f, 10f), UiType.Caption, TextAnchor.UpperRight, UiKit.Paper);
 
             var slot = button.gameObject.AddComponent<BuildSlot>();
             slot.buildingId = spec.Id;

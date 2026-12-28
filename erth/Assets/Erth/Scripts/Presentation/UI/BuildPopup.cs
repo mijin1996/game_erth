@@ -19,15 +19,15 @@ namespace Erth.UI {
             popup.box = panel.rectTransform;
             var top = new Vector2(0f, 1f);
             popup.icon = UiKit.Picture(t, "Icon", top, new Vector2(6f, -5f), new Vector2(30f, 24f), null);
-            popup.title = UiKit.Label(t, "Title", top, new Vector2(42f, -4f), new Vector2(150f, 14f), 11, TextAnchor.UpperLeft, UiKit.Gold);
-            popup.desc = Wrapped(UiKit.Label(t, "Desc", top, new Vector2(42f, -19f), new Vector2(182f, 24f), 9, TextAnchor.UpperLeft, UiKit.Paper));
-            popup.stage = UiKit.Label(t, "Stage", top, new Vector2(6f, -45f), new Vector2(218f, 12f), 9, TextAnchor.UpperLeft, UiKit.Paper);
-            popup.cost = UiKit.Label(t, "Cost", top, new Vector2(6f, -58f), new Vector2(218f, 12f), 9, TextAnchor.UpperLeft, UiKit.Paper);
-            popup.status = UiKit.Label(t, "Status", top, new Vector2(6f, -73f), new Vector2(160f, 12f), 9, TextAnchor.UpperLeft, UiKit.Good);
+            popup.title = UiKit.Label(t, "Title", top, new Vector2(42f, -4f), new Vector2(150f, 14f), UiType.Name, TextAnchor.UpperLeft, UiKit.Gold);
+            popup.desc = Wrapped(UiKit.Label(t, "Desc", top, new Vector2(42f, -19f), new Vector2(182f, 24f), UiType.Caption, TextAnchor.UpperLeft, UiKit.Paper));
+            popup.stage = UiKit.Label(t, "Stage", top, new Vector2(6f, -45f), new Vector2(218f, 12f), UiType.Caption, TextAnchor.UpperLeft, UiKit.Paper);
+            popup.cost = UiKit.Label(t, "Cost", top, new Vector2(6f, -58f), new Vector2(218f, 12f), UiType.Caption, TextAnchor.UpperLeft, UiKit.Paper);
+            popup.status = UiKit.Label(t, "Status", top, new Vector2(6f, -73f), new Vector2(160f, 12f), UiType.Caption, TextAnchor.UpperLeft, UiKit.Good);
             popup.action = UiKit.MakeButton(t, "Action", new Vector2(1f, 0f), new Vector2(-6f, 5f), new Vector2(46f, 16f), "짓기", null);
             popup.close = UiKit.MakeButton(t, "Close", Vector2.one, new Vector2(-3f, -3f), new Vector2(14f, 14f), "X", null);
             foreach (var b in new[] { popup.action, popup.close }) {
-                b.GetComponentInChildren<Text>().fontSize = 9;
+                b.GetComponentInChildren<Text>().fontSize = UiType.Caption;
                 ((RectTransform)b.transform).pivot = b == popup.action ? new Vector2(1f, 0f) : Vector2.one;
             }
             panel.gameObject.SetActive(false);

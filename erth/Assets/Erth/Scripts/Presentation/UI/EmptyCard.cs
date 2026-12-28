@@ -6,7 +6,7 @@ namespace Erth.UI {
     public static class EmptyCard {
         public const string Name = "Empty Card";
         private static readonly Vector2 Size = new Vector2(280f, 64f);
-        private static readonly Color Back = new Color(0.17f, 0.19f, 0.31f, 1f);
+        private static readonly Color Back = UiCard.Back;
 
         public static string TitleFor(bool isDori) {
             return "팔 것이 없어요";

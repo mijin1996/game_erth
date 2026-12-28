@@ -12,10 +12,10 @@ namespace Erth.UI {
         private const float IconSize = 24f;
         private const float SmallIconSize = 14f;
         private const float IconTop = 3f;
-        private const int TitleSize = 11;
-        private const int LineSize = 9;
-        private static readonly Color FoundBack = new Color(0.17f, 0.19f, 0.31f, 1f);
-        private static readonly Color UnknownBack = new Color(0.1f, 0.11f, 0.19f, 1f);
+        private const int TitleSize = UiType.Name;
+        private const int LineSize = UiType.Caption;
+        private static readonly Color FoundBack = UiCard.Back;
+        private static readonly Color UnknownBack = UiCard.BackDim;
         private static readonly Color Silhouette = new Color(0.04f, 0.04f, 0.08f, 1f);
         private static readonly Color UnknownText = new Color(0.58f, 0.69f, 0.76f, 1f);
         private static readonly Color LockedText = new Color(0.45f, 0.54f, 0.62f, 1f);   // 조건 글자는 더 흐리게
