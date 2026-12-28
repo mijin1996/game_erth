@@ -63,6 +63,12 @@ namespace Erth.World {
             return capped * Mathf.Lerp(1f, Mathf.Clamp01(nightScale), Mathf.Clamp01(night));
         }
 
+        /// <summary>시간대 색: 따뜻함(0~1, 새벽 · 저녁에 커진다)만큼 아침색 · 저녁색 쪽으로 흰색에서 옮긴다. 세기는 0~1 로 자른다.</summary>
+        public static Color WarmTint(float warmth, bool isMorning, Color morning, Color dusk, float strength) {
+            float k = Mathf.Clamp01(warmth * Mathf.Clamp01(strength));
+            return Color.Lerp(Color.white, isMorning ? morning : dusk, k);
+        }
+
         /// <summary>어둠 값을 0.02 단위로 끊는다 — 같은 값이면 다시 칠하지 않으려고.</summary>
         public static float Step(float night) {
             return Mathf.Round(Mathf.Clamp01(night) / NightStep) * NightStep;

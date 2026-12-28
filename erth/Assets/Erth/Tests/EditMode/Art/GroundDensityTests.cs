@@ -69,6 +69,53 @@ namespace Erth.Tests.Art {
             CollectionAssert.AreEquivalent(new[] { Pal.Hex("#c9a46a") }, colors);
         }
 
+        // 타일 평균색 (타일 좌표, ty 0 = 맨 위)
+        private static Vector3 TileMean(Color32[] px, WorldSpec w, int tx, int ty) {
+            int W = w.Width * w.Tile, H = w.Height * w.Tile;
+            Vector3 sum = Vector3.zero;
+            for (int y = ty * w.Tile; y < (ty + 1) * w.Tile; y++) {
+                for (int x = tx * w.Tile; x < (tx + 1) * w.Tile; x++) {
+                    var c = px[(H - 1 - y) * W + x];
+                    sum += new Vector3(c.r, c.g, c.b);
+                }
+            }
+            return sum / (w.Tile * w.Tile);
+        }
+
+        [Test]
+        public void 마을_흙바닥은_이웃_타일끼리_평균색이_거의_같아_체커로_보이지_않는다() {
+            var w = Sample();
+            var px = Pixels(w);
+            float worst = 0f;
+            for (int ty = 9; ty < 14; ty++) {
+                for (int tx = 5; tx < 15; tx++) {
+                    var a = TileMean(px, w, tx, ty);
+                    worst = Mathf.Max(worst, Vector3.Distance(a, TileMean(px, w, tx + 1, ty)), Vector3.Distance(a, TileMean(px, w, tx, ty + 1)));
+                }
+            }
+
+            Assert.LessOrEqual(worst, 7f, "이웃 타일 평균색 차이 (이전 체커는 약 12)");
+        }
+
+        [Test]
+        public void 마을_흙바닥에는_흙_얼룩과_자갈로_색이_여섯_가지_넘게_쓰인다() {
+            var w = Sample();
+            var colors = ColorsIn(Pixels(w), w, 5, 9, 15, 14);
+
+            Assert.GreaterOrEqual(colors.Count, 6);
+        }
+
+        [Test]
+        public void 마을_흙바닥_색은_기존_흙_팔레트_근처에_머문다() {
+            var w = Sample();
+            var basic = Pal.Hex("#d5b686");
+            foreach (var c in ColorsIn(Pixels(w), w, 5, 9, 15, 14)) {
+                Assert.LessOrEqual(Mathf.Abs(c.r - basic.r), 40);
+                Assert.LessOrEqual(Mathf.Abs(c.g - basic.g), 50);
+                Assert.LessOrEqual(Mathf.Abs(c.b - basic.b), 60);
+            }
+        }
+
         [Test]
         public void 마을_안에는_꽃이_피지_않는다() {
             var w = Sample();

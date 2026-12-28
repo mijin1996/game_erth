@@ -18,6 +18,7 @@ namespace Erth.World {
         /// <summary>지금 보이는 어둠 0(낮) ~ 1(한밤). 그림자 · 윗면 띠 · 비네트가 따른다 (동굴 어둠 포함).</summary>
         public float NightK { get; private set; }
 
+        private const float NoonHour = 12f;
         private static readonly Color RAIN_TINT = new Color(0.78f, 0.86f, 1f);
 
         private Light2D globalLight;
@@ -116,7 +117,10 @@ namespace Erth.World {
             }
             color.saturation.Override(-100f * gray);
             color.postExposure.Override(dim ? -0.6f : 0f);
-            var tint = Color.Lerp(Color.white, new Color(1f, 0.75f, 0.55f), State.Warmth * 0.35f);
+            var look = g.DepthLook;
+            var tint = look != null && look.Active
+                ? DepthMath.WarmTint(State.Warmth, Hour < NoonHour, look.morningTint, look.duskTint, look.tintStrength)
+                : Color.Lerp(Color.white, new Color(1f, 0.75f, 0.55f), State.Warmth * 0.35f);
             color.colorFilter.Override(g.IsRaining ? tint * RAIN_TINT : tint);
         }
     }

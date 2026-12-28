@@ -10,15 +10,17 @@ namespace Erth.World {
     public sealed class TopLight : MonoBehaviour {
         public const string PieceName = "Top Light";
         public const string BottomPieceName = "Bottom Shade";
+        public const string ContactPieceName = "Contact Line";
         private static readonly Dictionary<(Sprite, int, bool), Sprite> Cuts = new Dictionary<(Sprite, int, bool), Sprite>();
 
         private SpriteRenderer target;
         private SpriteRenderer sr;
         private Sprite shownSource;
         private bool isBottom;
+        private bool isContact;
 
-        public static TopLight Attach(SpriteRenderer body, bool bottom = false) {
-            string pieceName = bottom ? BottomPieceName : PieceName;
+        public static TopLight Attach(SpriteRenderer body, bool bottom = false, bool contact = false) {
+            string pieceName = contact ? ContactPieceName : bottom ? BottomPieceName : PieceName;
             var existing = body.transform.Find(pieceName);
             if (existing != null) {
                 return existing.GetComponent<TopLight>();
@@ -27,7 +29,8 @@ namespace Erth.World {
             go.transform.SetParent(body.transform, false);
             var top = go.AddComponent<TopLight>();
             top.target = body;
-            top.isBottom = bottom;
+            top.isBottom = bottom || contact;
+            top.isContact = contact;
             top.sr = go.AddComponent<SpriteRenderer>();
             top.sr.enabled = false;
             return top;
@@ -50,7 +53,7 @@ namespace Erth.World {
             }
             if (src != shownSource) {
                 shownSource = src;
-                sr.sprite = Cut(src, isBottom ? look.bottomRatio : look.bandRatio, isBottom);
+                sr.sprite = isContact ? CutPixels(src, look.contactPixels, true) : Cut(src, isBottom ? look.bottomRatio : look.bandRatio, isBottom);
                 force = true;
             }
             if (!force) {
@@ -58,14 +61,19 @@ namespace Erth.World {
             }
             sr.sortingOrder = target.sortingOrder + 1;
             var c = isBottom ? look.bottomShadeColor : look.topLightColor;
-            c.a = isBottom ? DepthMath.BottomAlpha(night, look.bottomShadeStrength) : DepthMath.BandAlpha(night, look.topLightStrength);
+            c.a = isBottom ? DepthMath.BottomAlpha(night, isContact ? look.contactStrength : look.bottomShadeStrength) : DepthMath.BandAlpha(night, look.topLightStrength);
             sr.color = c;
             sr.enabled = sr.sprite != null && c.a > 0.001f;
         }
 
         /// <summary>원본 그림의 윗부분(fromBottom 이면 아랫부분)만 보이는 스프라이트 (텍스처는 원본 그대로). 같은 그림 · 같은 높이는 한 번만 만든다.</summary>
         public static Sprite Cut(Sprite src, float ratio, bool fromBottom = false) {
-            int px = DepthMath.BandPixels(Mathf.RoundToInt(src.rect.height), ratio);
+            return CutPixels(src, DepthMath.BandPixels(Mathf.RoundToInt(src.rect.height), ratio), fromBottom);
+        }
+
+        /// <summary>같은 자르기를 픽셀 수로 (접지선처럼 비율과 상관없이 1~2픽셀만 필요할 때).</summary>
+        public static Sprite CutPixels(Sprite src, int px, bool fromBottom) {
+            px = Mathf.Min(px, Mathf.RoundToInt(src.rect.height));
             if (px <= 0) {
                 return null;
             }

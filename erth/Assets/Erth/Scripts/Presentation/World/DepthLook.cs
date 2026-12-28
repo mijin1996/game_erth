@@ -30,7 +30,7 @@ namespace Erth.World {
         [Header("윗면 밝은 띠 (건물 · 나무 · 바위 · 동굴)")]
         public Color topLightColor = new Color(1f, 0.98f, 0.88f, 1f);
         [Tooltip("낮 띠 세기 (밤에는 0)")]
-        [Range(0f, 0.6f)] public float topLightStrength = 0.38f;
+        [Range(0f, 0.6f)] public float topLightStrength = 0.5f;
         [Tooltip("그림 높이에 대한 띠 높이 비율 (최소 2픽셀)")]
         [Range(0.05f, 0.5f)] public float bandRatio = 0.2f;
 
@@ -40,6 +40,18 @@ namespace Erth.World {
         [Range(0f, 0.6f)] public float bottomShadeStrength = 0.3f;
         [Tooltip("그림 높이에 대한 그늘 높이 비율 (최소 2픽셀)")]
         [Range(0.05f, 0.5f)] public float bottomRatio = 0.25f;
+
+        [Header("접지선 (물체가 바닥에 닿는 맨 아래 한두 줄을 짙게)")]
+        [Tooltip("낮 접지선 세기 (밤에는 절반)")]
+        [Range(0f, 0.8f)] public float contactStrength = 0.5f;
+        [Tooltip("접지선 두께(픽셀)")]
+        [Range(1, 3)] public int contactPixels = 1;
+
+        [Header("시간대 색 (아침은 따뜻하게, 저녁은 주황으로)")]
+        public Color morningTint = new Color(1f, 0.88f, 0.68f, 1f);
+        public Color duskTint = new Color(1f, 0.62f, 0.38f, 1f);
+        [Tooltip("따뜻함이 색에 반영되는 세기 (이전 0.35)")]
+        [Range(0f, 1f)] public float tintStrength = 0.6f;
 
         [Header("불빛 (모닥불 · 등불 · 창문 · 마법)")]
         [Tooltip("밤 점 불빛의 밝기 배율 (1 = 이전 밝기)")]
@@ -51,7 +63,7 @@ namespace Erth.World {
 
         [Header("화면 가장자리 비네트")]
         [Tooltip("낮 세기 (0.5가 상한)")]
-        [Range(0f, 0.5f)] public float vignetteStrength = 0.32f;
+        [Range(0f, 0.5f)] public float vignetteStrength = 0.38f;
         [Tooltip("밤에 이 배율로 줄인다 (낮밤 색조와 겹쳐도 과하지 않게)")]
         [Range(0f, 1f)] public float vignetteNightScale = 0.5f;
         [Range(0.05f, 1f)] public float vignetteSmoothness = 0.5f;
@@ -138,6 +150,7 @@ namespace Erth.World {
                 TopLight.Attach(body);
                 if (I.extras) {
                     TopLight.Attach(body, true);
+                    TopLight.Attach(body, true, true);
                 }
             }
             I.dirty = true;
@@ -145,7 +158,7 @@ namespace Erth.World {
 
         private static SpriteRenderer FindBody(GameObject root) {
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(true)) {
-                if (sr.name != FloorShadow.PieceName && sr.name != TopLight.PieceName && sr.name != TopLight.BottomPieceName) {
+                if (sr.name != FloorShadow.PieceName && sr.name != TopLight.PieceName && sr.name != TopLight.BottomPieceName && sr.name != TopLight.ContactPieceName) {
                     return sr;
                 }
             }

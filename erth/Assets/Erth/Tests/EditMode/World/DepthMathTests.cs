@@ -108,6 +108,35 @@ namespace Erth.Tests.World {
         }
 
         [Test]
+        public void 시간대_색은_아침과_저녁이_다르고_따뜻함이_0이면_흰색이다() {
+            var morning = new Color(1f, 0.9f, 0.7f);
+            var dusk = new Color(1f, 0.65f, 0.4f);
+            Assert.AreEqual(Color.white, DepthMath.WarmTint(0f, true, morning, dusk, 0.6f));
+            var m = DepthMath.WarmTint(0.8f, true, morning, dusk, 1f);
+            var d = DepthMath.WarmTint(0.8f, false, morning, dusk, 1f);
+            Assert.Greater(m.g, d.g, "저녁이 더 주황");
+            Assert.AreEqual(Color.Lerp(Color.white, dusk, 0.8f).b, d.b, 0.0001f);
+        }
+
+        [Test]
+        public void 시간대_색_세기는_0에서_1로_자른다() {
+            var dusk = new Color(1f, 0.5f, 0.2f);
+            Assert.AreEqual(dusk.b, DepthMath.WarmTint(5f, false, dusk, dusk, 5f).b, 0.0001f);
+            Assert.AreEqual(1f, DepthMath.WarmTint(1f, false, dusk, dusk, -1f).b, 0.0001f);
+        }
+
+        [Test]
+        public void 접지선은_그림_맨_아래_고정_픽셀만_자른다() {
+            var tex = new Texture2D(8, 20);
+            var src = Sprite.Create(tex, new Rect(0, 0, 8, 20), new Vector2(0.5f, 0f), 16f);
+            var line = TopLight.CutPixels(src, 1, true);
+            Assert.AreEqual(1f, line.rect.height, 0.0001f);
+            Assert.AreEqual(0f, line.rect.y, 0.0001f);
+            Assert.AreSame(line, TopLight.CutPixels(src, 1, true), "같은 그림 · 같은 높이는 한 번만");
+            Object.DestroyImmediate(tex);
+        }
+
+        [Test]
         public void 아랫면_띠는_그림_아래쪽만_자른다() {
             var tex = new Texture2D(8, 20);
             var src = Sprite.Create(tex, new Rect(0, 0, 8, 20), new Vector2(0.5f, 0f), 16f);
