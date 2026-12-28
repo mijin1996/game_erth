@@ -54,7 +54,7 @@ namespace Erth.UI {
             var furniture = NeighborService.FurnitureStatus(friend);
             string birthday = $"생일: {DayClockService.SeasonNameOfIndex(spec.Season)} {spec.Day}일";
             return new FriendCard {
-                Name = spec.Name,
+                Name = string.IsNullOrEmpty(spec.Role) ? spec.Name : $"{spec.Name} · {spec.Role}",
                 IsMet = true,
                 Stage = stage,
                 Affinity = friend.Affinity,
@@ -77,12 +77,17 @@ namespace Erth.UI {
         private static string News(NeighborSpec spec, NeighborState state, int day) {
             bool isToday = state.News == spec.Id && state.Day == day;
             if (!isToday) {
-                return "오늘은 새 소식이 없어요";
+                return NoNews(spec);
             }
             if (!state.IsNewsHeard) {
                 return "새 소식이 있어요! 말을 걸어 보세요";
             }
-            return spec.News.Count > 0 ? "소식: " + spec.News[day % spec.News.Count] : "오늘은 새 소식이 없어요";
+            return spec.News.Count > 0 ? "소식: " + spec.News[day % spec.News.Count] : NoNews(spec);
+        }
+
+        // 소식이 없는 날 빈 자리에는 이 이웃에게서 쓸 수 있는 것을 보여 준다 (카드 줄을 늘리지 않으려고)
+        private static string NoNews(NeighborSpec spec) {
+            return string.IsNullOrEmpty(spec.Perk) ? "오늘은 새 소식이 없어요" : "쓸 수 있는 것: " + spec.Perk;
         }
 
         /// <summary>단계만큼 채운 하트 줄 (처음 단계는 0개, 끝 단계는 전부).</summary>

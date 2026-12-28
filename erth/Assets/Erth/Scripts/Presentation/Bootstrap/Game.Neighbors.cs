@@ -65,7 +65,28 @@ namespace Erth {
             return NeighborsOpen && PresentNeighbors().Contains(id) ? Data.Neighbors.First(n => n.Id == id) : null;
         }
 
+        // 마을에 새로 온 이웃의 도착 장면 — 한 번에 한 명, 다른 대사가 끝난 뒤 (명세 add-resident-arrival)
+        private void UpdateWelcome() {
+            if (!NeighborsOpen || Dialogue.IsOpen) {
+                return;
+            }
+            foreach (var spec in Data.Neighbors.Where(n => IsNeighborHome(n.Id))) {
+                if (!NeighborService.IsWelcomePending(neighbors, spec)) {
+                    continue;
+                }
+                neighbors = NeighborService.Welcome(neighbors, spec);
+                Dialogue.Show(NeighborService.WelcomeLines(spec).Select(t => new DialogueLine(spec.Name, t)).ToArray(), null);
+                if (NeighborService.PerkToast(spec) is string perk) {
+                    Hud.Toast(perk);
+                }
+                Sfx.Play(Erth.Fx.SoundBank.Reward);
+                Save();
+                return;
+            }
+        }
+
         private void UpdateNeighbors() {
+            UpdateWelcome();
             int day = DayNight.Clock.Day;
             if (!NeighborsOpen || announcedNeighborDay == day || Dialogue.IsOpen) {
                 return;

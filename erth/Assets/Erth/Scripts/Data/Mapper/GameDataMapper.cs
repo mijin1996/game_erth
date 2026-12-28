@@ -121,7 +121,7 @@ namespace Erth.Data.Mapper {
         private static IReadOnlyList<NeighborSpec> Neighbors(NeighborDto[] dtos) {
             return Map(dtos, d => new NeighborSpec(d.id, d.name, d.season, d.day, Parse(d.likes, ItemId.Strawberry),
                 d.news ?? Array.Empty<string>(), d.thanksGold,
-                Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null));
+                Enum.TryParse(d.clothesPart, true, out LookPart part) ? new WardrobeGift(part, d.clothesIndex) : null, d.role ?? "", d.perk ?? ""));
         }
 
         // village 가 없던 옛 데이터는 단계 · 칭호 · 편지 없이 (마을 성장 기능이 조용히 꺼진다)

@@ -103,6 +103,32 @@ namespace Erth.Domain.Service {
             return new NeighborTalk(state.With(friend with { Affinity = affinity, TalkedDay = day }), null);
         }
 
+        /// <summary>마을에 나중에 온 이웃(하는 일이 적힌 이웃)의 도착 장면이 남아 있나. 이미 말을 나눴거나 호감이 있는 옛 저장의 이웃은 이미 본 것으로 친다.</summary>
+        public static bool IsWelcomePending(NeighborState state, NeighborSpec spec) {
+            var friend = state.Of(spec.Id);
+            return !string.IsNullOrEmpty(spec.Role) && !friend.IsWelcomed && friend.Affinity == 0 && friend.TalkedDay == 0;
+        }
+
+        public static NeighborState Welcome(NeighborState state, NeighborSpec spec) {
+            return state.With(state.Of(spec.Id) with { IsWelcomed = true });
+        }
+
+        /// <summary>도착 대사: 인사 · 쓸 수 있는 것(있을 때만) · 친해지자는 말.</summary>
+        public static IReadOnlyList<string> WelcomeLines(NeighborSpec spec) {
+            var lines = new List<string>();
+            lines.Add($"안녕, 나는 {spec.Name}. {spec.Role}이야. 오늘부터 이 마을에서 살게 됐어!");
+            if (!string.IsNullOrEmpty(spec.Perk)) {
+                lines.Add($"이제 나한테서 할 수 있는 것: {spec.Perk}");
+            }
+            lines.Add("자주 얘기하고 선물도 주면 더 친해질 수 있을 거야.");
+            return lines;
+        }
+
+        /// <summary>도착 알림 한 줄. 새로 쓸 수 있는 것이 없으면 null.</summary>
+        public static string PerkToast(NeighborSpec spec) {
+            return string.IsNullOrEmpty(spec.Perk) ? null : $"새 이웃 {spec.Name} — {spec.Perk}";
+        }
+
         public static RewardStatus ThanksStatus(Friend friend) {
             return Status(friend.IsThanksGot, friend.Affinity, ThanksAffinity);
         }

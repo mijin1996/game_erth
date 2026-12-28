@@ -26,6 +26,22 @@ namespace Erth.Tests.UI {
             Assert.AreEqual("생일: 봄 3일", card.BirthdayLine);
         }
 
+        private static readonly NeighborSpec Dori = new NeighborSpec("dori", "도리", 1, 4, ItemId.Pumpkin,
+            new[] { "소식" }, 5, null, "상인", "씨앗 · 가구 사기");
+
+        [Test]
+        public void 하는_일이_있으면_이름_옆에_붙고_새_소식이_없는_날엔_쓸_수_있는_것을_보여_준다() {
+            var card = FriendCards.Of(Dori, true, NeighborState.None, 7);
+
+            Assert.AreEqual("도리 · 상인", card.Name);
+            StringAssert.Contains("씨앗 · 가구 사기", card.NewsLine);
+        }
+
+        [Test]
+        public void 하는_일이_없으면_이름만_보인다() {
+            Assert.AreEqual("할머니", FriendCards.Of(Grandma, true, NeighborState.None, 7).Name);
+        }
+
         [Test]
         public void 오늘이_생일이면_생일_글에_오늘이_붙는다() {
             var card = FriendCards.Of(Grandma, true, NeighborState.None, 3);
