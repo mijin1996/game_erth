@@ -21,7 +21,9 @@ namespace Erth.World {
                 go.transform.position = map.Tile(item.Tile.x, item.Tile.y);
                 var body = new GameObject("Body");
                 body.transform.SetParent(go.transform, false);
-                body.AddComponent<SpriteRenderer>().sprite = DecorArt.Of(item.Kind);
+                var bodyRenderer = body.AddComponent<SpriteRenderer>();
+                bodyRenderer.sprite = DecorArt.Of(item.Kind);
+                bodyRenderer.color = DecorLayout.TintOf(item.Kind);
                 go.AddComponent<YSort>().isStatic = true;
                 if (DecorLayout.IsTree(item.Kind)) {
                     DepthLook.Shade(go, true);

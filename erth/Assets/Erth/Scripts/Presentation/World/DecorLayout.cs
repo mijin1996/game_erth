@@ -56,6 +56,11 @@ namespace Erth.World {
 
         private static readonly DecorKind[] PropKinds = { DecorKind.Mushroom, DecorKind.Pebbles, DecorKind.Stump, DecorKind.Grass };
 
+        /// <summary>장식 나무는 베어지지 않는다 — 자원 나무와 겉모습으로 구별되게 살짝 차분한 색을 입힌다.</summary>
+        public static readonly Color DecorTreeTint = new Color(0.72f, 0.82f, 0.78f, 1f);
+
+        public static Color TintOf(DecorKind kind) => IsTree(kind) ? DecorTreeTint : Color.white;
+
         public static bool IsTree(DecorKind kind) {
             return kind == DecorKind.TreeSmall || kind == DecorKind.Tree || kind == DecorKind.TreeBig;
         }
