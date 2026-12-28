@@ -40,6 +40,7 @@ namespace Erth.World {
             fire = Static("Campfire", WorldArt.Campfire(0), g.Map.Fire + Vector2.down * 0.4f, false);
             g.DayNight.AddPointLight(fire.transform, new Color(1f, 0.6f, 0.25f), 4f, 1.3f);
             AmbientCritters.Spawn(content, g.Map.Fire);
+            DecorView.Build(content, g.Map, w, LivingWorld.PondTile);
             StartCues.Spawn(content, g.Map, w);
         }
 
