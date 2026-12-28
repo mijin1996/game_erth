@@ -12,13 +12,13 @@ namespace Erth {
         private const string SmithId = "smith";
         private const float SmithReach = 2.4f;          // 대장간 앞에서 (칸)
         private const float SmithClickRadius = 1.8f;
-        private const float OrderConfirmSeconds = 6f;   // 값을 보여 준 뒤 이 안에 한 번 더 누르면 주문
         private const float SpotAreaX0 = 20f, SpotAreaY0 = 3f, SpotAreaX1 = 35f, SpotAreaY1 = 29f;   // 몬스터가 나오는 숲 영역과 같다
 
         private ForgeState forge = ForgeState.None;
         private int spotDay;
-        private int confirmWeapon = -1;
-        private float confirmLeft;
+        private int forgeWeapon = -1;   // 창을 연 순간 들고 있던 무기 (창이 열려 있는 동안 바뀌지 않는다)
+
+        public ForgeScreen ForgeWindow { get; private set; }
 
         public ForgeState Forge => forge;
         /// <summary>본섬 달력 계절 번호 (봄 0 ~ 겨울 3).</summary>
@@ -27,7 +27,7 @@ namespace Erth {
         private void RestoreForge(ForgeState state) {
             forge = state ?? ForgeState.None;
             spotDay = 0;
-            confirmWeapon = -1;
+            forgeWeapon = -1;
             NightSpot.ClearAll();
         }
 
@@ -77,11 +77,8 @@ namespace Erth {
             Hud.Toast($"밤 숲에 {SeasonMonsterService.MaterialName(season)}이(가) 반짝여요");
         }
 
-        private void UpdateForge(float dt) {
+        private void UpdateForge() {
             UpdateNightSpots();
-            if (confirmLeft > 0f && (confirmLeft -= dt) <= 0f) {
-                confirmWeapon = -1;
-            }
         }
 
         private Vector2 SmithFront(PlacedBuilding b) {
@@ -100,10 +97,10 @@ namespace Erth {
             return AroundBuilding(smith, action, "", info);
         }
 
-        /// <summary>대장간 앞에서 공격 키(클릭): 들고 있는 무기의 다음 강화를 보여 주고, 한 번 더 누르면 주문한다.</summary>
+        /// <summary>대장간 앞에서 공격 키(클릭): 들고 있는 무기의 강화 창을 연다. 주문은 창의 버튼이 한다.</summary>
         public bool TryForge(PlayerController p, Vector2? click) {
             var smith = Village.Find(SmithId);
-            if (smith == null || IsAway || Vector2.Distance(p.Position, SmithFront(smith)) > SmithReach) {
+            if (smith == null || IsAway || ForgeWindow == null || ForgeWindow.IsOpen || Vector2.Distance(p.Position, SmithFront(smith)) > SmithReach) {
                 return false;
             }
             float half = Data.FindBuilding(SmithId).Size / 2f;
@@ -111,38 +108,32 @@ namespace Erth {
                 return false;
             }
             int weapon = WeaponIndex(p.WeaponId);
-            if (weapon < 0) {
+            if (weapon < 0 || Time.frameCount == ForgeWindow.ClosedFrame) {
                 return false;
             }
-            string name = Data.Weapons[weapon].Name;
-            if (forge.HasOrder) {
-                Hud.Toast($"대장장이: {Data.Weapons[forge.Pending].Name} +{forge.LevelOf(forge.Pending) + 1} 강화 중이에요 — 내일 아침에 찾아가요");
-                return true;
-            }
-            int next = forge.LevelOf(weapon) + 1;
-            if (next > ForgeService.MaxLevel) {
-                Hud.Toast($"{name}은(는) 더 올릴 수 없어요 (+{ForgeService.MaxLevel})");
-                return true;
-            }
-            var cost = ForgeService.CostFor(next);
-            if (confirmWeapon != weapon) {
-                confirmWeapon = weapon;
-                confirmLeft = OrderConfirmSeconds;
-                string rare = cost.Rare > 0 ? $" · 야간 재료 {cost.Rare}(가진 {forge.TotalMaterials})" : "";
-                Hud.Toast($"{name} +{next}: 골드 {cost.Gold} · 돌 {cost.Stone}{rare} — 한 번 더 누르면 주문해요");
-                return true;
-            }
-            confirmWeapon = -1;
-            confirmLeft = 0f;
-            if (ForgeService.Order(forge, weapon, Wallet) is Result<ForgeState, ForgeError>.Success ok) {
+            forgeWeapon = weapon;
+            ForgeWindow.Open(ForgeSheetNow());
+            return true;
+        }
+
+        private ForgeSheet ForgeSheetNow() {
+            int weapon = forgeWeapon;
+            int pending = forge.HasOrder ? forge.Pending : 0;
+            return ForgeSheet.For(Data.Weapons[weapon].Name, forge.LevelOf(weapon), forge.HasOrder, Data.Weapons[pending].Name, forge.LevelOf(pending),
+                Wallet.Get("gold"), Wallet.Get("stone"), forge.TotalMaterials);
+        }
+
+        /// <summary>창의 `주문` 버튼: 열어 둔 무기를 주문하고 다시 그릴 내용을 돌려준다 (모자라면 아무것도 줄지 않는다).</summary>
+        public ForgeSheet OrderForge() {
+            if (forgeWeapon >= 0 && ForgeService.Order(forge, forgeWeapon, Wallet) is Result<ForgeState, ForgeError>.Success ok) {
                 forge = ok.Data;
                 Sfx.Play(Erth.Fx.SoundBank.Upgrade);
-                Hud.Toast($"{name} +{next} 주문! 자고 일어나면 완성돼요");
+                Hud.Toast($"{Data.Weapons[forgeWeapon].Name} +{forge.LevelOf(forgeWeapon) + 1} 주문! 자고 일어나면 완성돼요");
                 Save();
             } else {
-                Hud.Toast($"{name} +{next}: 골드 · 돌 · 야간 재료가 모자라요", ToastKind.Warn);
+                Hud.Toast("골드 · 돌 · 야간 재료가 모자라요", ToastKind.Warn);
             }
-            return true;
+            return ForgeSheetNow();
         }
 
         /// <summary>다음 날 아침: 주문한 무기가 한 단계 오른다. 알릴 말을 돌려준다(없으면 빈 글자).</summary>

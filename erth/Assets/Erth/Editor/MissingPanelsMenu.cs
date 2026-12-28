@@ -101,6 +101,15 @@ namespace Erth.EditorTools {
                     SpreadWindows(screens.transform.Find(VillageScreens.CanvasName));
                 }
             }
+            var forge = Child<ForgeScreen>(game, SceneNames.Forge, ref changed);
+            bool isForgeNew = forge.transform.Find(ForgeScreen.CanvasName) == null;
+            if (forge.EnsurePieces()) {
+                changed = true;
+                if (isForgeNew) {
+                    SpreadWindows(forge.transform.Find(ForgeScreen.CanvasName));   // 대장간 창
+                }
+            }
+            changed |= UiKit.FillMissingFonts(forge.transform) > 0;
             // 글꼴 없이 먼저 구워진 창도 고친다 (이미 정해진 글꼴은 그대로)
             if (UiKit.FillMissingFonts(screens.transform) > 0) {
                 changed = true;

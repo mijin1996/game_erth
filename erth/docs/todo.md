@@ -83,7 +83,7 @@
 - 아직 합치지 않은 변경은 `openspec/changes/`에 남김 — 코드는 끝났고 **Play 확인 대기**: `update-early-balance` · `add-first-minutes-guide`(합치기를 Play 확인 뒤로 적어 둠) · `add-talents` · `add-difficulty-challenge` · 그 밖의 옛 변경들(`add-day-invasion` · `add-editor-authoring` · `add-scene-flow` · `update-difficulty` · `update-progression-and-daily-hooks` 등). 합치기 순서는 `add-editor-authoring` → `add-scene-flow` → 나머지
 - EditMode 테스트: 마지막 보고는 복사본 기준 전부 통과 — 작업 폴더에서 다시 확인 필요
 - 알려진 남은 점: 1장(꽃밭 3개) 보상에서 새 마법이 빠짐 · 하루를 못 만난 예전 저장이 밭 이후였다면 씨앗값 12골드를 한 번 더 받음 · `ControlsGuide.ShowFirstTime` 안 쓰임(정리 대기) · 코드 규칙 남은 일 `Game.cs`의 `new` Service 4곳 · 가변 `PlacedBuilding`
-- 계절 몬스터 · 야간 재료 4종 · 무기 강화 +10 구현(`add-seasonal-monsters-night-materials`, Play 확인 대기): 본섬 낮 숲 · 침공 웨이브에 계절 몬스터, 밤 채집 지점 3곳 · 엘리트 · 침공 보상 재료, 대장간 앞 클릭 두 번으로 주문 → 다음 날 아침 완성. 재료 개수 HUD · 강화 단계 표시 화면은 아직 없음
+- 계절 몬스터 · 야간 재료 4종 · 무기 강화 +10 구현(`add-seasonal-monsters-night-materials`, Play 확인 대기): 본섬 낮 숲 · 침공 웨이브에 계절 몬스터, 밤 채집 지점 3곳 · 엘리트 · 침공 보상 재료, 대장간 앞 클릭 → `대장간` 창(`add-forge-window`, Play 확인 대기)의 `주문` → 다음 날 아침 완성
 - 마을 성장과 인정 구현(`add-village-recognition`, 명세는 `village-growth` · `village-plaza`에 합침, Play 확인 대기): 마을 이름 · 4단계 · 칭호 5종 · 아침 편지 · 정산 '오늘 마을이 이만큼 컸어요' · 광장 게시판 · 비석 · 동상. 수치 · 문장은 `erth-data.json` `village`. 게시판 · 비석 · 받침돌 그림 3장(`plaza_*.png`)은 아직 코드 도형
 - 틈새 동굴 구현(`add-rift-cave`, Play 확인 대기): 이야기 1권을 끝내면 섬의 동굴 앞에서 공격 키로 입장(낮만) → 방 5개(전투 3 → 채집 1 → 보스 1, 12개 중 날마다 다르게) → 거대 잿방울 · 쌍둥이 도깨비불. 안에서는 시계 정지, 마지막 방을 끝내면 위협도 보상(골드 · 야간 재료 · 가구 도면). 저장 칸은 없음. 전용 소리 · 곡은 기존 것 재사용
 - 그림 필요: 구역 안개 · 말뚝/이름표 · 달빛 샘 · 포자 방울 둥지 · 콘 NPC 2프레임 + 초상화 · 머리 위 말풍선 · 케이크 · 행사 좌판 · 기념품 4종 · 사계절 모자
