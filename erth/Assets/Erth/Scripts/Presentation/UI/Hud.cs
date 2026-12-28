@@ -61,8 +61,6 @@ namespace Erth.UI {
 
         private const float PanelMargin = 6f, PanelGap = 2f, LvPanelHeight = 36f;   // 날짜 · 행사 두 줄
         private bool lvOpen, questOpen, objectivePinned;
-        private int questSeenDay = -1;
-        private bool hasGoalNews;   // 새 목표를 아직 목표 창에서 안 봤으면
         private float objectiveWidth;   // 하이어라키의 너비 = 가장 넓을 때
         private string shownObjective;
         private RectTransform requestRect;
@@ -708,13 +706,7 @@ namespace Erth.UI {
         private void Bind() {
             questButton.onClick.AddListener(() => {
                 Sfx.Click();
-                // 안 읽은 마을 편지가 먼저, 의뢰가 없을 때는 읽은 편지도 다시 연다. 그 밖에는 의뢰 창을 여닫는다
-                var g = Game.I;
-                if (g != null && (g.HasUnreadLetter || (g.HasLetter && g.Requests.Slots.Count == 0))) {
-                    g.OpenLetter();
-                    return;
-                }
-                questOpen = !questOpen;
+                questOpen = !questOpen;   // 편지함은 목록만 열고, 한 통은 목록에서 눌러 연다
             });
             questHome = ((RectTransform)questButton.transform).anchoredPosition;
             BindCalendar();
@@ -801,6 +793,64 @@ namespace Erth.UI {
             }
         }
 
+        // ---------- 편지함 목록: 편지 한 통 줄 + 오늘의 의뢰 줄 ----------
+        public const string LetterRowName = "Letter Row";
+        public const float MailRowTop = 18f;
+        public const float MailRowHeight = 14f;
+        private Button letterRow;
+        private Text letterRowText;
+
+        public static string LetterRowText(string heading, bool isRead) => isRead ? $"✓ {heading}" : $"✉ {heading}  ●";
+
+        public static bool IsMailOpenable(bool hasRequests, bool hasLetter) => hasRequests || hasLetter;
+
+        /// <summary>알림 점은 안 읽은 편지가 있을 때만.</summary>
+        public static bool MailDotShown(bool hasUnreadLetter) => hasUnreadLetter;
+
+        /// <summary>편지 줄의 위쪽 간격 — 의뢰 줄 n개 바로 아래.</summary>
+        public static float LetterRowY(int requestRows) => MailRowTop + requestRows * MailRowHeight;
+
+        private void EnsureLetterRow() {
+            if (letterRow != null) {
+                return;
+            }
+            var found = requestBox.transform.Find(LetterRowName);
+            GameObject row;
+            if (found != null) {
+                row = found.gameObject;
+            } else {
+                row = new GameObject(LetterRowName, typeof(RectTransform), typeof(Image), typeof(Button));
+                row.transform.SetParent(requestBox.transform, false);
+                var rect = (RectTransform)row.transform;
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.sizeDelta = new Vector2(0f, MailRowHeight);
+                row.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);   // 눌림 영역만
+                var label = UiKit.Label(row.transform, "Text", new Vector2(0f, 1f), new Vector2(8f, 0f), new Vector2(214f, MailRowHeight), 11, TextAnchor.UpperLeft, UiKit.Gold, "");
+                label.raycastTarget = false;
+            }
+            letterRow = row.GetComponent<Button>();
+            letterRowText = row.GetComponentInChildren<Text>(true);
+            letterRow.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.OpenLetter();
+            });
+        }
+
+        private void ShowLetterRow(Game g, int requestRows) {
+            EnsureLetterRow();
+            letterRow.gameObject.SetActive(g.HasLetter);
+            if (!g.HasLetter) {
+                return;
+            }
+            bool isRead = g.IsLetterRead;
+            letterRowText.text = LetterRowText(g.LetterHeading, isRead);
+            letterRowText.color = isRead ? UiKit.Paper : UiKit.Gold;
+            var rect = (RectTransform)letterRow.transform;
+            rect.anchoredPosition = new Vector2(0f, -LetterRowY(requestRows));
+        }
+
         /// <summary>새 의뢰 편지 흔들림 각도 — 1초에 한 번 짧게, 나머지는 가만히.</summary>
         public static float MailShake(float time) {
             float phase = time % 1.5f;
@@ -813,15 +863,15 @@ namespace Erth.UI {
         private void UpdateRequests(Game g) {
             var r = g.Requests;
             bool any = r.Slots.Count > 0;
-            // 편지 자리는 늘 지킨다 — 색은 씬 그대로(흐리게 하지 않고), 의뢰가 없으면 누르지만 못 한다. 알림은 점 · 흔들림만
+            // 편지 자리는 늘 지킨다 — 색은 씬 그대로(흐리게 하지 않고), 비어 있으면 누르지만 못 한다. 알림은 안 읽은 편지 점 · 흔들림만
             questButton.gameObject.SetActive(true);
-            questButton.interactable = any || g.HasLetter;
-            requestBox.SetActive(any && questOpen);
-            if (!any) {
-                if (questDot != null) {
-                    questDot.SetActive(g.HasUnreadLetter);
-                    questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
-                }
+            questButton.interactable = IsMailOpenable(any, g.HasLetter);
+            requestBox.SetActive(IsMailOpenable(any, g.HasLetter) && questOpen);
+            if (questDot != null) {
+                questDot.SetActive(MailDotShown(g.HasUnreadLetter));
+                questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
+            }
+            if (!requestBox.activeSelf) {
                 return;
             }
             int done = 0;
@@ -829,17 +879,13 @@ namespace Erth.UI {
                 done += slot.IsDone ? 1 : 0;
             }
             if (questCount != null) {   // 숫자 칸은 하이어라키에서 지워도 된다
-                questCount.text = $"{done}/{r.Slots.Count}";
+                questCount.text = any ? $"{done}/{r.Slots.Count}" : "";
             }
-            if (questOpen) {
-                questSeenDay = g.DayNight.Clock.Day;
-            }
-            questDot.SetActive(questSeenDay != g.DayNight.Clock.Day || hasGoalNews || g.HasUnreadLetter);
-            // 새 의뢰가 있으면 살짝 흔든다 (도트처럼 두 칸씩 끊어서)
-            questButton.transform.localRotation = Quaternion.Euler(0f, 0f, questDot.activeSelf ? MailShake(Time.unscaledTime) : 0f);
             int rowsShown = r.Slots.Count;
+            ShowLetterRow(g, rowsShown);
             // 항목 수만큼 높이만 바꾼다 — 너비 · 위치는 하이어라키에서 고친 그대로
-            requestBox.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 20f + rowsShown * 14f);
+            int extra = g.HasLetter ? 1 : 0;
+            requestBox.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 20f + (rowsShown + extra) * MailRowHeight);
             for (int i = 0; i < requestRows.Length; i++) {
                 bool show = i < rowsShown;
                 requestRows[i].gameObject.SetActive(show);
@@ -1150,12 +1196,8 @@ namespace Erth.UI {
             if (goal != shownObjective) {
                 shownObjective = goal;
                 isGoalOpen = false;   // 새 목표는 접힌 채로
-                hasGoalNews = true;
             }
             bool show = objectivePinned && !bossBar.activeSelf;
-            if (show) {
-                hasGoalNews = false;
-            }
             questTitle.transform.parent.gameObject.SetActive(show);
             // ! 는 창에 가려질 때만 숨긴다 — 아래 return 보다 먼저
             bool covered = show && Overlaps((RectTransform)questTitle.transform.parent, (RectTransform)objectiveButton.transform);

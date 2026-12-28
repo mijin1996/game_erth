@@ -155,15 +155,20 @@ namespace Erth {
         public bool HasLetter => villageLog.Letter != null;
         public bool HasUnreadLetter => VillageGrowthService.HasUnread(villageLog);
 
-        /// <summary>편지함 아이콘을 눌렀을 때: 편지 창을 열고 읽음으로 바꾼다.</summary>
+        /// <summary>편지 제목 — 보낸 사람의 편지 (없으면 이웃의 편지).</summary>
+        public string LetterHeading => villageLog.Letter == null || string.IsNullOrEmpty(villageLog.Letter.Sender)
+            ? "이웃의 편지" : $"{NeighborNameOf(villageLog.Letter.Sender)}의 편지";
+
+        public bool IsLetterRead => villageLog.Letter != null && villageLog.Letter.IsRead;
+
+        /// <summary>편지함 목록에서 한 통을 눌렀을 때: 메시지 패널을 열고 읽음으로 바꾼다.</summary>
         public void OpenLetter() {
             var letter = villageLog.Letter;
             if (letter == null || Recognition == null) {
                 return;
             }
-            string from = NeighborNameOf(letter.Sender);
             string text = VillageGrowthService.LetterText(letter, VillageData, villageLog, NicknameForText, BuildingNameOf);
-            Recognition.ShowLetter(string.IsNullOrEmpty(letter.Sender) ? "이웃의 편지" : $"{from}의 편지", text);
+            Recognition.ShowLetter(LetterHeading, text);
             villageLog = VillageGrowthService.ReadLetter(villageLog);
             Save();
         }
