@@ -1,4 +1,4 @@
-"""마을 건물 그림(b_*.png)을 도트로 그린다. 외곽선 없는 평면 색, 레벨마다 눈에 띄게 달라진다.
+"""마을 건물 그림(b_*.png)을 도트로 그린다. 집 · 상점은 새 톤(갈색 1px 외곽선 + 파스텔), 나머지는 외곽선 없는 평면 색. 레벨마다 눈에 띄게 달라진다.
 쓰기: python Tools/draw_buildings.py  (Assets/Erth/Resources/Art 에 덮어쓴다. b_spring_moon 은 건드리지 않는다)
 좌표는 그림 왼쪽 위가 (0,0). 2칸 건물은 32x40(아래 32줄이 자리, 위 8줄은 지붕 삐죽), 1칸은 16x24.
 """
@@ -56,98 +56,131 @@ def _rgba(c):
     return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), 255)
 
 
+# ---------- 새 톤: 따뜻한 갈색 1px 외곽선 + 파스텔 (집 · 상점부터 적용) ----------
+LINE = "#6b4f5e"
+ROSE, ROSE_LT, ROSE_DK = "#ff9eb5", "#ffc8d6", "#f27d9c"
+CREAM, CREAM_DK = "#fff1d6", "#f3dcb8"
+SKY, LEAF, WOOD = "#bfe6ff", "#8fd694", "#b98a62"
+
+
+def outline(p):
+    """그려 둔 모양 둘레에 갈색 외곽선 한 줄 (위 · 아래 · 옆 이웃만, 모서리는 둥글게 남는다)."""
+    src = p.im.copy()
+    for y in range(p.h):
+        for x in range(p.w):
+            if src.getpixel((x, y))[3] != 0:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < p.w and 0 <= ny < p.h and src.getpixel((nx, ny))[3] != 0:
+                    p.px(x, y, LINE)
+                    break
+
+
+def box(p, x, y, w, h, fill):
+    """속을 채운 상자 + 안쪽 외곽선 (창 · 문 틀)."""
+    p.r(x, y, w, h, LINE)
+    p.r(x + 1, y + 1, w - 2, h - 2, fill)
+
+
+def pips_small(p, lv, x=5, y=34):
+    for i in range(lv):
+        p.r(x + i * 3, y, 2, 2, GOLD)
+
+
 # ---------- 집 ----------
 def house(lv):
     p = Canvas(32, 40)
-    wall, shade = "#c98a4b", "#a8713a"
-    p.r(3, 22, 26, 17, wall)
-    p.r(3, 22, 26, 1, shade)                       # 처마 그림자
-    p.r(1, 17, 30, 5, "#b23b3b")
-    p.r(1, 21, 30, 1, "#8e2f2f")
-    p.r(5, 12, 22, 5, "#b23b3b")
-    p.r(9, 8, 14, 5, "#c94a4a")
-    for x in range(3, 30, 4):                      # 기와 줄
-        p.r(x, 18, 1, 2, "#9c3232")
-    if lv >= 3:
-        p.r(14, 9, 4, 4, GOLD)                     # 다락 창
-        p.r(15, 9, 2, 4, "#c98a4b")
-        p.r(15, 10, 2, 2, "#ffe98a")
-    for wx in (6, 21):
-        p.r(wx, 26, 5, 5, GOLD)
-        p.r(wx + 2, 26, 1, 5, wall)                # 창살
-        p.r(wx, 28, 5, 1, wall)
-        if lv >= 2:
-            p.r(wx - 1, 26, 1, 5, "#3a7bd5")       # 덧창
-            p.r(wx + 5, 26, 1, 5, "#3a7bd5")
-        if lv >= 3:
-            p.r(wx - 1, 31, 7, 2, "#3c9a4c")       # 꽃 상자
-            p.pts("#ff6b9a", (wx, 30), (wx + 3, 30))
-            p.pts("#ffffff", (wx + 1, 30), (wx + 5, 30))
-    p.r(13, 30, 6, 9, "#5a3a1e")
-    p.r(13, 30, 6, 1, "#7a5230")
-    p.px(17, 34, GOLD)
-    p.r(12, 39, 8, 1, "#9aa3ad")                   # 문 앞 돌계단
+    p.r(3, 23, 26, 16, CREAM)                      # 벽
+    p.r(3, 23, 26, 1, CREAM_DK)
+    for i, y in enumerate(range(8, 21)):           # 박공 지붕 (한 줄에 양옆 한 칸씩 넓어짐)
+        half = 2 + i
+        p.r(16 - half, y, half * 2, 1, ROSE)
+    p.r(1, 21, 30, 2, ROSE_LT)                     # 처마
+    p.r(1, 22, 30, 1, LINE)                        # 처마 밑 선
+    for x in range(6, 27, 5):                      # 기와 줄무늬
+        p.r(x, 17, 2, 1, ROSE_DK)
+    for x in range(4, 27, 5):
+        p.r(x, 20, 2, 1, ROSE_DK)
+    p.pts(ROSE_LT, (13, 10), (14, 10), (10, 13), (11, 13))
     if lv >= 2:
-        p.r(22, 6, 4, 8, "#7a4a2a")                # 굴뚝
-        p.r(21, 5, 6, 2, "#5a3a1e")
+        p.r(22, 6, 5, 9, "#d9a98a")                # 굴뚝
+        p.r(22, 6, 5, 2, ROSE_LT)
+        p.r(24, 6, 1, 9, "#c58f70")
     if lv >= 3:
-        p.r(23, 2, 2, 2, "#e6e9ee")                # 연기
-        p.r(25, 0, 2, 2, "#cfd4db")
-    p.pips(lv)
+        box(p, 13, 13, 6, 6, "#ffe98a")            # 다락 창 (십자 창살)
+        p.r(15, 14, 1, 4, LINE)
+        p.r(14, 15, 4, 1, LINE)
+    for wx in (5, 21):
+        box(p, wx, 25, 7, 6, SKY)
+        p.pts("#ffffff", (wx + 1, 26), (wx + 2, 26), (wx + 1, 27))
+        p.r(wx - 1, 31, 9, 2, LEAF)                # 창 밑 화단
+        p.r(wx - 1, 33, 9, 1, LINE)
+        if lv >= 2:
+            p.r(wx - 2, 25, 1, 6, ROSE)            # 덧창
+            p.r(wx + 7, 25, 1, 6, ROSE)
+        if lv >= 3:
+            p.pts("#ff6b9a", (wx, 31), (wx + 3, 31), (wx + 6, 31))
+            p.pts("#fff1d6", (wx + 1, 31), (wx + 5, 31))
+    box(p, 12, 28, 8, 11, WOOD)                    # 문
+    p.r(13, 29, 6, 1, "#d6ae86")
+    p.px(17, 34, GOLD)
+    p.r(11, 39, 10, 1, "#d9d2cf")                  # 문 앞 돌계단
+    outline(p)
+    if lv >= 3:
+        p.r(23, 1, 3, 2, "#ffffff")                # 굴뚝 연기
+        p.r(25, 0, 2, 1, "#e6e9ee")
+    pips_small(p, lv)
     return p
 
 
 # ---------- 상점 ----------
 def shop(lv):
     p = Canvas(32, 40)
-    wood, wooddk = "#a8784a", "#6b4423"
-    # 안쪽 벽 + 선반
-    p.r(3, 21, 26, 18, "#7a4a2a")
-    p.r(3, 28, 26, 1, wooddk)
-    for x, c in ((5, "#e8432f"), (8, "#5aa9e6"), (11, "#7ad06a"), (20, "#b46bff"), (23, "#e8432f")):
-        p.r(x, 25, 2, 3, c)                        # 선반 위 물약병
-        p.px(x, 24, "#f7ead0")
+    inner = "#e9c9a5"
+    p.r(3, 22, 26, 17, inner)                      # 안쪽 벽
+    p.r(3, 22, 26, 2, "#d9b48c")
+    p.r(3, 29, 26, 1, "#c99a72")                   # 선반 판
+    for x, c in ((5, "#ff7a8a"), (8, "#7ec8ff"), (11, "#8fd694"), (20, "#c9a0ff"), (23, "#ff7a8a")):
+        p.r(x, 26, 2, 3, c)                        # 선반 위 병
+        p.px(x, 25, "#ffffff")
     if lv >= 2:
-        for x, c in ((14, GOLD), (17, "#5aa9e6"), (26, "#7ad06a")):
-            p.r(x, 25, 2, 3, c)
-            p.px(x, 24, "#f7ead0")
-    # 기둥
-    p.r(1, 21, 2, 18, wooddk)
-    p.r(29, 21, 2, 18, wooddk)
-    # 차양
-    for i in range(8):
-        c = GOLD if i % 2 == 0 else "#8e1f26"
+        for x, c in ((14, GOLD), (17, "#7ec8ff"), (26, "#8fd694")):
+            p.r(x, 26, 2, 3, c)
+            p.px(x, 25, "#ffffff")
+    p.r(1, 21, 2, 18, WOOD)                        # 기둥
+    p.r(29, 21, 2, 18, WOOD)
+    for i in range(8):                             # 차양: 분홍 / 크림 줄무늬 + 물결 끝
+        c = ROSE if i % 2 == 0 else CREAM
         p.r(i * 4, 13, 4, 7, c)
-        p.r(i * 4 + 1, 20, 2, 2, c)                # 물결 가장자리
+        p.r(i * 4 + 1, 20, 2, 2, c)
+    p.r(0, 13, 32, 1, ROSE_LT)
     if lv >= 2:
-        p.r(0, 12, 32, 1, "#f7ead0")
-    # 판매대
-    p.r(2, 32, 28, 7, wood)
-    p.r(2, 32, 28, 2, "#c99a62")
-    p.r(2, 36, 28, 1, wooddk)
-    for x in (9, 16, 23):
-        p.r(x, 34, 1, 5, wooddk)
-    # 판매대 위 물건: 사과 · 빵 · 꾸러미
-    p.r(5, 29, 4, 4, "#e8432f")
-    p.px(6, 29, "#ff8a7a")
-    p.px(7, 28, "#3c9a4c")
-    p.r(13, 30, 7, 3, "#d9a050")
-    p.r(14, 29, 5, 1, "#e8b866")
-    p.r(23, 29, 4, 4, "#f7ead0")
-    p.px(24, 29, "#8e1f26")
-    p.px(25, 29, "#8e1f26")
-    # 지붕 위 동전 간판
-    p.r(15, 9, 2, 4, wooddk)
+        p.r(0, 12, 32, 1, ROSE_LT)
+    p.r(2, 32, 28, 7, WOOD)                        # 판매대
+    p.r(2, 32, 28, 2, "#d6ae86")
+    p.r(2, 36, 28, 1, "#9a6f47")
+    p.r(5, 29, 4, 4, "#ff7a8a")                    # 사과
+    p.px(6, 29, "#ffc0c8")
+    p.px(7, 28, "#5fbf6a")
+    p.r(13, 30, 7, 3, "#f2c27a")                   # 빵
+    p.r(14, 29, 5, 1, "#f8d9a0")
+    p.r(23, 29, 4, 4, CREAM)                       # 꾸러미
+    p.px(24, 29, ROSE)
+    p.px(25, 29, ROSE)
+    p.r(15, 9, 2, 4, WOOD)                         # 동전 간판 기둥
     p.disc(15.5, 6, 5, GOLD)
-    p.r(14, 3, 3, 7, "#e0b020")
-    p.r(15, 4, 1, 5, "#8e1f26")
+    p.r(15, 3, 1, 7, "#f2b81c")
+    p.r(14, 5, 3, 1, "#f2b81c")
     if lv >= 3:
-        p.r(1, 6, 1, 7, wooddk)                    # 모서리 깃발
-        p.r(2, 6, 4, 3, "#c93a32")
-        p.r(30, 6, 1, 7, wooddk)
-        p.r(26, 6, 4, 3, "#c93a32")
+        p.r(1, 6, 1, 7, WOOD)                      # 모서리 깃발
+        p.r(2, 6, 4, 3, ROSE)
+        p.r(30, 6, 1, 7, WOOD)
+        p.r(26, 6, 4, 3, ROSE)
+    outline(p)
+    if lv >= 3:
         p.pts("#ffffff", (21, 2), (9, 3), (24, 8))
-    p.pips(lv)
+    pips_small(p, lv)
     return p
 
 
