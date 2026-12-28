@@ -51,6 +51,9 @@ namespace Erth.Art {
         private const int BaseY = 25;
         private static readonly Vector2 Pivot = new Vector2(0.5f, (H - BaseY - 6f) / H);
 
+        // 바지는 고르는 색이 아니라 한 가지 파스텔 노랑 (새 그림 톤)
+        private const string PastelPants = "#fff0b8";
+
         private struct Colors {
             public Color32 Skin, Hair, Top, Pants;
 
@@ -78,7 +81,7 @@ namespace Erth.Art {
                 Skin = Pal.Hex(def.Skins[look.Skin]),
                 Hair = Pal.Hex(def.HairColors[look.HairColor]),
                 Top = Pal.Hex(def.TopColors[look.TopColor]),
-                Pants = look.TopColor == def.TopColors.Count - 1 ? Pal.Hex("#4a4d70") : Pal.Hex("#2b3550")
+                Pants = Pal.Hex(PastelPants)
             };
             var side = Layers(look, false).Select(load).ToArray();
             var front = Layers(look, true).Select(load).ToArray();

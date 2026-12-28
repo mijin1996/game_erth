@@ -1627,26 +1627,26 @@
     },
     "look": {
         "skins": [
-            "#f6d3b3",
-            "#e9b48a",
-            "#c98a5e",
-            "#8a5a3a"
+            "#ffdccb",
+            "#f5c4a1",
+            "#e0a47c",
+            "#b87a56"
         ],
         "hairColors": [
-            "#3a2a1a",
-            "#d9772b",
-            "#f0d060",
-            "#e86aa0",
-            "#5aa9e6",
-            "#f2f2f2"
+            "#7a5545",
+            "#e8a05a",
+            "#f5dc8a",
+            "#f58db3",
+            "#7fb0f0",
+            "#f4f0ec"
         ],
         "topColors": [
-            "#1f6fd1",
-            "#9b3fb5",
-            "#e8432f",
-            "#3c9a4c",
-            "#ffd23f",
-            "#2b2d52"
+            "#86b4ff",
+            "#c9a0ff",
+            "#ff9eb5",
+            "#8fd694",
+            "#ffe38a",
+            "#6f7fb8"
         ],
         "hairStyles": [
             "짧은",
