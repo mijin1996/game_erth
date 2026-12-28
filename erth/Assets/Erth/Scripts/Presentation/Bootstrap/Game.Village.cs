@@ -45,6 +45,9 @@ namespace Erth {
         public int VillageStage => villageLog.Stage;
         public string VillageStageName => VillageData.Stages.Count > villageLog.Stage ? VillageData.Stages[villageLog.Stage].Name : "";
 
+        // 나루터를 고쳐 연 지역 수 (집 제외) — 개척 칭호의 재료
+        private int OpenedRegionCount => regions.Unlocked.Count;
+
         private int RealDay => (int)(DateTime.Now.Date - RealEpoch).TotalDays + 1;
 
         // ---------- 시작 · 저장 · 불러오기 ----------
@@ -69,7 +72,7 @@ namespace Erth {
             }
             int day = DayNight.Clock.Day;
             // 칸이 없는 옛 저장은 지금 건물 · 호감으로 단계와 칭호를 계산한다 (얻은 날은 0)
-            var up = VillageGrowthService.Refresh(saved ?? VillageState.Fresh, VillageData, Village.VillageLevel, neighbors, day, saved == null);
+            var up = VillageGrowthService.Refresh(saved ?? VillageState.Fresh, VillageData, Village.VillageLevel, neighbors, day, saved == null, OpenedRegionCount);
             var s = VillageGrowthService.EnsureBaseline(up.State, neighbors);
             bool isAway = VillageGrowthService.IsAway(s.SeenReal, RealDay);
             s = VillageGrowthService.IssueLetter(s, VillageData, day, ResidentSpecs(), isAway);
@@ -84,6 +87,11 @@ namespace Erth {
         // ---------- 기록 ----------
         private void RecordVillageGuest() {
             villageLog = VillageGrowthService.AddGuest(villageLog);
+            RefreshVillage();
+        }
+
+        private void RecordVillageGift() {
+            villageLog = VillageGrowthService.AddGift(villageLog);
             RefreshVillage();
         }
 
@@ -110,7 +118,7 @@ namespace Erth {
         }
 
         private void RefreshVillage(int day) {
-            var up = VillageGrowthService.Refresh(villageLog, VillageData, Village.VillageLevel, neighbors, day, false);
+            var up = VillageGrowthService.Refresh(villageLog, VillageData, Village.VillageLevel, neighbors, day, false, OpenedRegionCount);
             villageLog = up.State;
             foreach (var t in up.NewTitles) {
                 Hud.Toast("새 칭호: " + (VillageData.FindTitle(t.Id)?.Name ?? t.Id));

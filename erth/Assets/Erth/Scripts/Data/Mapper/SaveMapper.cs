@@ -8,6 +8,8 @@ using Erth.Domain.Service;
 namespace Erth.Data.Mapper {
     /// <summary>저장 DTO ↔ 도메인 SaveState. 옛 버전(1) 파일도 빈 칸을 기본값으로 채워 읽는다.</summary>
     public static class SaveMapper {
+        private const int AllSeasonBits = 0b1111;
+
         public const int CurrentVersion = 2;
 
         public static bool IsSupported(this SaveDto d) {
@@ -76,7 +78,8 @@ namespace Erth.Data.Mapper {
                 : new VillageLetter(d.villageLetterDay, d.villageLetterKind ?? "", d.villageLetterSender ?? "", Math.Max(0, d.villageLetterPick), d.villageLetterArg ?? "", d.villageLetterRead);
             return new VillageState(d.villageName ?? "", Math.Max(0, d.villageStage), d.villageStageDays ?? Array.Empty<int>(), titles,
                 Math.Max(0, d.villageGuests), Math.Max(0, d.villageDayGuests), Math.Max(0, d.villagePrevGuests),
-                d.villageDayBuilds ?? Array.Empty<string>(), d.villagePrevBuilds ?? Array.Empty<string>(), baseline, letter, Math.Max(0, d.villageSeenReal));
+                d.villageDayBuilds ?? Array.Empty<string>(), d.villagePrevBuilds ?? Array.Empty<string>(), baseline, letter, Math.Max(0, d.villageSeenReal),
+                Math.Max(0, d.villageGifts), Math.Max(0, d.villageSeasons) & AllSeasonBits);
         }
 
         // 집 칸이 없는 옛 저장은 빈 방. 방 안인지 · 겹침은 설정이 있어야 알아서 Game 이 HomeService.Sanitize 로 고른다
@@ -245,6 +248,8 @@ namespace Erth.Data.Mapper {
                 villageGuests = s.Village?.TotalGuests ?? 0,
                 villageDayGuests = s.Village?.DayGuests ?? 0,
                 villagePrevGuests = s.Village?.PrevGuests ?? 0,
+                villageGifts = s.Village?.GiftCount ?? 0,
+                villageSeasons = s.Village?.SeasonMask ?? 0,
                 villageDayBuilds = s.Village?.DayBuilds.ToArray() ?? new string[0],
                 villagePrevBuilds = s.Village?.PrevBuilds.ToArray() ?? new string[0],
                 villageBaseIds = s.Village?.Baseline.Select(m => m.Id).ToArray() ?? new string[0],

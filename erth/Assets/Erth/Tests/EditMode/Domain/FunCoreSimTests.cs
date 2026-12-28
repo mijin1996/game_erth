@@ -140,6 +140,7 @@ namespace Erth.Tests.Domain {
                     }
                     if (NeighborService.Give(neighbors, n, n.Likes, day) is Result<GiftOutcome, NeighborError>.Success g) {
                         neighbors = g.Data.State;
+                        log = VillageGrowthService.AddGift(log);
                         gifts++;
                     }
                 }
@@ -223,7 +224,8 @@ namespace Erth.Tests.Domain {
         [Test]
         public void 부지런한_플레이는_칭호가_한_달_뒤에도_계속_생긴다() {
             var r = Run(Diligent, SimDays);
-            Assert.GreaterOrEqual(r.TitleDay.Count, 12, "120일 안에 칭호 12개 이상");
+            Assert.GreaterOrEqual(r.TitleDay.Count, 14, "120일 안에 칭호 14개 이상 (나루터 개척은 모델에 없음)");
+            Assert.IsTrue(r.TitleDay.ContainsKey("four_seasons") && r.TitleDay.ContainsKey("gifts_30"), "사계절 · 선물 칭호도 온다");
             Assert.GreaterOrEqual(r.TitleDay.Values.Count(d => d > 30), 3, "30일 뒤에도 새 칭호가 3개 이상 온다");
         }
 
