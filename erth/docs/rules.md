@@ -82,6 +82,7 @@
 | UI 색 · 모양 · 버튼 그림 · 글꼴 | `Assets/Erth/Settings/UiTheme.asset` · `Assets/Erth/Fonts` (갈무리, OFL) |
 | 하이어라키 이름 | `Scripts/Presentation/Bootstrap/SceneNames.cs` |
 | 데이터 모양 (새 항목 추가) | `Scripts/Data/Dto` · `Mapper` + 웹 `DEFAULT_DATA` |
+| 마을 건물 그림 (`b_*.png`) | `Tools/draw_buildings.py` 를 고쳐 `python Tools/draw_buildings.py` 로 다시 그린다 (손으로 그린 도트, 레벨별 모양) |
 | 그림 · 소리 | `Resources/Art/*.png` · `Resources/Audio/*.wav` → 없으면 **erth → Bake Art & Sound** · 원본 자료는 상위 `erth 에셋/` (Unity 안 복사본 `Assets/Erth/SourceAssets`) |
 | 웹 미리보기 | 상위 폴더 `erth 웹 플레이 — 1권 숲의 이야기.html` (같은 JSON 모양) |
 | 전투 · 마법 · 마을 · 이야기 규칙 | `Scripts/Domain/Service` |
