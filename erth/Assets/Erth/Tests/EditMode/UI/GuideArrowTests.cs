@@ -33,14 +33,6 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 화면_안_화살표는_그려지는_순서가_아래쪽_캐릭터보다_뒤다() {
-            int arrowOrder = FirstMinutesHud.WorldOrder(3.0f);   // 머리 위 높은 자리
-            int characterOrder = -Mathf.RoundToInt(2.0f * 100f); // 발 아래 YSort 순서
-
-            Assert.Less(arrowOrder, characterOrder, "높은 자리 화살표가 더 낮은 발 자리 캐릭터 뒤");
-        }
-
-        [Test]
         public void 대상이_화면_안_가장자리_띠에_있어도_가장자리_화살표로_겹치지_않는다() {
             var spot = FirstMinutesHud.Place(new Vector3(0.03f, 0.04f, 1f));
 

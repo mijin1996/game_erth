@@ -19,8 +19,7 @@ namespace Erth.UI {
         private const int RewardFontSize = 34;
         private const float ArrowGap = 0.15f;            // 가리킬 자리(말풍선 · 머리 위)에서 더 띄우는 높이 (칸)
         private const float EdgeInset = 0.07f;           // 화면 밖일 때 가장자리에서 들이는 정도 (화면 비율)
-        private const float WorldArrowTiles = 0.7f;      // 화면 안 화살표의 가로 폭 (칸)
-        private const float WorldBobTiles = 0.12f;       // 화면 안 화살표가 까딱이는 높이 (칸)
+        private const float ArrowBob = 5f;               // 화살표가 까딱이는 폭 (px)
         private const float ArrowScale = 2f;             // 도트 한 칸 = 기준 화면 2px (11×9 도트 → 22×18)
         private const int ArrowDotsWide = 11, ArrowDotsHigh = 9;
         private const int KeySize = 44;
@@ -60,18 +59,12 @@ namespace Erth.UI {
             return new ArrowSpot(false, anchor, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);
         }
 
-        /// <summary>월드 화살표의 그리기 순서 — YSort 와 같은 규칙(아래가 앞)이라 더 아래 서 있는 캐릭터 뒤로 간다.</summary>
-        public static int WorldOrder(float y) {
-            return -Mathf.RoundToInt(y * 100f);
-        }
-
         public static readonly Vector2 DefaultArrowSize = new Vector2(ArrowDotsWide, ArrowDotsHigh) * ArrowScale;
 
         public Canvas canvas;
         private RectTransform moveRoot, keyRoot;
         private CanvasGroup moveGroup;
         private Image arrow;
-        private SpriteRenderer worldArrow;
         private Text reward;
         private bool moveWanted, moveShown;
         private Vector2 moveStart;
@@ -110,13 +103,6 @@ namespace Erth.UI {
             // 그림은 실행 때 그리므로 비어 있을 때만 채운다 (크기 · 색은 씬 값 그대로)
             if (arrow.sprite == null) {
                 arrow.sprite = ArrowSprite();
-            }
-            if (worldArrow == null) {
-                var go = new GameObject("Guide Arrow World");
-                worldArrow = go.AddComponent<SpriteRenderer>();
-                worldArrow.sprite = ArrowSprite();
-                worldArrow.color = arrow.color;
-                go.SetActive(false);
             }
             moveRoot.gameObject.SetActive(false);
             keyRoot.gameObject.SetActive(false);
@@ -164,7 +150,7 @@ namespace Erth.UI {
                 }
             }
             tex.Apply();
-            arrowSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0f), width / WorldArrowTiles);
+            arrowSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0f), 1f);
             return arrowSprite;
         }
 
@@ -172,9 +158,6 @@ namespace Erth.UI {
         private void Update() {
             var g = Game.I;
             if (g == null || !g.Running) {
-                if (worldArrow != null) {
-                    worldArrow.gameObject.SetActive(false);
-                }
                 return;
             }
             if (arrow == null) {
@@ -184,19 +167,12 @@ namespace Erth.UI {
             bool hidden = g.Paused || g.Dialogue.IsOpen;
             canvas.enabled = !hidden;
             if (hidden) {
-                worldArrow.gameObject.SetActive(false);
                 return;
             }
             UpdateMoveHint(g);
             UpdateArrow(g);
             UpdateKeyHint(g);
             UpdateReward();
-        }
-
-        private void OnDestroy() {
-            if (worldArrow != null) {
-                Destroy(worldArrow.gameObject);
-            }
         }
 
         private static bool IsTouch(Game g) => g.TouchControls != null && g.TouchControls.Enabled;
@@ -266,30 +242,22 @@ namespace Erth.UI {
         }
 
         // ---------- 화살표 ----------
-        // 화면 안: 대상 머리 위에서 까딱이는 월드 화살표 (캐릭터 뒤). 화면 밖: 가장자리에서 대상 쪽을 가리키는 화면 화살표
+        // 한 가지 화살표 (크기 · 모양 같음): 화면 안이면 대상 머리 위에서 까딱이고, 밖이면 가장자리에서 대상 쪽을 가리킨다
         private void UpdateArrow(Game g) {
             var step = g.GuideProgress.Step;
             var target = GuideService.IsActive(g.GuideProgress) ? g.GuideTargetPosition(GuideService.TargetOf(step)) : null;
-            bool hasTarget = target.HasValue && Camera.main != null;
-            arrow.gameObject.SetActive(false);
-            worldArrow.gameObject.SetActive(false);
-            if (!hasTarget) {
+            arrow.gameObject.SetActive(target.HasValue && Camera.main != null);
+            if (!arrow.gameObject.activeSelf) {
                 return;
             }
-            var spot = Place(Camera.main.WorldToViewportPoint(target.Value));
-            if (spot.inside) {
-                float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * WorldBobTiles;
-                var at = target.Value + Vector2.up * (ArrowGap + bob);
-                worldArrow.transform.position = new Vector3(at.x, at.y, 0f);
-                worldArrow.sortingOrder = WorldOrder(at.y);
-                worldArrow.gameObject.SetActive(true);
-                return;
-            }
+            var spot = Place(Camera.main.WorldToViewportPoint(target.Value + Vector2.up * ArrowGap));
             var rect = arrow.rectTransform;
             rect.anchorMin = rect.anchorMax = spot.anchor;
             rect.localEulerAngles = new Vector3(0f, 0f, spot.rotation);
-            rect.anchoredPosition = Vector2.zero;
-            arrow.gameObject.SetActive(true);
+            // 안: 뾰족한 끝이 머리 위 자리에 닿게(아래 가운데 기준), 밖: 가운데 기준으로 돌린다
+            rect.pivot = spot.inside ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+            float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * ArrowBob;
+            rect.anchoredPosition = new Vector2(0f, spot.inside ? bob : 0f);
         }
 
         // ---------- 잠자기 키 그림 ----------
