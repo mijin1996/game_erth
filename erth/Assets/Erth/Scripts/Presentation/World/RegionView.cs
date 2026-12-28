@@ -344,14 +344,12 @@ namespace Erth.World {
                 bool shown = region.Id == current && (isHome ? g.IsSueRescued : !g.IsSueRescued);
                 npc.gameObject.SetActive(shown);
                 npc.Wants = shown && (isHome ? g.HasNews("sue") || g.HasReward("sue") : true);
-                npc.HasNotice = isHome && (g.HasNews("sue") || g.HasReward("sue"));
             }
             foreach (var (place, id, isHome, isRescue, npc) in people) {
                 bool rescued = g.IsRegionCleared(id);
                 bool shown = place.Id == current && (!isRescue || isHome == rescued);
                 npc.gameObject.SetActive(shown);
                 npc.Wants = shown && (isRescue && !rescued || g.HasNews(id) || g.HasReward(id));
-                npc.HasNotice = g.HasNews(id) || g.HasReward(id);
             }
             foreach (var (place, target, pier, prompt) in piers) {
                 bool shown = g.IsPierVisible(place, target);

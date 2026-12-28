@@ -20,22 +20,12 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 새_소식이_있으면_알림_말풍선_그림을_쓴다() {
-            // Arrange · Act
-            var notice = Npc.MarkerSprite(true);
-            var talk = Npc.MarkerSprite(false);
-            // Assert
-            Assert.AreSame(FileArt.BubbleNotice(), notice);
-            Assert.AreNotSame(notice, talk);
-        }
-
-        [Test]
         public void 알림_그림이_없으면_일반_말풍선으로_대신한다() {
             // Arrange
             SpriteStore.PreferFiles = false;
             try {
                 // Act · Assert
-                Assert.IsNotNull(Npc.MarkerSprite(true));
+                Assert.IsNotNull(Npc.MarkerSprite());
                 Assert.IsNull(FileArt.BubbleNotice());
             } finally {
                 SpriteStore.PreferFiles = true;
@@ -44,19 +34,16 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 말_걸_수_있는_주민은_가까이_가도_느낌표_말풍선이_남는다() {
-            Assert.IsTrue(Npc.ShowsMarker(true));
-            Assert.IsFalse(Npc.ShowsMarker(false));
-            Assert.IsTrue(Npc.MarkerIsNotice(false, true), "가까이 가면 '!' 그림");
-            Assert.IsFalse(Npc.MarkerIsNotice(false, false), "멀리선 일반 말풍선");
-            Assert.IsTrue(Npc.MarkerIsNotice(true, false), "새 소식은 늘 '!'");
+        public void 말_걸_수_있거나_가까이_가면_느낌표_말풍선이_뜬다() {
+            Assert.IsTrue(Npc.ShowsMarker(true, false), "할 말이 있으면 멀리서도 보인다");
+            Assert.IsTrue(Npc.ShowsMarker(true, true));
+            Assert.IsTrue(Npc.ShowsMarker(false, true), "할 말이 없어도 가까이 가면 보인다");
+            Assert.IsFalse(Npc.ShowsMarker(false, false), "멀고 할 말도 없으면 없다");
         }
 
         [Test]
-        public void 말_걸기_글자는_말풍선과_겹치지_않게_할_말_없는_주민에게만_뜬다() {
-            Assert.IsFalse(Npc.ShowsPromptText(true, true));
-            Assert.IsTrue(Npc.ShowsPromptText(false, true));
-            Assert.IsFalse(Npc.ShowsPromptText(false, false));
+        public void 말풍선은_늘_느낌표_그림이다() {
+            Assert.AreSame(FileArt.BubbleNotice() ?? FileArt.TalkBubble() ?? WorldArt.Marker(), Npc.MarkerSprite());
         }
     }
 }

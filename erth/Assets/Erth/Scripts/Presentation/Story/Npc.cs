@@ -3,7 +3,7 @@ using Erth.World;
 using UnityEngine;
 
 namespace Erth.Story {
-    /// <summary>말을 걸 수 있는 주민. 할 말이 있으면 머리 위 "!", 가까이 가면 "말 걸기".</summary>
+    /// <summary>말을 걸 수 있는 주민. 할 말이 있거나 가까이 가면 머리 위 "!" 말풍선.</summary>
     public sealed class Npc : MonoBehaviour {
         public const float TalkRadius = 22f * Map.Px;
 
@@ -20,8 +20,6 @@ namespace Erth.Story {
         private SpriteRenderer marker;
         private TextMesh prompt;
         private float fps = 1.6f;
-        private bool hasNotice;
-        private bool near;
 
         public static Npc Create(Transform parent, string id, Sprite[] frames, Vector2 pos, float markerHeight) {
             var go = new GameObject("Npc_" + id);
@@ -39,6 +37,7 @@ namespace Erth.Story {
             m.transform.localPosition = new Vector3(0f, MarkerHeight(markerHeight), 0f);   // 움직이지 않는 고정 높이
             n.marker = m.AddComponent<SpriteRenderer>();
             n.marker.sprite = MarkerSprite();
+            n.marker.enabled = false;
             n.marker.sortingOrder = 30000;
             var t = new GameObject("Prompt");
             t.transform.SetParent(go.transform, false);
@@ -52,44 +51,29 @@ namespace Erth.Story {
             n.prompt.characterSize = 0.035f;
             n.prompt.anchor = TextAnchor.MiddleCenter;
             n.prompt.color = Pal.Hex("#ffd23f");
+            t.SetActive(false);   // 말 걸기 글자는 쓰지 않는다 — 씬 값 존중으로 오브젝트만 꺼 둔다
             go.AddComponent<YSort>();
             DepthLook.Shade(go, false);
             return n;
         }
 
-        /// <summary>머리 위 표시: 말풍선 그림이 있으면 그것, 없으면 원래 느낌표.</summary>
         /// <summary>말풍선이 머리에서 떠 있는 높이(칸) — 붙어 있으면 말풍선인 줄 모른다.</summary>
         public const float BubbleLift = 0.5f;
         public const float PromptLift = 0.7f;   // 머리 기준 높이 위 (칸) — 말풍선 자리 위쪽
         public const string PromptText = "말 걸기";
         public const float PromptClearance = 0.4f;   // 말 걸기 글자 높이만큼 더 위 (칸)
 
-        /// <summary>머리 위 표시(말풍선 · 말 걸기 글자)의 꼭대기 높이. 안내 화살표는 이보다 위에 놓는다.</summary>
+        /// <summary>머리 위 표시(말풍선)의 꼭대기 높이. 안내 화살표는 이보다 위에 놓는다.</summary>
         public static float BubbleTop(float markerHeight) => markerHeight + PromptLift + PromptClearance;
 
         /// <summary>말풍선의 머리 기준 높이 — 오르내리지 않고 늘 같다.</summary>
         public static float MarkerHeight(float markerHeight) => markerHeight + BubbleLift;
 
-        public static Sprite MarkerSprite(bool isNotice = false) {
-            var talk = FileArt.TalkBubble() ?? WorldArt.Marker();
-            return isNotice ? FileArt.BubbleNotice() ?? talk : talk;
-        }
+        /// <summary>말풍선 그림 — 늘 '!' (없으면 일반 말풍선 그림으로 대신).</summary>
+        public static Sprite MarkerSprite() => FileArt.BubbleNotice() ?? FileArt.TalkBubble() ?? WorldArt.Marker();
 
-        /// <summary>새 소식이 있는 주민은 '!' 말풍선, 아니면 일반 말풍선.</summary>
-        public bool HasNotice {
-            set {
-                hasNotice = value;
-                marker.sprite = MarkerSprite(MarkerIsNotice(hasNotice, false));
-            }
-        }
-
-        /// <summary>말 걸 수 있는 주민은 가까이 가면 '!' 알림 말풍선으로 바뀐다.</summary>
-        public static bool MarkerIsNotice(bool hasNotice, bool isNear) => hasNotice || isNear;
-
-        /// <summary>'!' 는 가까이 가도 사라지지 않는다. 말 걸 게 없는 주민만 "말 걸기" 글자를 쓴다.</summary>
-        public static bool ShowsMarker(bool wants) => wants;
-
-        public static bool ShowsPromptText(bool wants, bool isNear) => isNear && !wants;
+        /// <summary>할 말이 있거나 가까이 가면 '!' 가 뜬다. 가까이 가도 사라지지 않는다.</summary>
+        public static bool ShowsMarker(bool wants, bool isNear) => wants || isNear;
 
         public void SetFrames(Sprite[] newFrames) {
             frames = newFrames;
@@ -106,13 +90,11 @@ namespace Erth.Story {
         private void Update() {
             var g = Game.I;
             body.sprite = frames[Mathf.FloorToInt(Time.time * fps) % frames.Length];
-            near = false;
+            var isNear = false;
             if (g != null && g.Players[0] != null) {
-                near = IsNear(g.Players[0].Position) || (!g.Players[1].Hidden && !g.Players[1].IsAi && IsNear(g.Players[1].Position));
+                isNear = IsNear(g.Players[0].Position) || (!g.Players[1].Hidden && !g.Players[1].IsAi && IsNear(g.Players[1].Position));
             }
-            prompt.gameObject.SetActive(ShowsPromptText(Wants, near));
-            marker.enabled = ShowsMarker(Wants);   // 나타나고 사라질 뿐 움직이지 않는다
-            marker.sprite = MarkerSprite(MarkerIsNotice(hasNotice, near && Wants));
+            marker.enabled = ShowsMarker(Wants, isNear);   // 나타나고 사라질 뿐 움직이지 않는다
         }
     }
 }
