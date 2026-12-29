@@ -33,6 +33,9 @@ namespace Erth.Domain.Service {
         public const int ThanksAffinity = 30;
         public const int FurnitureAffinity = 80;
         public const int ThanksCount = 3;
+        /// <summary>이웃집 건물 id. 집 한 채에 이웃 한 명이 이사 온다.</summary>
+        public const string HouseId = "neighborhouse";
+        public const int HouseAffinity = 10;
 
         // 호감 단계: 처음 만난 사이 → 친구 → 가까운 친구 → 둘도 없는 사이 (각 단계가 시작하는 호감)
         private static readonly int[] StageStarts = { 0, FriendAffinity, 40, 80 };
@@ -120,8 +123,36 @@ namespace Erth.Domain.Service {
             if (!string.IsNullOrEmpty(spec.Perk)) {
                 lines.Add($"이제 나한테서 할 수 있는 것: {spec.Perk}");
             }
-            lines.Add("자주 얘기하고 선물도 주면 더 친해질 수 있을 거야.");
+            lines.Add("마을에 이웃집을 하나 지어 주면 내가 이사 올 수 있어. 부탁해!");
             return lines;
+        }
+
+        /// <summary>집을 기다리는 이웃(마을에 있고 하는 일이 있고 아직 이사 안 함), 표의 차례대로.</summary>
+        private static IEnumerable<NeighborSpec> Waiting(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {
+            return specs.Where(s => !string.IsNullOrEmpty(s.Role) && inVillage.Contains(s.Id) && !state.Of(s.Id).IsHoused);
+        }
+
+        public static int WaitingCount(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {
+            return Waiting(state, specs, inVillage).Count();
+        }
+
+        /// <summary>지금 이사할 이웃. 지은 이웃집이 이사한 이웃 수보다 많을 때만, 기다리는 이웃 중 먼저 온 쪽. 없으면 null.</summary>
+        public static NeighborSpec NextToHouse(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage, int housesBuilt) {
+            int housed = state.Friends.Count(f => f.IsHoused);
+            return housesBuilt > housed ? Waiting(state, specs, inVillage).FirstOrDefault() : null;
+        }
+
+        public static NeighborState MoveIn(NeighborState state, NeighborSpec spec) {
+            var friend = state.Of(spec.Id);
+            return state.With(friend with { IsHoused = true, Affinity = Math.Min(MaxAffinity, friend.Affinity + HouseAffinity) });
+        }
+
+        public static IReadOnlyList<string> MoveInLines(NeighborSpec spec) {
+            return new[] {
+                $"와, 내 집이다! 고마워. 나 {spec.Name}, 오늘부터 여기서 살게.",
+                "창문으로 마을이 다 보여. 이제 진짜 이웃이 된 기분이야.",
+                "집들이는 다음에 할게. 놀러 와, 선물도 환영이야!"
+            };
         }
 
         /// <summary>도착 알림 한 줄. 새로 쓸 수 있는 것이 없으면 null.</summary>

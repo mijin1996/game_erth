@@ -19,6 +19,7 @@ namespace Erth.Data.Dto {
         public bool thanksGot;      // 호감 30 답례를 받았나
         public bool furnitureGot;   // 호감 80 전용 가구를 받았나
         public bool welcomed;       // 마을에 처음 온 도착 장면을 봤나
+        public bool housed;         // 이웃집에 이사했나
     }
 
     [Serializable]

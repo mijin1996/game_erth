@@ -85,8 +85,25 @@ namespace Erth {
             }
         }
 
+        // 이웃집을 짓고 집 없는 이웃이 있으면 한 명이 이사한다 — 호감 +10 (명세 add-neighbor-house)
+        private void UpdateMoveIn() {
+            if (!NeighborsOpen || Dialogue.IsOpen) {
+                return;
+            }
+            var spec = NeighborService.NextToHouse(neighbors, Data.Neighbors, PresentNeighbors(), Village.Count(NeighborService.HouseId));
+            if (spec == null) {
+                return;
+            }
+            neighbors = NeighborService.MoveIn(neighbors, spec);
+            Dialogue.Show(NeighborService.MoveInLines(spec).Select(t => new DialogueLine(spec.Name, t)).ToArray(), null);
+            Hud.Toast($"{spec.Name}이(가) 이웃집에 이사했어요 · 호감 +{NeighborService.HouseAffinity}");
+            Sfx.Play(Erth.Fx.SoundBank.Reward);
+            Save();
+        }
+
         private void UpdateNeighbors() {
             UpdateWelcome();
+            UpdateMoveIn();
             int day = DayNight.Clock.Day;
             if (!NeighborsOpen || announcedNeighborDay == day || Dialogue.IsOpen) {
                 return;
@@ -104,6 +121,10 @@ namespace Erth {
             }
             if (tomorrow != null) {
                 Hud.Toast($"내일은 {tomorrow.Name}의 생일이에요");
+            }
+            int waiting = NeighborService.WaitingCount(neighbors, Data.Neighbors, present);
+            if (waiting > 0) {
+                Hud.Toast($"집을 기다리는 이웃이 {waiting}명 있어요 — 이웃집을 지어 주세요");
             }
             if (!neighbors.IsNewsHeard && PresentSpec(neighbors.News) is NeighborSpec news) {
                 Hud.Toast($"{news.Name}에게 소식이 있어요");

@@ -1170,6 +1170,29 @@
             "range": 0.0,
             "charm": 0,
             "desc": "작물 심기 (24칸)"
+        },
+        {
+            "id": "neighborhouse",
+            "name": "이웃집",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 8
+                },
+                {
+                    "res": "gold",
+                    "amount": 5
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 2,
+            "desc": "이웃이 이사 와요 · 매력 +2"
         }
     ],
     "story": {

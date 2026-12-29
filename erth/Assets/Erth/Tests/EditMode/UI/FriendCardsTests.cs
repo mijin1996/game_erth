@@ -30,11 +30,24 @@ namespace Erth.Tests.UI {
             new[] { "소식" }, 5, null, "상인", "씨앗 · 가구 사기");
 
         [Test]
-        public void 하는_일이_있으면_이름_옆에_붙고_새_소식이_없는_날엔_쓸_수_있는_것을_보여_준다() {
-            var card = FriendCards.Of(Dori, true, NeighborState.None, 7);
+        public void 하는_일이_있으면_이름_옆에_붙고_이사한_뒤_새_소식이_없는_날엔_쓸_수_있는_것을_보여_준다() {
+            var housed = NeighborState.None.With(new Friend("dori", 0, IsHoused: true));
+            var card = FriendCards.Of(Dori, true, housed, 7);
 
             Assert.AreEqual("도리 · 상인", card.Name);
             StringAssert.Contains("씨앗 · 가구 사기", card.NewsLine);
+        }
+
+        [Test]
+        public void 집이_없는_이웃은_소식이_없는_날_이웃집을_지어_달라고_한다() {
+            var card = FriendCards.Of(Dori, true, NeighborState.None, 7);
+
+            StringAssert.Contains("이웃집", card.NewsLine);
+        }
+
+        [Test]
+        public void 하는_일이_없는_이웃은_집_안내가_없다() {
+            StringAssert.DoesNotContain("이웃집", FriendCards.Of(Grandma, true, NeighborState.None, 7).NewsLine);
         }
 
         [Test]

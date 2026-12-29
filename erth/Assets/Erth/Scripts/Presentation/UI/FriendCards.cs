@@ -65,7 +65,7 @@ namespace Erth.UI {
                 StageText = NeighborService.StageName(stage),
                 LikesLine = "좋아하는 것: " + LifeService.NameOf(spec.Likes),
                 BirthdayLine = NeighborService.IsBirthday(spec, day) ? birthday + " · 오늘!" : birthday,
-                NewsLine = News(spec, state, day),
+                NewsLine = News(spec, state, day, friend.IsHoused),
             };
         }
 
@@ -74,19 +74,22 @@ namespace Erth.UI {
             return status == RewardStatus.Got ? "받음" : status == RewardStatus.Ready ? "받을 수 있음" : $"{need}에서";
         }
 
-        private static string News(NeighborSpec spec, NeighborState state, int day) {
+        private static string News(NeighborSpec spec, NeighborState state, int day, bool isHoused) {
             bool isToday = state.News == spec.Id && state.Day == day;
             if (!isToday) {
-                return NoNews(spec);
+                return NoNews(spec, isHoused);
             }
             if (!state.IsNewsHeard) {
                 return "새 소식이 있어요! 말을 걸어 보세요";
             }
-            return spec.News.Count > 0 ? "소식: " + spec.News[day % spec.News.Count] : NoNews(spec);
+            return spec.News.Count > 0 ? "소식: " + spec.News[day % spec.News.Count] : NoNews(spec, isHoused);
         }
 
-        // 소식이 없는 날 빈 자리에는 이 이웃에게서 쓸 수 있는 것을 보여 준다 (카드 줄을 늘리지 않으려고)
-        private static string NoNews(NeighborSpec spec) {
+        // 소식이 없는 날 빈 자리에는 집이 필요하다는 말, 이사한 뒤엔 쓸 수 있는 것을 보여 준다 (카드 줄을 늘리지 않으려고)
+        private static string NoNews(NeighborSpec spec, bool isHoused) {
+            if (!string.IsNullOrEmpty(spec.Role) && !isHoused) {
+                return "집이 필요해요 — 이웃집을 지어 주세요";
+            }
             return string.IsNullOrEmpty(spec.Perk) ? "오늘은 새 소식이 없어요" : "쓸 수 있는 것: " + spec.Perk;
         }
 
