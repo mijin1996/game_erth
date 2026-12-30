@@ -1,0 +1,6 @@
+- [x] 명세 (이 폴더)
+- [x] 테스트 먼저: 탭 순서 · N 배지 · 쪽 넘김 · 잠긴 칸 · 분류 · 격자 자리 (RecordBookTests)
+- [x] 책 틀 도트 그림 `Tools/draw_record_book.py` → `Resources/Art/ui_book_*.png`
+- [x] `RecordBookLayout` · `RecordPages` · `RecordSeen` · `RecordBook` 구현, `Overlays.Record` 연결
+- [x] 씬에 굽기: `EnsureRecord` 가 `Record Book` 을 만들고 `빠진 창 씬에 만들기` 메뉴가 구움
+- [ ] Play 확인 (사용자): 책 모양 · 탭 N · 쪽 넘김 · 닫고 이어하기
