@@ -33,6 +33,9 @@ namespace Erth.Domain.Service {
         public const int ThanksAffinity = 30;
         public const int FurnitureAffinity = 80;
         public const int ThanksCount = 3;
+        /// <summary>이웃집 건물 id. 집 한 채에 이웃 한 명이 이사 온다.</summary>
+        public const string HouseId = "neighborhouse";
+        public const int HouseAffinity = 10;
 
         // 호감 단계: 처음 만난 사이 → 친구 → 가까운 친구 → 둘도 없는 사이 (각 단계가 시작하는 호감)
         private static readonly int[] StageStarts = { 0, FriendAffinity, 40, 80 };
@@ -101,6 +104,60 @@ namespace Erth.Domain.Service {
             int chat = friend.Affinity >= FriendAffinity ? CloseChatAffinity : ChatAffinity;
             int affinity = Math.Min(MaxAffinity, friend.Affinity + chat);
             return new NeighborTalk(state.With(friend with { Affinity = affinity, TalkedDay = day }), null);
+        }
+
+        /// <summary>마을에 나중에 온 이웃(하는 일이 적힌 이웃)의 도착 장면이 남아 있나. 이미 말을 나눴거나 호감이 있는 옛 저장의 이웃은 이미 본 것으로 친다.</summary>
+        public static bool IsWelcomePending(NeighborState state, NeighborSpec spec) {
+            var friend = state.Of(spec.Id);
+            return !string.IsNullOrEmpty(spec.Role) && !friend.IsWelcomed && friend.Affinity == 0 && friend.TalkedDay == 0;
+        }
+
+        public static NeighborState Welcome(NeighborState state, NeighborSpec spec) {
+            return state.With(state.Of(spec.Id) with { IsWelcomed = true });
+        }
+
+        /// <summary>도착 대사: 인사 · 쓸 수 있는 것(있을 때만) · 친해지자는 말.</summary>
+        public static IReadOnlyList<string> WelcomeLines(NeighborSpec spec) {
+            var lines = new List<string>();
+            lines.Add($"안녕, 나는 {spec.Name}. {spec.Role}이야. 오늘부터 이 마을에서 살게 됐어!");
+            if (!string.IsNullOrEmpty(spec.Perk)) {
+                lines.Add($"이제 나한테서 할 수 있는 것: {spec.Perk}");
+            }
+            lines.Add("마을에 이웃집을 하나 지어 주면 내가 이사 올 수 있어. 부탁해!");
+            return lines;
+        }
+
+        /// <summary>집을 기다리는 이웃(마을에 있고 하는 일이 있고 아직 이사 안 함), 표의 차례대로.</summary>
+        private static IEnumerable<NeighborSpec> Waiting(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {
+            return specs.Where(s => !string.IsNullOrEmpty(s.Role) && inVillage.Contains(s.Id) && !state.Of(s.Id).IsHoused);
+        }
+
+        public static int WaitingCount(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage) {
+            return Waiting(state, specs, inVillage).Count();
+        }
+
+        /// <summary>지금 이사할 이웃. 지은 이웃집이 이사한 이웃 수보다 많을 때만, 기다리는 이웃 중 먼저 온 쪽. 없으면 null.</summary>
+        public static NeighborSpec NextToHouse(NeighborState state, IReadOnlyList<NeighborSpec> specs, IReadOnlyCollection<string> inVillage, int housesBuilt) {
+            int housed = state.Friends.Count(f => f.IsHoused);
+            return housesBuilt > housed ? Waiting(state, specs, inVillage).FirstOrDefault() : null;
+        }
+
+        public static NeighborState MoveIn(NeighborState state, NeighborSpec spec) {
+            var friend = state.Of(spec.Id);
+            return state.With(friend with { IsHoused = true, Affinity = Math.Min(MaxAffinity, friend.Affinity + HouseAffinity) });
+        }
+
+        public static IReadOnlyList<string> MoveInLines(NeighborSpec spec) {
+            return new[] {
+                $"와, 내 집이다! 고마워. 나 {spec.Name}, 오늘부터 여기서 살게.",
+                "창문으로 마을이 다 보여. 이제 진짜 이웃이 된 기분이야.",
+                "집들이는 다음에 할게. 놀러 와, 선물도 환영이야!"
+            };
+        }
+
+        /// <summary>도착 알림 한 줄. 새로 쓸 수 있는 것이 없으면 null.</summary>
+        public static string PerkToast(NeighborSpec spec) {
+            return string.IsNullOrEmpty(spec.Perk) ? null : $"새 이웃 {spec.Name} — {spec.Perk}";
         }
 
         public static RewardStatus ThanksStatus(Friend friend) {

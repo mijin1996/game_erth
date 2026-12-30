@@ -501,6 +501,38 @@ def fence():
     return p
 
 
+# ---------- 이웃집 (이웃이 이사 오는 작은 집, 1단계뿐) ----------
+def neighborhouse():
+    p = Canvas(32, 40)
+    wall, shade = "#f1e3c6", "#d9c7a0"
+    roof, roofdk = "#3a8f9b", "#2b6f7a"
+    p.r(4, 22, 24, 17, wall)
+    p.r(4, 22, 24, 1, shade)                       # 처마 그림자
+    p.r(2, 17, 28, 5, roof)
+    p.r(2, 21, 28, 1, roofdk)
+    p.r(6, 12, 20, 5, roof)
+    p.r(10, 8, 12, 5, "#4aa5b1")
+    for x in range(4, 29, 4):                      # 기와 줄
+        p.r(x, 18, 1, 2, roofdk)
+    p.r(22, 5, 4, 8, "#9b6a4a")                    # 굴뚝 + 연기
+    p.r(21, 4, 6, 2, "#6e4a33")
+    p.r(23, 1, 2, 2, "#e6e9ee")
+    p.r(25, 0, 2, 1, "#cfd4db")
+    p.r(7, 26, 6, 6, GOLD)                         # 불 켠 창
+    p.r(9, 26, 1, 6, wall)
+    p.r(7, 29, 6, 1, wall)
+    p.r(6, 32, 8, 2, "#3c9a4c")                    # 꽃 상자
+    p.pts("#ff6b9a", (7, 31), (10, 31), (12, 31))
+    p.r(17, 28, 7, 11, "#c0553a")                  # 빨간 문
+    p.r(17, 28, 7, 1, "#d9694d")
+    p.px(22, 34, GOLD)
+    p.r(16, 39, 9, 1, "#9aa3ad")                   # 문 앞 돌계단
+    p.r(27, 31, 1, 8, "#6b4423")                   # 우편함 기둥
+    p.r(26, 29, 4, 3, "#e8432f")
+    p.px(29, 28, GOLD)                             # 깃발: 새 이웃이 기다리는 집
+    return p
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, fn in (("house", house), ("shop", shop), ("smith", smith), ("tower", tower), ("spring", spring),
@@ -513,6 +545,7 @@ def main():
     lamp().save("b_lamp_1")
     flag().save("b_flag_1")
     fence().save("b_fence_1")
+    neighborhouse().save("b_neighborhouse_1")
 
 
 if __name__ == "__main__":

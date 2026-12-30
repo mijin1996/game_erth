@@ -65,7 +65,45 @@ namespace Erth {
             return NeighborsOpen && PresentNeighbors().Contains(id) ? Data.Neighbors.First(n => n.Id == id) : null;
         }
 
+        // 마을에 새로 온 이웃의 도착 장면 — 한 번에 한 명, 다른 대사가 끝난 뒤 (명세 add-resident-arrival)
+        private void UpdateWelcome() {
+            if (!NeighborsOpen || Dialogue.IsOpen) {
+                return;
+            }
+            foreach (var spec in Data.Neighbors.Where(n => IsNeighborHome(n.Id))) {
+                if (!NeighborService.IsWelcomePending(neighbors, spec)) {
+                    continue;
+                }
+                neighbors = NeighborService.Welcome(neighbors, spec);
+                Dialogue.Show(NeighborService.WelcomeLines(spec).Select(t => new DialogueLine(spec.Name, t)).ToArray(), null);
+                if (NeighborService.PerkToast(spec) is string perk) {
+                    Hud.Toast(perk);
+                }
+                Sfx.Play(Erth.Fx.SoundBank.Reward);
+                Save();
+                return;
+            }
+        }
+
+        // 이웃집을 짓고 집 없는 이웃이 있으면 한 명이 이사한다 — 호감 +10 (명세 add-neighbor-house)
+        private void UpdateMoveIn() {
+            if (!NeighborsOpen || Dialogue.IsOpen) {
+                return;
+            }
+            var spec = NeighborService.NextToHouse(neighbors, Data.Neighbors, PresentNeighbors(), Village.Count(NeighborService.HouseId));
+            if (spec == null) {
+                return;
+            }
+            neighbors = NeighborService.MoveIn(neighbors, spec);
+            Dialogue.Show(NeighborService.MoveInLines(spec).Select(t => new DialogueLine(spec.Name, t)).ToArray(), null);
+            Hud.Toast($"{spec.Name}이(가) 이웃집에 이사했어요 · 호감 +{NeighborService.HouseAffinity}");
+            Sfx.Play(Erth.Fx.SoundBank.Reward);
+            Save();
+        }
+
         private void UpdateNeighbors() {
+            UpdateWelcome();
+            UpdateMoveIn();
             int day = DayNight.Clock.Day;
             if (!NeighborsOpen || announcedNeighborDay == day || Dialogue.IsOpen) {
                 return;
@@ -83,6 +121,10 @@ namespace Erth {
             }
             if (tomorrow != null) {
                 Hud.Toast($"내일은 {tomorrow.Name}의 생일이에요");
+            }
+            int waiting = NeighborService.WaitingCount(neighbors, Data.Neighbors, present);
+            if (waiting > 0) {
+                Hud.Toast($"집을 기다리는 이웃이 {waiting}명 있어요 — 이웃집을 지어 주세요");
             }
             if (!neighbors.IsNewsHeard && PresentSpec(neighbors.News) is NeighborSpec news) {
                 Hud.Toast($"{news.Name}에게 소식이 있어요");

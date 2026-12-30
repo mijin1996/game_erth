@@ -245,6 +245,8 @@ namespace Erth.Data.Dto {
         public int thanksGold;
         public string clothesPart;
         public int clothesIndex;
+        public string role;   // 하는 일 (없으면 빈 글)
+        public string perk;   // 이 주민이 와서 새로 쓸 수 있게 되는 것 (없으면 빈 글)
     }
 
     [Serializable]

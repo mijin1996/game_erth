@@ -52,7 +52,7 @@ namespace Erth.Data.Mapper {
         // 주민 칸이 없는 옛 저장은 호감 0 에서
         private static NeighborState NeighborsFrom(SaveDto d) {
             var friends = (d.friends ?? Array.Empty<FriendDto>())
-                .Select(f => new Friend(f.id, f.affinity, f.talkedDay, f.giftDay, f.birthdayGifted, f.thanksGot, f.furnitureGot)).ToArray();
+                .Select(f => new Friend(f.id, f.affinity, f.talkedDay, f.giftDay, f.birthdayGifted, f.thanksGot, f.furnitureGot, f.welcomed, f.housed)).ToArray();
             return new NeighborState(d.newsDay, string.IsNullOrEmpty(d.news) ? null : d.news, d.newsHeard, friends);
         }
 
@@ -270,7 +270,7 @@ namespace Erth.Data.Mapper {
                 newsHeard = s.Neighbors?.IsNewsHeard ?? false,
                 friends = (s.Neighbors ?? NeighborState.None).Friends.Select(f => new FriendDto {
                     id = f.Id, affinity = f.Affinity, talkedDay = f.TalkedDay, giftDay = f.GiftDay, birthdayGifted = f.IsBirthdayGifted,
-                    thanksGot = f.IsThanksGot, furnitureGot = f.IsFurnitureGot
+                    thanksGot = f.IsThanksGot, furnitureGot = f.IsFurnitureGot, welcomed = f.IsWelcomed, housed = f.IsHoused
                 }).ToArray(),
                 eventDay = s.Event?.Day ?? 0,
                 eventKind = (int)(s.Event?.Kind ?? DailyEventKind.None),

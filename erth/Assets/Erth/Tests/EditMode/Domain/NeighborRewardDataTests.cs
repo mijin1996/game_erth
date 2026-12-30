@@ -19,6 +19,17 @@ namespace Erth.Tests {
         }
 
         [Test]
+        public void 나중에_오는_주민은_하는_일이_있고_처음부터_있던_주민은_비어_있다() {
+            foreach (var id in new[] { "sue", "sora", "dori", "mori", "ruru", "con", "pipi", "dudu", "byeol" }) {
+                Assert.IsNotEmpty(Config.Neighbors.First(n => n.Id == id).Role, id);
+            }
+            foreach (var id in new[] { "grandma", "bori", "momo" }) {
+                Assert.IsEmpty(Config.Neighbors.First(n => n.Id == id).Role, id);
+            }
+            Assert.AreEqual("씨앗 · 가구 사기", Config.Neighbors.First(n => n.Id == "dori").Perk);
+        }
+
+        [Test]
         public void 주민마다_전용_가구가_정확히_하나_있고_만들_값이_없다() {
             foreach (var n in Config.Neighbors) {
                 var gifts = Config.Furniture.Where(f => f.GiftOf == n.Id).ToList();

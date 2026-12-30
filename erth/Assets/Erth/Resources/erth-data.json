@@ -301,7 +301,9 @@
             ],
             "thanksGold": 5,
             "clothesPart": "Top",
-            "clothesIndex": 2
+            "clothesIndex": 2,
+            "role": "",
+            "perk": ""
         },
         {
             "id": "bori",
@@ -316,7 +318,9 @@
             ],
             "thanksGold": 5,
             "clothesPart": "Hat",
-            "clothesIndex": 1
+            "clothesIndex": 1,
+            "role": "",
+            "perk": ""
         },
         {
             "id": "momo",
@@ -331,7 +335,9 @@
             ],
             "thanksGold": 5,
             "clothesPart": "Eyes",
-            "clothesIndex": 2
+            "clothesIndex": 2,
+            "role": "",
+            "perk": ""
         },
         {
             "id": "sue",
@@ -346,7 +352,9 @@
             ],
             "thanksGold": 5,
             "clothesPart": "Top",
-            "clothesIndex": 3
+            "clothesIndex": 3,
+            "role": "낚시꾼",
+            "perk": ""
         },
         {
             "id": "sora",
@@ -361,7 +369,9 @@
             ],
             "thanksGold": 5,
             "clothesPart": "Top",
-            "clothesIndex": 1
+            "clothesIndex": 1,
+            "role": "나루터지기",
+            "perk": ""
         },
         {
             "id": "dori",
@@ -376,7 +386,9 @@
             ],
             "thanksGold": 6,
             "clothesPart": "Hat",
-            "clothesIndex": 2
+            "clothesIndex": 2,
+            "role": "상인",
+            "perk": "씨앗 · 가구 사기"
         },
         {
             "id": "mori",
@@ -391,7 +403,9 @@
             ],
             "thanksGold": 6,
             "clothesPart": "Accessory",
-            "clothesIndex": 1
+            "clothesIndex": 1,
+            "role": "목수",
+            "perk": ""
         },
         {
             "id": "ruru",
@@ -406,7 +420,9 @@
             ],
             "thanksGold": 6,
             "clothesPart": "Accessory",
-            "clothesIndex": 2
+            "clothesIndex": 2,
+            "role": "재봉사",
+            "perk": "옷 맞추기 · 염색"
         },
         {
             "id": "con",
@@ -421,7 +437,9 @@
             ],
             "thanksGold": 7,
             "clothesPart": "Hat",
-            "clothesIndex": 3
+            "clothesIndex": 3,
+            "role": "화가",
+            "perk": "말을 걸어 무늬 바꾸기"
         },
         {
             "id": "pipi",
@@ -436,7 +454,9 @@
             ],
             "thanksGold": 7,
             "clothesPart": "Accessory",
-            "clothesIndex": 3
+            "clothesIndex": 3,
+            "role": "악사",
+            "perk": ""
         },
         {
             "id": "dudu",
@@ -451,7 +471,9 @@
             ],
             "thanksGold": 7,
             "clothesPart": "Hat",
-            "clothesIndex": 4
+            "clothesIndex": 4,
+            "role": "농부",
+            "perk": ""
         },
         {
             "id": "byeol",
@@ -466,7 +488,9 @@
             ],
             "thanksGold": 7,
             "clothesPart": "Eyes",
-            "clothesIndex": 1
+            "clothesIndex": 1,
+            "role": "학자",
+            "perk": ""
         }
     ],
     "version": 2,
@@ -1146,6 +1170,29 @@
             "range": 0.0,
             "charm": 0,
             "desc": "작물 심기 (24칸)"
+        },
+        {
+            "id": "neighborhouse",
+            "name": "이웃집",
+            "size": 2,
+            "cost": [
+                {
+                    "res": "wood",
+                    "amount": 8
+                },
+                {
+                    "res": "gold",
+                    "amount": 5
+                }
+            ],
+            "maxLevel": 1,
+            "effect": "deco",
+            "produces": "",
+            "value": 0.0,
+            "interval": 0.0,
+            "range": 0.0,
+            "charm": 2,
+            "desc": "이웃이 이사 와요 · 매력 +2"
         }
     ],
     "story": {
