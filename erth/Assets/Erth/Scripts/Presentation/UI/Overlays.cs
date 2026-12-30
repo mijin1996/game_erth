@@ -703,7 +703,6 @@ namespace Erth.UI {
         public void HideAll() {
             if (IsRecordOpen) {
                 CloseRecord();
-                recordTabs.Hide();
             }
             settings.SetActive(false);
             if (clear.activeSelf) {
