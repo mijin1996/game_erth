@@ -15,7 +15,7 @@ namespace Erth.UI {
 
     /// <summary>왼쪽 쪽의 칸 하나 (격자 칸이거나 목록 줄).</summary>
     public sealed class BookTile {
-        public string Label = "";      // 못 얻은 칸은 "?"
+        public string Label = "";      // 못 얻은 칸은 비워 두고 자물쇠 그림을 보인다
         public string Hint = "";       // 얻는 곳 · 진행 한 줄
         public bool IsLocked, IsMarked, IsNow;
         public ItemId? Item;
@@ -66,22 +66,22 @@ namespace Erth.UI {
 
     /// <summary>탭별 책 내용을 만든다. 게임 상태는 읽기만 하고 규칙은 Domain 서비스에서 가져온다 (카드 글은 CodexCards 를 그대로 쓴다).</summary>
     public static class RecordPages {
-        public const string Unknown = "???";
-        public const string Mark = "?";
-        private static readonly string[] CollectionChips = { "작물", "요리", "물고기", "기념 · 재료" };
+        public const string UnknownTitle = "아직 몰라요";   // 못 얻은 칸의 이름 자리 — 칸에는 자물쇠 그림이 뜬다
+        private static readonly string[] CollectionChips = { "작물", "요리", "물고기", "기타" };
         private static readonly int[] CollectionStart = { 0, 8, 13, 22 };   // CodexCards.Collection 순서: 작물 8 · 요리 5 · 물고기 9 · 기념 4
 
         private static BookTile FromCard(CodexCard card, string kind) {
             var tile = new BookTile {
-                Label = card.IsLocked ? Mark : card.Title,
+                Label = card.IsLocked ? "" : card.Title,
                 Hint = card.Line,
                 IsLocked = card.IsLocked,
                 Item = card.Item,
                 AccentHex = card.AccentHex,
             };
-            string[] parts = card.IsLocked ? new[] { card.Line } : card.Line.Split(new[] { " · " }, StringSplitOptions.RemoveEmptyEntries);
+            // 수집은 "밭 · 봄" 한 줄 그대로, 마법은 "설명 · 마나" 를 줄로 나눈다
+            string[] parts = card.IsLocked || kind.Length > 0 ? new[] { card.Line } : card.Line.Split(new[] { " · " }, StringSplitOptions.RemoveEmptyEntries);
             tile.Detail = new BookDetail {
-                Title = card.IsLocked ? Unknown : card.Title,
+                Title = card.IsLocked ? UnknownTitle : card.Title,
                 Lines = kind.Length == 0 ? parts : new[] { kind }.Concat(parts).ToArray(),
                 NoteTitle = card.IsLocked ? "얻으면" : "",
                 Note = card.IsLocked ? "이름과 그림이 보여요" : "",
@@ -178,7 +178,8 @@ namespace Erth.UI {
                 bool isFocus = i == focus;
                 var id = i == 0 ? (TalentId?)null : (TalentId)(i - 1);
                 tiles[i] = new BookTile {
-                    Label = TalentScreen.CellText(state, i), IsMarked = isFocus, Talent = id,
+                    Label = id == null ? "주력 없음" : $"{GrowthService.NameOf(id.Value)}  Lv {GrowthService.TalentLevel(state, id.Value)}",
+                    Hint = isFocus && id != null ? "주력 재능" : "", IsMarked = isFocus, Talent = id,
                     Detail = new BookDetail {
                         Title = id == null ? "주력 없음" : GrowthService.NameOf(id.Value),
                         Lines = id == null ? new[] { "경험이 재능마다 따로 쌓여요" } : new[] { $"Lv {GrowthService.TalentLevel(state, id.Value)}", isFocus ? "주력 재능" : "" },

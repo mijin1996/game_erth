@@ -53,6 +53,9 @@ namespace Erth.UI {
             for (int i = 0; i < book.Chips.Length; i++) {
                 int chip = i;
                 book.Chips[i].onClick.AddListener(() => {
+                    if (!IsRecordOpen) {
+                        return;
+                    }
                     bookState.SelectChip(chip);
                     RefreshRecord(true);
                 });
@@ -60,15 +63,24 @@ namespace Erth.UI {
             for (int i = 0; i < book.Cells.Length; i++) {
                 int slot = i;
                 book.Cells[i].onClick.AddListener(() => {
+                    if (!IsRecordOpen) {
+                        return;
+                    }
                     bookState.Selected = bookState.Page * RecordBookLayout.PerPage(bookPage.Columns) + slot;
                     ApplyRecordSelection();
                 });
             }
             book.Prev.onClick.AddListener(() => {
+                if (!IsRecordOpen) {
+                    return;
+                }
                 bookState.PrevPage(RecordBookLayout.PerPage(bookPage.Columns));
                 RefreshRecord(false);
             });
             book.Next.onClick.AddListener(() => {
+                if (!IsRecordOpen) {
+                    return;
+                }
                 int perPage = RecordBookLayout.PerPage(bookPage.Columns);
                 bookState.NextPage(bookPage.Tiles.Length, perPage);
                 RefreshRecord(false);

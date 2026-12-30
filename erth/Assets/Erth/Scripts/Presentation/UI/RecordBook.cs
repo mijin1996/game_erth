@@ -286,20 +286,21 @@ namespace Erth.UI {
             var labelText = label.GetComponent<Text>();
             var hintText = hint.GetComponent<Text>();
             labelText.text = tile.Label;
-            labelText.color = tile.IsLocked && tile.Label == RecordPages.Mark ? Shade : Ink;
+            labelText.color = Ink;
             hintText.text = isList ? tile.Hint : tile.IsLocked ? tile.ShortHint : "";
             hintText.color = Shade;
             check.gameObject.SetActive(tile.IsMarked);
             var sprite = IconOf(tile);
-            icon.gameObject.SetActive(!tile.IsLocked && (sprite != null || tile.AccentHex.Length > 0));
+            icon.gameObject.SetActive(sprite != null || tile.AccentHex.Length > 0);
             var iconImage = icon.GetComponent<Image>();
             iconImage.sprite = sprite;
-            iconImage.color = sprite != null ? (tile.IsLocked ? new Color(0.17f, 0.1f, 0.05f, 1f) : Color.white) : tile.AccentHex.Length > 0 ? (Color)Pal.Hex(tile.AccentHex) : Color.white;
+            iconImage.color = sprite != null ? Color.white : tile.AccentHex.Length > 0 ? (Color)Pal.Hex(tile.AccentHex) : Color.white;
             float w = rect.width, h = rect.height;
             if (isList) {
                 Set(icon, new Rect(6f, 5f, 20f, 20f), box);
-                Set(label, new Rect(32f, 2f, w - 56f, 16f), box);
-                Set(hint, new Rect(32f, 16f, w - 44f, 12f), box);
+                float x = icon.gameObject.activeSelf ? 32f : 10f;   // 그림이 없으면 글을 왼쪽에 붙인다
+                Set(label, new Rect(x, 2f, w - x - 24f, 16f), box);
+                Set(hint, new Rect(x, 16f, w - x - 12f, 12f), box);
                 labelText.alignment = TextAnchor.MiddleLeft;
                 labelText.fontSize = UiType.Name;
                 hintText.alignment = TextAnchor.MiddleLeft;
@@ -307,19 +308,18 @@ namespace Erth.UI {
                 bool hasBar = tile.Ratio >= 0f;
                 bar.gameObject.SetActive(hasBar);
                 if (hasBar) {
-                    Set(bar, new Rect(32f, h - 6f, w - 44f, 3f), box);
+                    Set(bar, new Rect(x, h - 6f, w - x - 12f, 3f), box);
                     var fill = (RectTransform)bar.Find("Fill");
                     fill.anchorMin = Vector2.zero;
                     fill.anchorMax = new Vector2(Mathf.Clamp01(tile.Ratio), 1f);
                     fill.offsetMin = fill.offsetMax = Vector2.zero;
                 }
             } else {
-                bool question = tile.IsLocked;
                 Set(icon, new Rect(10f, 4f, 20f, 20f), box);
-                Set(label, question ? new Rect(0f, 4f, w, 18f) : new Rect(0f, 26f, w, 14f), box);
-                Set(hint, new Rect(0f, 25f, w, 14f), box);
+                Set(label, new Rect(0f, 26f, w, 14f), box);
+                Set(hint, new Rect(0f, 26f, w, 14f), box);
                 labelText.alignment = TextAnchor.MiddleCenter;
-                labelText.fontSize = question ? UiType.Name : UiType.Caption;
+                labelText.fontSize = UiType.Caption;
                 hintText.alignment = TextAnchor.MiddleCenter;
                 Set(check, new Rect(w - 14f, 1f, 13f, 13f), box);
                 bar.gameObject.SetActive(false);
@@ -335,6 +335,9 @@ namespace Erth.UI {
         }
 
         private static Sprite IconOf(BookTile tile) {
+            if (tile.IsLocked) {
+                return WorldArt.Lock();   // 못 얻은 칸은 그림 대신 자물쇠
+            }
             if (tile.Item != null) {
                 return WorldArt.Item(tile.Item.Value);
             }
@@ -353,10 +356,9 @@ namespace Erth.UI {
             noteBox.gameObject.SetActive(d.Note.Length > 0 || d.NoteTitle.Length > 0);
             var sprite = tile != null ? IconOf(tile) ?? TabArt(content.Tab) : null;
             picture.gameObject.SetActive(has);
-            pictureIcon.gameObject.SetActive(has && (sprite != null || tile.AccentHex.Length > 0 && !tile.IsLocked));
+            pictureIcon.gameObject.SetActive(has && (sprite != null || tile.AccentHex.Length > 0));
             pictureIcon.sprite = sprite;
-            pictureIcon.color = sprite != null ? (tile != null && tile.IsLocked ? new Color(0.17f, 0.1f, 0.05f, 1f) : Color.white)
-                : tile != null && tile.AccentHex.Length > 0 ? (Color)Pal.Hex(tile.AccentHex) : Color.white;
+            pictureIcon.color = sprite != null ? Color.white : tile != null && tile.AccentHex.Length > 0 ? (Color)Pal.Hex(tile.AccentHex) : Color.white;
         }
 
         // 그림이 따로 없는 탭(이야기 · 목표 · 재능 없음)은 메뉴 카드 그림을 큰 그림 자리에

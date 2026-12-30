@@ -157,20 +157,21 @@ namespace Erth.Tests.UI {
 
         [Test]
         public void 수집_분류는_작물_요리_물고기_기념이고_칸_수는_8_5_9_8이다() {
-            Assert.AreEqual(new[] { "작물", "요리", "물고기", "기념 · 재료" }, RecordPages.Collection(0, 0, ForgeState.None, 0).Chips);
+            Assert.AreEqual(new[] { "작물", "요리", "물고기", "기타" }, RecordPages.Collection(0, 0, ForgeState.None, 0).Chips);
             var counts = Enumerable.Range(0, 4).Select(c => RecordPages.Collection(0, 0, ForgeState.None, c).Tiles.Length).ToArray();
             Assert.AreEqual(new[] { 8, 5, 9, 8 }, counts);
         }
 
         [Test]
-        public void 못_얻은_수집_칸은_물음표와_얻는_곳만_보이고_오른쪽_쪽에도_이름을_가린다() {
+        public void 못_얻은_수집_칸은_이름을_비우고_얻는_곳만_보이며_오른쪽_쪽에도_이름을_가린다() {
             var page = RecordPages.Collection(0, 0, ForgeState.None, 0);
 
             foreach (var tile in page.Tiles) {
                 Assert.IsTrue(tile.IsLocked);
-                Assert.AreEqual("?", tile.Label);
+                Assert.IsEmpty(tile.Label, "이름은 가린다 (칸에는 자물쇠 그림)");
                 Assert.IsNotEmpty(tile.Hint);
-                Assert.AreEqual("???", tile.Detail.Title);
+                Assert.AreEqual(RecordPages.UnknownTitle, tile.Detail.Title);
+                StringAssert.DoesNotContain("?", tile.Detail.Title);
                 CollectionAssert.Contains(tile.Detail.Lines, tile.Hint);
             }
         }
@@ -188,7 +189,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 기념_재료_분류는_야간_재료_네_칸이_뒤에_붙는다() {
+        public void 기타_분류는_야간_재료_네_칸이_뒤에_붙는다() {
             var forge = ForgeState.None.WithMaterial(0, 2);
             var page = RecordPages.Collection(0, 1, forge, 3);
 
@@ -217,7 +218,7 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(new[] { "속성", "조합" }, spells.Chips);
             Assert.AreEqual("불꽃", spells.Tiles[0].Label);
             Assert.IsTrue(spells.Tiles[1].IsLocked);
-            Assert.AreEqual("?", spells.Tiles[1].Label);
+            Assert.IsEmpty(spells.Tiles[1].Label);
             Assert.AreEqual(1, mixes.Tiles.Length);
             Assert.AreEqual("불길", mixes.Tiles[0].Label);
             Assert.AreEqual(1, spells.FoundCount, "배운 속성 1 + 찾은 조합 0");
@@ -300,7 +301,7 @@ namespace Erth.Tests.UI {
 
         private static BookPage PageOf(int tiles, int columns = 5, int chips = 0) {
             var page = new BookPage { Tab = RecordTab.Collection, Title = "수집 도감", CountText = "1 / " + tiles, Columns = columns, Chips = Enumerable.Range(0, chips).Select(i => "분류" + i).ToArray() };
-            page.Tiles = Enumerable.Range(0, tiles).Select(i => new BookTile { Label = i % 2 == 1 ? "?" : "칸" + i, IsLocked = i % 2 == 1, Detail = new BookDetail { Title = "이름" + i, Lines = new[] { "줄" + i } } }).ToArray();
+            page.Tiles = Enumerable.Range(0, tiles).Select(i => new BookTile { Label = i % 2 == 1 ? "" : "칸" + i, IsLocked = i % 2 == 1, Detail = new BookDetail { Title = "이름" + i, Lines = new[] { "줄" + i } } }).ToArray();
             return page;
         }
 
@@ -361,7 +362,7 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 잠긴_칸은_물음표를_보이고_고른_칸의_내용이_오른쪽_쪽에_뜬다() {
+        public void 잠긴_칸은_자물쇠를_보이고_고른_칸의_내용이_오른쪽_쪽에_뜬다() {
             WithBook((book, canvas) => {
                 var state = new RecordBookState();
                 state.SelectTab(RecordTab.Collection);
@@ -369,7 +370,9 @@ namespace Erth.Tests.UI {
 
                 book.Show(PageOf(3), state, new bool[5]);
 
-                Assert.AreEqual("?", book.Cells[1].GetComponentInChildren<Text>().text);
+                Assert.IsEmpty(book.Cells[1].GetComponentInChildren<Text>().text);
+                Assert.IsTrue(book.Cells[1].transform.Find("Icon").gameObject.activeSelf, "자물쇠 그림");
+                Assert.IsFalse(book.Cells[0].transform.Find("Icon").gameObject.activeSelf, "그림 없는 얻은 칸");
                 Assert.AreEqual("칸0", book.Cells[0].GetComponentInChildren<Text>().text);
                 Assert.AreEqual("이름1", book.DetailTitle.text);
                 StringAssert.Contains("줄1", book.DetailLines.text);

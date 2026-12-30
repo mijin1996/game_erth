@@ -76,12 +76,14 @@
 |---|---|
 | 수치 · 대사 · 건물 · 마법 · 마을 단계 · 칭호 · 편지 문장 | `GameBootstrap` 인스펙터 또는 메뉴 **erth → 데이터 편집기** (파일 `Assets/Erth/Resources/erth-data.json`) |
 | 맵 배치 · 나무 · 바위 · 시작 위치 | 플레이 씬 `MapPreview` 표식 · `PlayerSlot` (README 플레이 씬 구성) |
+| 기록 창 (이야기 · 목표 · 수집 · 마법 · 재능) | 씬 `Record Book` · `Scripts/Presentation/UI/RecordBook*.cs` · `RecordPages.cs` · `Overlays.Record.cs` |
 | 타이틀 · 캐릭터 만들기 화면 | `Title` · `Character` 씬 오브젝트 (만드는 코드 `Editor/FlowScenesStep`, 단계 `UI/CreatorSteps`) |
 | 씬 순서 · 씬 사이 전달 | `Editor/BuildSettingsStep` · `Bootstrap/GameSession` |
 | 카메라 · 타격감 · 기기 · UI 크기 | `Main Camera` 의 `Camera Rig` · `GameBootstrap` 인스펙터 |
 | UI 색 · 모양 · 버튼 그림 · 글꼴 | `Assets/Erth/Settings/UiTheme.asset` · `Assets/Erth/Fonts` (갈무리, OFL) |
 | 하이어라키 이름 | `Scripts/Presentation/Bootstrap/SceneNames.cs` |
 | 데이터 모양 (새 항목 추가) | `Scripts/Data/Dto` · `Mapper` + 웹 `DEFAULT_DATA` |
+| 기록 창(책) 틀 · 탭 · 칸 그림 (`ui_book_*.png`) | `Tools/draw_record_book.py` 를 고쳐 `python Tools/draw_record_book.py` 로 다시 그린다 (책 모양 · 자리는 `RecordBookLayout`, 탭마다의 내용은 `RecordPages`) |
 | 마을 건물 그림 (`b_*.png`) | `Tools/draw_buildings.py` 를 고쳐 `python Tools/draw_buildings.py` 로 다시 그린다 (손으로 그린 도트, 레벨별 모양) |
 | 그림 · 소리 | `Resources/Art/*.png` · `Resources/Audio/*.wav` → 없으면 **erth → Bake Art & Sound** · 원본 자료는 상위 `erth 에셋/` (Unity 안 복사본 `Assets/Erth/SourceAssets`) |
 | 웹 미리보기 | 상위 폴더 `erth 웹 플레이 — 1권 숲의 이야기.html` (같은 JSON 모양) |
