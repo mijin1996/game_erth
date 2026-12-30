@@ -143,6 +143,7 @@ namespace Erth.UI {
             EnsureLvArrow();
             PlaceObjective();   // 묶음으로 옮기면 기준점이 바뀌어 '안 옮긴 창'을 못 알아보니, 먼저 ! 자리에 둔다
             EnsureGroups();
+            HudWood.SkinAll(this, null);   // 새로 만드는 HUD 는 나무 틀 (씬에 놓인 HUD 는 메뉴가 입혀 둔다)
         }
 
         /// <summary>끝낸 목표를 넘겨 보는 &lt; &gt;. 없을 때만 더한다.</summary>
@@ -758,7 +759,13 @@ namespace Erth.UI {
             bossBar.SetActive(false);
             FitOneLine(questText);
             objectiveWidth = ((RectTransform)questTitle.transform.parent).sizeDelta.x;
+            clockColor = clock.color;   // 씬에서 정한 평소 글자색 (종이 위면 갈색)
         }
+
+        private Color clockColor;
+
+        // 글자가 나무 틀(크림 종이) 창 위에 있는가 — 그러면 글자색을 종이 위 색으로 쓴다
+        private static bool IsOnPaper(Component c) => HudWood.IsSkinned(c.GetComponentInParent<Image>(true));
 
         /// <summary>목표 창 배경: 폭은 하이어라키 값 그대로 고정, 긴 글은 줄바꿈으로 높이만 늘어난다 (글이 잘리지 않는다).</summary>
         public static void FitObjective(RectTransform box, Text title, Text body, float maxWidth, float buttons) {
@@ -846,7 +853,7 @@ namespace Erth.UI {
             }
             bool isRead = g.IsLetterRead;
             letterRowText.text = LetterRowText(g.LetterHeading, isRead);
-            letterRowText.color = isRead ? UiKit.Paper : UiKit.Gold;
+            letterRowText.color = HudWood.Readable(isRead ? UiKit.Paper : UiKit.Gold, IsOnPaper(letterRowText));
             var rect = (RectTransform)letterRow.transform;
             rect.anchoredPosition = new Vector2(0f, -LetterRowY(requestRows));
         }
@@ -895,7 +902,7 @@ namespace Erth.UI {
                 var slot = r.Slots[i];
                 var spec = DailyRequestService.SpecOf(slot.Kind);
                 requestRows[i].text = slot.IsDone ? $"완료  {spec.Label}" : $"{spec.Label}  {slot.Progress}/{spec.Target}  (+{spec.Reward})";
-                requestRows[i].color = slot.IsDone ? UiKit.Good : UiKit.Paper;
+                requestRows[i].color = HudWood.Readable(slot.IsDone ? UiKit.Good : UiKit.Paper, IsOnPaper(requestRows[i]));
             }
         }
 
@@ -1104,7 +1111,7 @@ namespace Erth.UI {
             int until = SeasonEventService.DaysUntilEvent(dn.Clock.Day);
             eventText.text = until == 0 ? "오늘 행사!" : $"행사까지 {until}일";
             bool alert = g.InvasionUnlocked && (g.Phase == DayPhase.Dusk || g.Phase == DayPhase.Night);
-            clock.color = alert ? UiKit.Bad : UiKit.Paper;
+            clock.color = alert ? HudWood.Readable(UiKit.Bad, IsOnPaper(clock)) : clockColor;
             if (g.Invasion.IsActive) {
                 clock.text += $" · 침공 {g.Invasion.WaveNumber}/{g.Invasion.TotalWaves}";
             } else if (alert && g.Phase == DayPhase.Dusk) {
@@ -1224,6 +1231,7 @@ namespace Erth.UI {
             objectivePrev.gameObject.SetActive(false);
             objectiveNext.gameObject.SetActive(false);
             goalLines = GoalList.Build(g.DoneObjectives(), title, body, g.UpcomingObjectives());
+            bool onPaper = IsOnPaper(questTitle);
             var holder = GoalRowsHolder(box);
             var heights = new float[goalLines.Count];
             float y = -GoalList.HeadHeight;
@@ -1231,7 +1239,7 @@ namespace Erth.UI {
                 var label = GoalRowText(holder, i);
                 label.gameObject.SetActive(true);
                 label.text = GoalList.RowText(goalLines[i]);
-                label.color = GoalList.RowColor(goalLines[i].Kind);
+                label.color = GoalList.RowColor(goalLines[i].Kind, onPaper);
                 goalRowMarks[i].text = GoalList.Mark(goalLines[i].Kind);
                 goalRowMarks[i].fontSize = GoalList.MarkSize(goalLines[i].Kind);
                 goalRowMarks[i].color = label.color;
@@ -1415,6 +1423,11 @@ namespace Erth.UI {
         }
 
         private void UpdateToast() {
+            TickToast();
+            HudWood.ShowToastBack(toast.transform.parent.GetComponent<Image>(), toast);   // 둥근 종이 바탕은 글과 함께
+        }
+
+        private void TickToast() {
             FitToastWidth();
             if (toastTimer > 0f) {
                 toastTimer -= Time.unscaledDeltaTime;

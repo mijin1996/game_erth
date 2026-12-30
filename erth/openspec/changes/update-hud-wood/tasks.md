@@ -1,0 +1,6 @@
+- [x] 명세 (이 폴더)
+- [ ] 테스트 먼저: HudWood (입히기 · 되풀이 · 위치 유지 · 글자색 · 리본 · 막대 채움 · 화면 안)
+- [ ] 도트 그림 `Tools/draw_hud_wood.py` → `Resources/Art/ui_hud_*.png`
+- [ ] `HudWood` · `GoalList.RowColor` · `Hud` 연결, 메뉴 `HUD 나무 틀 입히기`
+- [ ] 문서: 명세 합치기 · README · todo
+- [ ] Play 확인 (사용자): 메뉴를 누른 뒤 모양 · 체력 막대 · 목표 창

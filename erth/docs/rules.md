@@ -84,6 +84,7 @@
 | 하이어라키 이름 | `Scripts/Presentation/Bootstrap/SceneNames.cs` |
 | 데이터 모양 (새 항목 추가) | `Scripts/Data/Dto` · `Mapper` + 웹 `DEFAULT_DATA` |
 | 기록 창(책) 틀 · 탭 · 칸 그림 (`ui_book_*.png`) | `Tools/draw_record_book.py` 를 고쳐 `python Tools/draw_record_book.py` 로 다시 그린다 (책 모양 · 자리는 `RecordBookLayout`, 탭마다의 내용은 `RecordPages`) |
+| 상시 화면(HUD) 나무 틀 · 리본 · 막대 틀 · 버튼 그림 (`ui_hud_*.png`) | `Tools/draw_hud_wood.py` 를 고쳐 `python Tools/draw_hud_wood.py` 로 다시 그린다. 씬에 입히기는 메뉴 **erth → HUD 나무 틀 입히기 (플레이 씬)** (`HudWood`) |
 | 마을 건물 그림 (`b_*.png`) | `Tools/draw_buildings.py` 를 고쳐 `python Tools/draw_buildings.py` 로 다시 그린다 (손으로 그린 도트, 레벨별 모양) |
 | 그림 · 소리 | `Resources/Art/*.png` · `Resources/Audio/*.wav` → 없으면 **erth → Bake Art & Sound** · 원본 자료는 상위 `erth 에셋/` (Unity 안 복사본 `Assets/Erth/SourceAssets`) |
 | 웹 미리보기 | 상위 폴더 `erth 웹 플레이 — 1권 숲의 이야기.html` (같은 JSON 모양) |
