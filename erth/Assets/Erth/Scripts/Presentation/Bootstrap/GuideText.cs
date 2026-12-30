@@ -24,7 +24,6 @@ namespace Erth {
         public static string Hint(GuideStep step) {
             switch (step) {
                 case GuideStep.Grandma: return "모닥불 왼쪽에 계세요";
-                case GuideStep.Flower: return "건설 모드에서 골라요";
                 case GuideStep.House: return "나무 6개 · 결계 밖 동쪽에서 구해요";
                 case GuideStep.Raid: return "마법을 하루와 섞어 막아요";
                 case GuideStep.Shop: return "나무 8개 · 돌 4개가 들어요";

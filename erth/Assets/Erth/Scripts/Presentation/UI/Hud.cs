@@ -1233,6 +1233,7 @@ namespace Erth.UI {
                 label.text = GoalList.RowText(goalLines[i]);
                 label.color = GoalList.RowColor(goalLines[i].Kind);
                 goalRowMarks[i].text = GoalList.Mark(goalLines[i].Kind);
+                goalRowMarks[i].fontSize = GoalList.MarkSize(goalLines[i].Kind);
                 goalRowMarks[i].color = label.color;
                 label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, objectiveWidth - 2f * GoalRowInset - GoalList.MarkWidth);
                 heights[i] = Mathf.Max(GoalRowMinHeight, Mathf.Ceil(label.preferredHeight));

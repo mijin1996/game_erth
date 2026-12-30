@@ -137,7 +137,7 @@ namespace Erth {
             }
             if (Living.NearShore(pos) || SeaWaterSpot(pos) != null) {
                 string fish = fishing.Phase == FishPhase.Biting ? "지금 당기기!" : IsFishing ? "기다리는 중" : "낚시하기";
-                return new InteractionPrompt(pos, new Vector2(1f, 1.4f), fish, "");
+                return new InteractionPrompt(pos + new Vector2(0f, 0.7f), new Vector2(1f, 1.6f), fish, "");   // 말풍선이 머리 위에 (이웃 말걸기와 같은 높이)
             }
             return NearKitchen(pos) ? new InteractionPrompt(Map.Fire, new Vector2(1.4f, 1.6f), "", "요리하기") : null;
         }

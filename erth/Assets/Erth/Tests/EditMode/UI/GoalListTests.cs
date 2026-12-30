@@ -32,6 +32,8 @@ namespace Erth.Tests.UI {
             Assert.AreEqual("☑", GoalList.Mark(lines[0].Kind));
             Assert.AreEqual("□", GoalList.Mark(lines[1].Kind));
             Assert.AreEqual("□", GoalList.Mark(lines[2].Kind));
+            Assert.Less(GoalList.MarkSize(GoalKind.Current), GoalList.MarkSize(GoalKind.Done), "□ 는 글꼴이 더 커서 글자를 줄여 ☑ 와 같게 보인다");
+            Assert.AreEqual(GoalList.MarkSize(GoalKind.Current), GoalList.MarkSize(GoalKind.Upcoming));
             Assert.AreEqual(UiKit.Good, GoalList.RowColor(lines[0].Kind));
             StringAssert.DoesNotContain("☑", GoalList.RowText(lines[0]));
             StringAssert.DoesNotContain("□", GoalList.RowText(lines[2]));

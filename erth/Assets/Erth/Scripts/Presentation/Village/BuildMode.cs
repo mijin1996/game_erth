@@ -25,9 +25,9 @@ namespace Erth.Village {
         private const float RepeatDelay = 0.09f;
 
         public SpriteRenderer[] arrows;   // 놓을 자리 둘레의 ↑ ↓ ← →
-        private const float ArrowGap = 0.3f, ArrowReach = 0.6f;   // 칸 단위
-        private const float ArrowGapShare = 0.25f;   // 큰 건물은 긴 변의 4분의 1만큼 띄운다
+        private const float ArrowGap = 0.2f, ArrowReach = 0.6f;   // 칸 단위 — 네 방향 모두 건물에 바짝 붙는다
         private const float ViewMargin = 0.4f;
+        private const float ArrowClear = 0.1f;   // 화살표와 건물 사이 최소 틈(칸)
         private const int ArrowOrder = 32500;   // 주민 말풍선(30000) · 글자(31000)보다 위 — 주민에 가려지지 않게
         private const float DragPixels = 8f;
         private string lastWarning;
@@ -70,10 +70,6 @@ namespace Erth.Village {
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
             g.Hud.ShowBuildBar(true);
-            bool touch = g.TouchControls.Enabled;
-            g.Hud.Toast("끌거나 화살표로 자리를 옮겨요 · "
-                + $"{ControlHints.Name(GuideAction.Attack, touch, "F", "공격")} = 설치/강화 · "
-                + $"{ControlHints.Name(GuideAction.Build, touch, "Z", "건설")} = 닫기");
         }
 
         public void Close() {
@@ -320,10 +316,10 @@ namespace Erth.Village {
             return found;
         }
 
-        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데 — 칠해진 사각형 네 변의 가운데에서 같은 간격(큰 쪽 변의 4분의 1, 작은 건물은 최소 간격).</summary>
+        /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데 — 칠해진 사각형 네 변의 가운데에서 모두 같은 짧은 간격.</summary>
         public static Vector2 ArrowCenter(Bounds building, int side) {
             var dir = Sides[side];
-            float gap = Mathf.Max(ArrowGap, Mathf.Max(building.size.x, building.size.y) * ArrowGapShare);
+            float gap = ArrowGap;
             return (Vector2)building.center + Vector2.Scale(dir, new Vector2(building.extents.x + gap, building.extents.y + gap));
         }
 
@@ -357,6 +353,15 @@ namespace Erth.Village {
         /// <summary>보이는 영역 안(가장자리에서 margin 안쪽)으로 점을 민다. 이미 보이면 그대로.</summary>
         public static Vector2 KeepInView(Vector2 point, Rect view, float margin) {
             return new Vector2(Mathf.Clamp(point.x, view.xMin + margin, view.xMax - margin), Mathf.Clamp(point.y, view.yMin + margin, view.yMax - margin));
+        }
+
+        /// <summary>화살표 자리: 건물 바깥 자리를 화면 안으로 밀되, 밀다가 건물과 겹치면 안 민다(건물 상하좌우 바깥이 우선).</summary>
+        public static Vector2 ArrowSpot(Bounds building, int side, Rect view, float margin) {
+            var wanted = ArrowCenter(building, side);
+            var kept = KeepInView(wanted, view, margin);
+            var apart = building;
+            apart.Expand(ArrowClear * 2f);
+            return apart.Contains(kept) ? wanted : kept;
         }
 
         /// <summary>누른 곳의 화살표 (0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽), 없으면 -1.</summary>
@@ -406,7 +411,7 @@ namespace Erth.Village {
                 var turn = Quaternion.Euler(0f, 0f, Angles[i]);
                 var center = Vector3.Scale(a.sprite.bounds.center, a.transform.localScale);
                 a.transform.rotation = turn;
-                a.transform.position = (Vector3)KeepInView(ArrowCenter(bounds, i), view, ViewMargin) - turn * center;
+                a.transform.position = (Vector3)ArrowSpot(bounds, i, view, ViewMargin) - turn * center;
                 a.enabled = true;
             }
         }

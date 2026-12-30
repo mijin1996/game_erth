@@ -31,6 +31,43 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(distances[0], distances[3], 0.001f);
         }
 
+        [Test]
+        public void 큰_건물도_위아래_화살표가_좌우처럼_건물에_바짝_붙는다() {
+            var wide = new Bounds(new Vector3(10f, 10f, 0f), new Vector3(6f, 4f, 0f));
+
+            float up = BuildMode.ArrowCenter(wide, 0).y - wide.max.y;
+            float right = BuildMode.ArrowCenter(wide, 3).x - wide.max.x;
+
+            Assert.AreEqual(right, up, 0.001f, "위쪽 간격이 오른쪽 간격과 같다");
+            Assert.LessOrEqual(up, 0.25f, "큰 건물이라고 멀리 띄우지 않는다");
+        }
+
+        [Test]
+        public void 화면이_좁아도_화살표는_건물_안으로_들어가지_않고_바깥_네_방향에_남는다() {
+            var building = new Bounds(new Vector3(10f, 8f, 0f), new Vector3(4f, 4f, 0f));
+            var cramped = new Rect(0f, 0f, 20f, 7f);   // 건물 위쪽이 안내 글에 가려 위 화살표 자리가 화면 밖
+
+            for (int side = 0; side < 4; side++) {
+                var spot = BuildMode.ArrowSpot(building, side, cramped, 0.4f);
+                var apart = building;
+                apart.Expand(0.2f);
+
+                Assert.IsFalse(apart.Contains(spot), $"{side}번 화살표가 건물과 겹침");
+                var dir = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right }[side];
+                Assert.Greater(Vector2.Dot(spot - (Vector2)building.center, dir), 0f, $"{side}번 화살표가 제 방향 반대쪽에 있음");
+            }
+        }
+
+        [Test]
+        public void 화면이_넉넉하면_화살표는_화면_안으로_밀려_들어온다() {
+            var building = new Bounds(new Vector3(10f, 8f, 0f), new Vector3(2f, 2f, 0f));
+            var view = new Rect(0f, 0f, 12f, 12f);
+
+            var spot = BuildMode.ArrowSpot(building, 3, view, 0.4f);
+
+            Assert.LessOrEqual(spot.x, 11.6f + 0.001f);
+        }
+
         private static readonly string[] BuildingIds = { "house", "shop", "smith", "tower", "library", "mill", "quarry", "spring", "fountain", "field", "flower", "lamp", "flag", "fence" };
 
         // 그림 파일 속 실제로 칠해진 칸(투명하지 않은 픽셀)의 사각형 — 시험이 따로 센다
@@ -89,15 +126,15 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 간격은_큰_건물일수록_넓고_작은_건물도_최소_간격이_있다() {
+        public void 간격은_건물_크기와_상관없이_같고_바짝_붙는다() {
             var small = new Bounds(Vector3.zero, new Vector3(0.5f, 0.5f, 0f));
             var big = new Bounds(Vector3.zero, new Vector3(2f, 2f, 0f));
 
             float smallGap = BuildMode.ArrowCenter(small, 0).y - small.max.y;
             float bigGap = BuildMode.ArrowCenter(big, 0).y - big.max.y;
 
-            Assert.Greater(smallGap, 0.25f);
-            Assert.AreEqual(0.5f, bigGap, 0.001f);   // 2칸의 4분의 1
+            Assert.AreEqual(smallGap, bigGap, 0.001f);
+            Assert.AreEqual(0.2f, bigGap, 0.001f);
         }
 
         [Test]

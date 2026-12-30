@@ -62,6 +62,13 @@ namespace Erth.UI {
             }
         }
 
+        // 글꼴의 □ 는 ☑ 보다 커서(9칸 대 8칸쯤) 글자를 줄여 같은 크기로 보이게 한다 (Game.Guide 의 Small 과 같은 비율)
+        public const int MarkFontSize = 11, EmptyMarkFontSize = 9;
+
+        public static int MarkSize(GoalKind kind) {
+            return kind == GoalKind.Done ? MarkFontSize : EmptyMarkFontSize;
+        }
+
         public static string RowText(GoalLine line) {
             if (line.Kind != GoalKind.Current || line.Detail.Length == 0) {
                 return line.Title;
