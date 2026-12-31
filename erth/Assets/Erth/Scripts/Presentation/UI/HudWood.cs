@@ -97,11 +97,24 @@ namespace Erth.UI {
                 n += Skin(b.GetComponent<Image>(), ButtonKey) ? 1 : 0;
             }
             n += ToastBack(hud.toast);
+            n += LiftToast(hud.toast);
             if (buildBar != null && buildBar.bar != null) {
                 n += Skin(buildBar.bar.GetComponent<Image>(), WoodKey) ? 1 : 0;
             }
             return n;
         }
+
+        /// <summary>위쪽 안내 칸의 처음 높이(-72)는 목표 창 위쪽 끝과 겹쳐서 올린다. 직접 옮겨 둔 자리는 그대로 둔다.</summary>
+        private static int LiftToast(Text toast) {
+            var area = (RectTransform)toast.transform.parent;
+            if (area.anchoredPosition != OldToastPos) {
+                return 0;
+            }
+            area.anchoredPosition = Hud.ToastPos;
+            return 1;
+        }
+
+        private static readonly Vector2 OldToastPos = new Vector2(0f, -72f);
 
         // 상자 틀을 입히고, 안의 (버튼이 아닌) 글자를 종이 위 색으로
         private static int Box(Image back, string key) {

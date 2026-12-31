@@ -64,7 +64,7 @@ namespace Erth.UI {
         private float objectiveWidth;   // 하이어라키의 너비 = 가장 넓을 때
         private string shownObjective;
         private RectTransform requestRect;
-        private Vector2 requestHome, questHome, goalHome;
+        private Vector2 requestHome, questHome, goalHome, objectiveHome;
 
         private BuildBarView buildBar;
         private bool bound;
@@ -414,7 +414,7 @@ namespace Erth.UI {
             }
 
             Put(questTitle.transform.parent, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(230f, 36f));
-            Put(toast.transform.parent, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(420f, 22f));
+            Put(toast.transform.parent, new Vector2(0.5f, 1f), ToastPos, new Vector2(420f, 22f));
             objectiveButton = UiKit.MakeButton(t, "Objective Button", new Vector2(0f, 1f), new Vector2(6f, -80f), new Vector2(22f, 18f), "!", null);
             return true;
         }
@@ -922,6 +922,7 @@ namespace Erth.UI {
             p.Mana = UiKit.Bar(box.transform, "Mana", new Vector2(0f, 0f), new Vector2(6f, 4f), new Vector2(80f, 6f), Pal.Hex("#6fb0ff"));
             p.Magic = UiKit.Label(box.transform, "Magic", new Vector2(1f, 0f), new Vector2(-6f, 1f), new Vector2(60f, 12f), 9, TextAnchor.LowerRight, Pal.Hex("#bfe8ff"));
             p.Down = DownedBanner.Create(parent, "Down" + (index + 1), new Vector2(0f, 40f - index * 44f));
+            p.Down.gameObject.SetActive(false);   // 쓰러졌을 때만 (UpdatePanel 이 켠다) — 평소에 빈 막대 테두리가 보이지 않게
             return p;
         }
 
@@ -1151,6 +1152,7 @@ namespace Erth.UI {
             requestHome = requestRect.anchoredPosition;
             questHome = ((RectTransform)questButton.transform).anchoredPosition;
             goalHome = ((RectTransform)questTitle.transform.parent).anchoredPosition;
+            objectiveHome = ((RectTransform)objectiveButton.transform).anchoredPosition;
         }
 
         /// <summary>같은 자리에 열리는 창끼리 겹치지 않게: 일정 창이 맨 위, 의뢰 창, 목표 창 순서로 아래로 민다. 닫으면 제자리.</summary>
@@ -1165,6 +1167,19 @@ namespace Erth.UI {
             requestRect.anchoredPosition = requestHome;
             quest.anchoredPosition = questHome;
             goal.anchoredPosition = goalHome;
+            var objective = (RectTransform)objectiveButton.transform;
+            objective.anchoredPosition = objectiveHome;
+            // 둘이서 하면 2P 체력 칸이 목표 아이콘 · 창 자리를 쓰므로 그 아래로 (닫으면 제자리)
+            var second = panels.Length > 1 ? (RectTransform)panels[1].Root.transform : null;
+            if (second != null && second.gameObject.activeSelf) {
+                var shift = new Vector2(0f, second.rect.height + PanelGap);
+                if (Overlaps(second, objective)) {
+                    objective.anchoredPosition -= shift;
+                }
+                if (Overlaps(second, goal)) {
+                    goal.anchoredPosition -= shift;
+                }
+            }
             // Lv 창을 다른 곳에 옮겨 두었으면 의뢰 쪽은 밀지 않는다
             if (open && Overlaps((RectTransform)lvPanel.transform, quest)) {
                 requestRect.anchoredPosition -= new Vector2(0f, down);
@@ -1303,6 +1318,7 @@ namespace Erth.UI {
         }
 
         // 자원은 필요할 때만: 바뀐 직후, 건설 중, 상점 · 밭 앞
+        public static readonly Vector2 ToastPos = new Vector2(0f, -54f);   // 수호자 막대 바로 아래, 목표 창 위쪽 끝 위
         public const float LowHpShare = 0.3f;
         public const float IconRowBottom = 30f;   // 위쪽 아이콘 줄 아래 (캔버스 칸)
         private const float PlayerPanelStep = 36f;
@@ -1401,18 +1417,24 @@ namespace Erth.UI {
         }
 
         // 열려 있는 오른쪽 창(일정 · 의뢰 · 목표)이 안내 글과 같은 높이에 있으면 안내 글 폭을 그 앞에서 멈춘다
-        private void FitToastWidth() {
+        public void FitToastWidth() {
             var space = (RectTransform)canvas.transform;
             var area = (RectTransform)toast.transform.parent;
             var band = Bounds(space, area);
             float left = float.MaxValue;
-            foreach (var panel in new[] { lvPanel, requestBox, questTitle.transform.parent.gameObject }) {
+            foreach (var panel in ToastNeighbors()) {
                 if (!panel.activeInHierarchy) {
                     continue;
                 }
+                // 가운데 기준 양쪽으로 같게 줄어드는 글이라, 어느 쪽 창이든 가까운 가장자리 앞에서 멈춘다
                 var box = Bounds(space, (RectTransform)panel.transform);
-                if (box.xMin > 0f && box.yMin < band.yMax && box.yMax > band.yMin) {
-                    left = Mathf.Min(left, box.xMin);
+                if (box.yMin < band.yMax && box.yMax > band.yMin) {
+                    float center = space.rect.center.x;
+                    if (box.xMin > center) {
+                        left = Mathf.Min(left, box.xMin - center);
+                    } else if (box.xMax < center) {
+                        left = Mathf.Min(left, center - box.xMax);
+                    }
                 }
             }
             float width = left == float.MaxValue ? ToastMaxWidth : ToastWidth(ToastMaxWidth, ToastGap, left);
@@ -1420,6 +1442,16 @@ namespace Erth.UI {
             toast.rectTransform.sizeDelta = new Vector2(width, toast.rectTransform.sizeDelta.y);
             toast.horizontalOverflow = HorizontalWrapMode.Wrap;
             toast.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        // 안내 글과 같은 높이에 놓일 수 있는 창들 (체력 칸은 왼쪽, 일정 · 의뢰 · 목표는 어느 쪽이든)
+        private IEnumerable<GameObject> ToastNeighbors() {
+            foreach (var p in panels) {
+                yield return p.Root;
+            }
+            yield return lvPanel;
+            yield return requestBox;
+            yield return questTitle.transform.parent.gameObject;
         }
 
         private void UpdateToast() {

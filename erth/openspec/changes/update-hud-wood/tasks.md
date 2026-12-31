@@ -3,4 +3,5 @@
 - [x] 도트 그림 `Tools/draw_hud_wood.py` → `Resources/Art/ui_hud_*.png`
 - [x] `HudWood` · `GoalList.RowColor` · `Hud` 연결, 메뉴 `HUD 나무 틀 입히기`
 - [x] 문서: README · rules · todo (명세 합치기는 Play 확인 뒤)
+- [x] 배치 겹침 해결: 2P 칸 아래로 목표 밀기 · 안내 글 양쪽 폭 맞춤 · 안내 칸 높이 · 쓰러짐 막대 숨김 — HudWoodLayoutTests 9개 (가로 · 세로 · 2인 렌더 확인)
 - [ ] Play 확인 (사용자): 메뉴 `erth → HUD 나무 틀 입히기 (플레이 씬)` → Ctrl+S → 모양 · 체력 막대 · 목표 창 리본
