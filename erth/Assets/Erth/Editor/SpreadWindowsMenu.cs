@@ -67,6 +67,7 @@ namespace Erth.EditorTools {
                     occupied.Add(w.anchoredPosition);
                 }
             }
+            movers = WindowListModel.Sorted(movers);   // 여는 순서대로 왼쪽 위부터 채운다
             occupied.Add(Vector2.zero);
             var cells = WindowGrid.Plan(occupied, movers.Count);
             var table = new StringBuilder("[모든 창 펼치기] 창 " + windows.Count + "개 중 " + movers.Count + "개를 새로 펼쳤습니다 (Ctrl+S 로 저장)\n");

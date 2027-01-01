@@ -64,10 +64,16 @@ namespace Erth.EditorTools {
                 }
             }
             scroll = EditorGUILayout.BeginScrollView(scroll);
+            string lastGroup = null;
             for (int i = 0; i < windows.Count; i++) {
                 var w = windows[i];
                 if (w == null) {
                     continue;
+                }
+                string group = WindowListModel.GroupTitle(WindowListModel.Key(w));
+                if (group != lastGroup) {
+                    EditorGUILayout.LabelField(group, EditorStyles.miniBoldLabel);
+                    lastGroup = group;
                 }
                 using (new EditorGUILayout.HorizontalScope()) {
                     bool isOn = EditorGUILayout.ToggleLeft(WindowListModel.Label(w.parent.name, w.name), w.gameObject.activeSelf);
