@@ -224,16 +224,10 @@ namespace Erth.EditorTools {
                 new Step { name = "도리 상점", open = () => { g.LifeScreen.Close(); g.LifeScreen.OpenDori(); }, roots = () => new[] { g.LifeScreen.root.transform } },
                 new Step { name = "재봉", open = () => { g.LifeScreen.Close(); g.Wardrobe.OpenTailor(); }, roots = () => new[] { g.Wardrobe.root.transform } },
                 new Step { name = "대화창", open = () => { g.Wardrobe.Close(); g.Dialogue.Show(new List<DialogueLine> { new DialogueLine("probe", "안녕") }); }, roots = () => new[] { ((GameObject)Field(g.Dialogue, "root")).transform } },
-                new Step { name = "건설 막대", open = () => { Call(g.Dialogue, "Finish"); g.Hud.ShowBuildBar(true); }, roots = () => BuildBarRoots() },
-                new Step { name = "알림·경고", open = () => { g.Hud.ShowBuildBar(false); g.Hud.Toast("probe", ToastKind.Warn); }, roots = () => new[] { g.Hud.canvas.transform } },
+                new Step { name = "알림·경고", open = () => { Call(g.Dialogue, "Finish"); g.Hud.Toast("probe", ToastKind.Warn); }, roots = () => new[] { g.Hud.canvas.transform } },
                 new Step { name = "HUD 날짜 창 열기", open = () => g.Hud.ArrangePanels(true), roots = () => new[] { g.Hud.canvas.transform } }
             };
             return steps;
-        }
-
-        private static IEnumerable<Transform> BuildBarRoots() {
-            return UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Where(c => c.isRootCanvas && c.name == "BuildBar Canvas").Select(c => c.transform);
         }
 
         private static IEnumerable<Transform> RecordRoots(Overlays o) {

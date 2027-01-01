@@ -52,6 +52,9 @@ namespace Erth.UI {
         public const string RecordButtonName = "Record Button";
         public const string RecordIconName = "Record Icon";
         public const float RecordGap = 4f;
+        public Button buildButton;
+        public const string BuildButtonName = "Build Button";
+        public const string BuildIconName = "Build Icon";
         private const float RecordIconSize = 13f;
         [Header("오늘의 의뢰 메시지 아이콘")]
         public Button questButton;
@@ -90,7 +93,6 @@ namespace Erth.UI {
             BindBuildBar(canvas.transform);
             if (Application.isPlaying) {
                 SafeAreaFitter.Fit(canvas);
-                SafeAreaFitter.Fit(buildBar);
             }
             Show(false);
         }
@@ -105,6 +107,7 @@ namespace Erth.UI {
             EnsureObjectiveArrows();
             EnsureSmallMarks();
             EnsureRecordButton();
+            EnsureBuildButton();
             EnsureLvArrow();
             EnsureGroups();
         }
@@ -140,6 +143,7 @@ namespace Erth.UI {
             EnsureObjectiveArrows();
             EnsureSmallMarks();
             EnsureRecordButton();
+            EnsureBuildButton();
             EnsureLvArrow();
             PlaceObjective();   // 묶음으로 옮기면 기준점이 바뀌어 '안 옮긴 창'을 못 알아보니, 먼저 ! 자리에 둔다
             EnsureGroups();
@@ -186,6 +190,34 @@ namespace Erth.UI {
                 icon.raycastTarget = false;
             }
             return created || iconAdded;   // 씬에 있던 버튼에 그림만 더한 경우도 저장할 변경이다
+        }
+
+        /// <summary>
+        /// 건설 상점을 여는 버튼 — 기록 버튼 바로 왼쪽, 같은 크기, 집 그림. 씬에 "Build Button" 이 있으면 그것을 쓰고 위치 · 크기는 덮어쓰지 않는다.
+        /// 새로 만들었으면 true.
+        /// </summary>
+        public bool EnsureBuildButton() {
+            if (recordButton == null) {
+                return false;
+            }
+            var parent = recordButton.transform.parent;
+            if (buildButton == null) {
+                var found = parent.Find(BuildButtonName);
+                buildButton = found != null ? found.GetComponent<Button>() : null;
+            }
+            bool created = buildButton == null;
+            if (created) {
+                var record = (RectTransform)recordButton.transform;
+                buildButton = UiKit.MakeButton(parent, BuildButtonName, record.anchorMin,
+                    record.anchoredPosition - new Vector2(record.sizeDelta.x + RecordGap, 0f), record.sizeDelta, "", null);
+            }
+            bool iconAdded = Deep(buildButton.transform, BuildIconName) == null;
+            if (iconAdded) {
+                UiKit.SetButtonText(buildButton, "");
+                var icon = UiKit.Picture(buildButton.transform, BuildIconName, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RecordIconSize, RecordIconSize), WorldArt.Building("house", 1));
+                icon.raycastTarget = false;
+            }
+            return created || iconAdded;
         }
 
         // 목표 버튼은 ! 글자 대신 깃발 그림
@@ -732,6 +764,10 @@ namespace Erth.UI {
                 Sfx.Click();
                 Game.I.Overlays.TryOpenRecord();
             });
+            buildButton.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.Build.Toggle(Game.I.Players[0]);
+            });
             requestRect = requestBox.GetComponent<RectTransform>();
             PlacePlayerPanels();
             RememberPanelHomes();   // 하이어라키에 놓인 자리
@@ -930,38 +966,18 @@ namespace Erth.UI {
             UiKit.FitDevice(canvas);
         }
 
-        // 씬에 놓인 건설 막대를 잇는다 (씬에 없으면 새로 만든다)
+        // 건설 막대는 건설 상점 창이 넘겨받았다 — 씬에 남은 막대는 지우지 않고 끈 채 둔다
         private void BindBuildBar(Transform t) {
             buildBar = FindFirstObjectByType<BuildBarView>(FindObjectsInactive.Include);
-            if (buildBar == null) {
-                buildBar = BuildBarView.Create(t, Game.I.Data.Buildings);
+            if (buildBar != null) {
+                buildBar.Show(false);
             }
-            UiKit.FitDevice(buildBar.GetComponentInParent<Canvas>(true));
-            var defs = Game.I.Data.Buildings;
-            foreach (var slot in buildBar.slots) {
-                for (int i = 0; i < defs.Count; i++) {
-                    if (defs[i].Id == slot.buildingId) {
-                        int index = i;
-                        slot.GetComponent<Button>().onClick.AddListener(() => {
-                            Sfx.Click();
-                            // 이미 설명 창이 떠 있는 칸을 다시 누르면 설치/강화
-                            if (buildBar.WantsPopup && Game.I.Build.Index == index) {
-                                Game.I.Build.ConfirmOwner();
-                            } else {
-                                Game.I.Build.Select(index);
-                            }
-                        });
-                    }
-                }
-            }
-            buildBar.Wire();
-            buildBar.Show(false);
         }
 
         // ---------- 외부 호출 ----------
         public void Show(bool on) {
             canvas.gameObject.SetActive(on);
-            if (!on) {
+            if (!on && buildBar != null) {
                 buildBar.Show(false);
             }
         }
@@ -1027,27 +1043,6 @@ namespace Erth.UI {
             }
         }
 
-        /// <summary>건설 막대가 화면에서 차지하는 칸(픽셀). 막대가 없거나 접혀 안 보이면 빈 칸.</summary>
-        public Rect BuildBarScreenRect() {
-            if (buildBar == null || buildBar.bar == null || !buildBar.bar.gameObject.activeInHierarchy) {
-                return default;
-            }
-            var corners = new Vector3[4];
-            buildBar.bar.GetWorldCorners(corners);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        /// <summary>건설 막대와 그 설명 창을 합친 칸(픽셀) — 지을 자리 미리보기와 화살표가 가려지지 않게 이 밖에 둔다.</summary>
-        public Rect BuildCoverScreenRect() {
-            var cover = BuildBarScreenRect();
-            if (cover.width <= 0f || buildBar.popup == null || !buildBar.IsPopupOpen) {
-                return cover;
-            }
-            var corners = new Vector3[4];
-            buildBar.popup.box.GetWorldCorners(corners);
-            return Rect.MinMaxRect(Mathf.Min(cover.xMin, corners[0].x), Mathf.Min(cover.yMin, corners[0].y), Mathf.Max(cover.xMax, corners[2].x), Mathf.Max(cover.yMax, corners[2].y));
-        }
-
         /// <summary>위쪽 안내 글이 떠 있는 동안 그 칸이 화면에서 차지하는 사각형(픽셀). 안 떠 있으면 빈 칸.</summary>
         public Rect ToastScreenRect() {
             if (toast == null || string.IsNullOrEmpty(toast.text) || toast.color.a <= 0.01f) {
@@ -1056,39 +1051,6 @@ namespace Erth.UI {
             var corners = new Vector3[4];
             toast.rectTransform.GetWorldCorners(corners);
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        public void ShowBuildBar(bool on) {
-            buildBar.Show(on);
-            if (on) {
-                buildBar.SetTouch(Game.I.TouchControls.Enabled);
-                RefreshBuildBar();
-            }
-        }
-
-        public void RefreshBuildBar() {
-            var g = Game.I;
-            foreach (var slot in buildBar.slots) {
-                for (int i = 0; i < g.Data.Buildings.Count; i++) {
-                    var def = g.Data.Buildings[i];
-                    if (def.Id != slot.buildingId) {
-                        continue;
-                    }
-                    int lv = g.Village.LevelOf(def.Id);
-                    bool isBuilt = def.IsDeco ? g.Village.Count(def.Id) > 0 : lv > 0;
-                    slot.Show(def.Name, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
-                    bool on = i == g.Build.Index;
-                    slot.SetSelected(on);
-                    if (on && buildBar.WantsPopup) {
-                        buildBar.ShowPopup(BuildInfo.Of(def, lv, g.Village.Count(def.Id), res => g.Wallet.Get(res)), slot.icon.sprite);
-                    }
-                }
-            }
-        }
-
-        /// <summary>건물 칸을 고르면 설명 창을 연다 (이미 열려 있으면 내용만 바뀐다).</summary>
-        public void OpenBuildPopup() {
-            buildBar.WantsPopup = true;
         }
 
         // ---------- 매 프레임 ----------
@@ -1129,10 +1091,11 @@ namespace Erth.UI {
             ArrangePanels(lvIsOpen);
             UpdateToast();
             UpdateWarn();
-            // 터치 화면에는 일시정지 버튼이 따로 있고, 건설 중에는 아래를 건설 막대가 쓴다
-            bool showCorner = !g.TouchControls.Enabled && !g.Build.IsOpen;
+            // 터치 화면에는 일시정지 · 건설 버튼이 따로 있다
+            bool showCorner = !g.TouchControls.Enabled;
             settingsButton.gameObject.SetActive(showCorner);
             recordButton.gameObject.SetActive(showCorner);
+            buildButton.gameObject.SetActive(showCorner);
         }
 
         // 침공 예고 · 침공 중에는 시각이 보여야 해서 저절로 펼친다

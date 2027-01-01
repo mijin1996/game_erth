@@ -90,7 +90,7 @@ namespace Erth.UI {
             var goal = (RectTransform)hud.questTitle.transform.parent;
             int goalBox = Box(goal.GetComponent<Image>(), FrameKey);
             n += goalBox + Ribbon(goal, hud.questTitle, goalBox == 1);
-            foreach (var b in new[] { hud.settingsButton, hud.recordButton, hud.lvToggle, hud.questButton, hud.objectiveButton, hud.objectivePrev, hud.objectiveNext }) {
+            foreach (var b in new[] { hud.settingsButton, hud.recordButton, hud.buildButton, hud.lvToggle, hud.questButton, hud.objectiveButton, hud.objectivePrev, hud.objectiveNext }) {
                 n += b != null && Skin(b.GetComponent<Image>(), ButtonKey) ? 1 : 0;
             }
             foreach (var b in goal.GetComponentsInChildren<Button>(true)) {

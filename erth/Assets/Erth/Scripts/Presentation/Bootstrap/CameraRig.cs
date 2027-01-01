@@ -148,10 +148,6 @@ namespace Erth {
                 focus = (focus + b.Position) / 2f;
             }
             focus = Clamp(focus + offset, g);
-            if (building) {
-                // 지을 자리가 건설 막대(+설명 창) 뒤로 가지 않게 막대 위 가운데로 — 지도 끝에서도 밀어 준다
-                focus.y += Erth.Village.BuildMode.FocusShift(new Rect(0f, 0f, Screen.width, Screen.height), g.Hud.BuildCoverScreenRect(), cam.orthographicSize);
-            }
             Vector2 cur = transform.position;
             Vector2 next = Vector2.Lerp(cur, focus, 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime));
             if (shake > 0f) {
