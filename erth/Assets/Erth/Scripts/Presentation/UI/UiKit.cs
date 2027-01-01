@@ -53,6 +53,7 @@ namespace Erth.UI {
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             scaler.referenceResolution = ReferenceResolution;
+            PortraitUiFitter.Attach(scaler);   // 세로 화면에서 UI 가 작아지지 않게
         }
 
         public static void SetFont(Font f) {

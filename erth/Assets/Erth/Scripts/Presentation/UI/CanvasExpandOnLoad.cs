@@ -28,6 +28,7 @@ namespace Erth.UI {
         public static void Expand(CanvasScaler scaler) {
             if (scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) {
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+                PortraitUiFitter.Attach(scaler);
             }
         }
     }
