@@ -1,0 +1,7 @@
+- [x] 명세
+- [x] 테스트: 접기 계산(해상도 · 건물 크기 · 가장자리) · 단추 모양 · 옛 동작 없음
+- [x] `BuildConfirmPlacer` · `BuildConfirmView` · `Overlays.BuildConfirm`
+- [x] `BuildMode`: 화살표 끔 · 재탭 확정 삭제 · 단추 갱신 · 취소
+- [x] 그림 `ui_shop_confirm_*` · 씬 메뉴에 포함
+- [x] 전체 테스트 · 캡처 · 문서
+- [ ] Play 확인 (사용자)
