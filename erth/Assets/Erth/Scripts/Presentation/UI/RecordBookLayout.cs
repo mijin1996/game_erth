@@ -10,6 +10,9 @@ namespace Erth.UI {
     public sealed class RecordBookLayout {
         public const int Columns = 5, GridRows = 4, GridPerPage = Columns * GridRows, ListPerPage = 6, MaxChips = 4;
         private const float BadgeSize = 14f;
+        /// <summary>아래 줄 단추끼리 · 닫기와 쪽 번호 사이 최소 간격 (붙어 보이거나 눌림이 겹치지 않게).</summary>
+        public const float MinButtonGap = 8f;
+        private const float ListMaxStretch = 1.8f, GridMaxStretch = 1.6f;   // 칸이 적은 쪽의 늘림 한도
         private const float PortraitFill = 0.97f;   // 세로 화면은 폭을 거의 꽉 채워 키운다
 
         public bool IsPortrait { get; private set; }
@@ -20,6 +23,8 @@ namespace Erth.UI {
         public Rect Title, Count, Close, Prev, Next, LeftNumber, RightNumber, Haru;
         public Rect Picture, DetailTitle, DetailLines, Divider, Body, Note;
         public float ContentMinX, ContentMaxX, GridBottom;
+        /// <summary>종이가 보이는 자리 — 바깥은 붉은 표지와 종이 단면이라 글 · 단추는 이 안에 둔다 (탭 · 배지는 표지 위로 걸쳐도 된다).</summary>
+        public Rect PageArea { get; private set; }
         private Vector2 tabOrigin, tabSize, tabPlainInset, chipOrigin, gridOrigin, gridSize, gridPitch, listOrigin;
         private Vector2 badgeOffset;
         private float tabPitch, chipPitch, listHeight, listPitch;
@@ -32,7 +37,7 @@ namespace Erth.UI {
             chipOrigin = new Vector2(92f, 56f), chipPitch = 55f,
             gridOrigin = new Vector2(92f, 80f), gridSize = new Vector2(40f, 46f), gridPitch = new Vector2(44f, 52f),
             listOrigin = new Vector2(92f, 76f), listHeight = 32f, listPitch = 34f,
-            ContentMinX = 92f, ContentMaxX = 308f, GridBottom = 292f,
+            ContentMinX = 92f, ContentMaxX = 308f, GridBottom = 292f, PageArea = new Rect(72f, 30f, 496f, 288f),
             Prev = new Rect(92f, 292f, 74f, 18f), LeftNumber = new Rect(170f, 292f, 24f, 18f), Close = new Rect(232f, 292f, 60f, 18f),
             Next = new Rect(418f, 292f, 74f, 18f), RightNumber = new Rect(496f, 292f, 24f, 18f),
             Haru = new Rect(346f, 276f, 126f, 14f),
@@ -47,9 +52,9 @@ namespace Erth.UI {
             chipOrigin = new Vector2(26f, 70f), chipPitch = 55f,
             gridOrigin = new Vector2(26f, 92f), gridSize = new Vector2(46f, 46f), gridPitch = new Vector2(55f, 50f),
             listOrigin = new Vector2(26f, 92f), listHeight = 32f, listPitch = 34f,
-            ContentMinX = 26f, ContentMaxX = 314f, GridBottom = 296f,
-            Prev = new Rect(26f, 538f, 62f, 16f), LeftNumber = new Rect(90f, 538f, 18f, 16f), Close = new Rect(112f, 538f, 84f, 16f),
-            RightNumber = new Rect(198f, 538f, 18f, 16f), Next = new Rect(220f, 538f, 62f, 16f),
+            ContentMinX = 26f, ContentMaxX = 314f, GridBottom = 296f, PageArea = new Rect(14f, 42f, 316f, 514f),
+            Prev = new Rect(26f, 536f, 60f, 18f), LeftNumber = new Rect(90f, 536f, 16f, 18f), Close = new Rect(126f, 536f, 60f, 18f),
+            RightNumber = new Rect(206f, 536f, 16f, 18f), Next = new Rect(228f, 536f, 62f, 18f),
             Haru = new Rect(26f, 520f, 126f, 14f),
             Picture = new Rect(26f, 310f, 66f, 68f), DetailTitle = new Rect(104f, 310f, 210f, 18f), DetailLines = new Rect(104f, 332f, 210f, 48f),
             Divider = new Rect(26f, 388f, 288f, 1f), Body = new Rect(26f, 394f, 288f, 76f), Note = new Rect(26f, 474f, 288f, 44f),
@@ -88,16 +93,30 @@ namespace Erth.UI {
             return new Rect(chipOrigin.x + index * chipPitch, chipOrigin.y, 51f, 16f);
         }
 
-        public Rect GridCell(int slot) {
-            return new Rect(gridOrigin.x + slot % Columns * gridPitch.x, gridOrigin.y + slot / Columns * gridPitch.y, gridSize.x, gridSize.y);
+        public Rect GridCell(int slot, float stretch = 1f) {
+            return new Rect(gridOrigin.x + slot % Columns * gridPitch.x, gridOrigin.y + slot / Columns * gridPitch.y * stretch, gridSize.x, gridSize.y * stretch);
         }
 
-        public Rect ListCell(int slot) {
-            return new Rect(listOrigin.x, listOrigin.y + slot * listPitch, ContentMaxX - ContentMinX, listHeight);
+        public Rect ListCell(int slot, float stretch = 1f) {
+            return new Rect(listOrigin.x, listOrigin.y + slot * listPitch * stretch, ContentMaxX - ContentMinX, listHeight * stretch);
         }
 
-        public Rect CellRect(int slot, int columns) {
-            return columns <= 1 ? ListCell(slot) : GridCell(slot);
+        /// <summary>
+        /// 세로 화면에서 한 쪽에 칸이 적으면 칸을 세로로 늘려 위 쪽의 빈 곳을 줄인다 (자세히는 아래 쪽이라 접힘선을 넘어 올라갈 수 없다).
+        /// 가로는 1. count 는 이 쪽에 올라간 칸 수.
+        /// </summary>
+        public float Stretch(int columns, int count) {
+            if (!IsPortrait) {
+                return 1f;
+            }
+            bool isList = columns <= 1;
+            int rows = isList ? ListPerPage : GridRows;
+            int used = Math.Max(1, Math.Min(rows, (Math.Max(0, count) + Math.Max(1, columns) - 1) / Math.Max(1, columns)));
+            return Mathf.Min(isList ? ListMaxStretch : GridMaxStretch, (float)rows / used);
+        }
+
+        public Rect CellRect(int slot, int columns, float stretch = 1f) {
+            return columns <= 1 ? ListCell(slot, stretch) : GridCell(slot, stretch);
         }
 
         /// <summary>한 줄에 columns 칸이면 격자, 1칸이면 목록 — 한 쪽에 올라가는 칸 수.</summary>

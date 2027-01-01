@@ -43,7 +43,7 @@ namespace Erth.Tests.UI {
         public void 격자는_다섯_열_네_줄_스무_칸이고_쪽_안에서_겹치지_않는다(RecordBookLayout l) {
             Assert.AreEqual(5, RecordBookLayout.Columns);
             Assert.AreEqual(20, RecordBookLayout.GridPerPage);
-            var cells = Enumerable.Range(0, RecordBookLayout.GridPerPage).Select(l.GridCell).ToList();
+            var cells = Enumerable.Range(0, RecordBookLayout.GridPerPage).Select(i => l.GridCell(i)).ToList();
             foreach (var c in cells) {
                 Assert.GreaterOrEqual(c.x, l.ContentMinX);
                 Assert.LessOrEqual(c.xMax, l.ContentMaxX);
@@ -108,12 +108,89 @@ namespace Erth.Tests.UI {
         }
 
         [Test]
-        public void 작은_칸의_얻는_곳_글은_네_글자까지만_보이고_넘치면_줄임표다() {
-            var shortOne = new BookTile { Hint = "밭 · 봄" };
-            var longOne = new BookTile { Hint = "'마을의 씨앗' 완성 시" };
-            Assert.AreEqual("밭", shortOne.ShortHint);
-            Assert.AreEqual(BookTile.ShortHintMax + 1, longOne.ShortHint.Length);
-            StringAssert.EndsWith("…", longOne.ShortHint);
+        public void 작은_칸의_잠긴_글은_뜻이_남는_짧은_말이고_두_줄_안에_들어온다() {
+            Assert.AreEqual("하루", new BookTile { Hint = "하루를 만나면" }.ShortHint, "조사를 뗀 한 단어");
+            Assert.AreEqual("마을의 씨앗", new BookTile { Hint = "'마을의 씨앗' 완성 시" }.ShortHint, "따옴표 안 이름");
+            Assert.AreEqual("밭", new BookTile { Hint = "밭 · 봄" }.ShortHint, "첫 마디만");
+            var tooLong = new BookTile { Hint = "'아주아주 길고 긴 이야기 이름' 완성 시" }.ShortHint;
+            Assert.LessOrEqual(tooLong.Length, BookTile.ShortHintMax + 1);
+            StringAssert.EndsWith("…", tooLong);
+            foreach (var text in new[] { "하루를 만나면", "'마을의 씨앗' 완성 시", "밭 · 봄", "" }) {
+                var hint = new BookTile { Hint = text }.ShortHint;
+                StringAssert.DoesNotContain("…", hint, text + " 는 줄임 없이 보여야 한다");
+            }
+        }
+
+        [Test]
+        public void 잠긴_마법_칸은_몇_쪽_완성_또는_하루_만남으로_짧게_뜻이_보인다() {
+            var els = new[] {
+                new ElementSpec("fire", "fire", "fire", "불꽃", SpellShape.Bolt, new[] { "#fff", "#fff", "#fff" }, 3, 4, 1f, 1f, 1f, 0f, 0f, UnlockType.Stage, 4, "d", "l"),
+                new ElementSpec("frost", "frost", "frost", "서리", SpellShape.Bolt, new[] { "#fff", "#fff", "#fff" }, 3, 4, 1f, 1f, 1f, 0f, 0f, UnlockType.Page, 1, "d", "l"),
+            };
+            var page = RecordPages.Magic(els, new HashSet<string>(), i => "곰 아저씨네 빵 냄새", new ComboSpec[0], id => id, new HashSet<string>(), 0);
+            Assert.AreEqual("하루 만남", page.Tiles[0].ShortHint);
+            Assert.AreEqual("2쪽 완성", page.Tiles[1].ShortHint);
+            StringAssert.Contains("빵 냄새", page.Tiles[1].Hint, "자세한 조건은 그대로 상세 쪽에");
+        }
+
+        [TestCaseSource(nameof(Both))]
+        public void 아래_줄_단추는_서로_간격이_있고_쪽_번호와도_붙지_않는다(RecordBookLayout l) {
+            var buttons = new[] { l.Prev, l.Close, l.Next };
+            for (int i = 0; i < buttons.Length; i++) {
+                for (int j = i + 1; j < buttons.Length; j++) {
+                    Assert.GreaterOrEqual(HorizontalGap(buttons[i], buttons[j]), RecordBookLayout.MinButtonGap, $"단추 {i} 와 {j}");
+                }
+            }
+            Assert.GreaterOrEqual(HorizontalGap(l.Close, l.LeftNumber), RecordBookLayout.MinButtonGap, "닫기와 왼쪽 번호");
+            Assert.GreaterOrEqual(HorizontalGap(l.Close, l.RightNumber), RecordBookLayout.MinButtonGap, "닫기와 오른쪽 번호");
+        }
+
+        private static float HorizontalGap(Rect a, Rect b) {
+            return Mathf.Max(a.xMin - b.xMax, b.xMin - a.xMax);
+        }
+
+        [TestCaseSource(nameof(Both))]
+        public void 글_칸과_단추는_쪽_안에_있어_표지와_종이_단면에_가려지지_않는다(RecordBookLayout l) {
+            var rects = new List<(string, Rect)> {
+                ("제목", l.Title), ("개수", l.Count), ("닫기", l.Close), ("이전", l.Prev), ("다음", l.Next), ("그림", l.Picture), ("본문", l.Body), ("상자", l.Note),
+            };
+            for (int i = 0; i < RecordBookLayout.GridPerPage; i++) {
+                rects.Add(("격자 " + i, l.GridCell(i)));
+            }
+            for (int i = 0; i < RecordBookLayout.ListPerPage; i++) {
+                rects.Add(("목록 " + i, l.ListCell(i)));
+            }
+            for (int i = 0; i < RecordBookLayout.MaxChips; i++) {
+                rects.Add(("분류 " + i, l.ChipRect(i)));
+            }
+            foreach (var (name, r) in rects) {
+                Assert.IsTrue(l.PageArea.Contains(r.min) && l.PageArea.Contains(r.max - Vector2.one * 0.01f), name + " 이 쪽 밖으로 나간다");
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(RecordBookLayout.Columns)]
+        public void 세로는_칸이_적으면_칸이_늘어_위_쪽이_덜_비고_칸끼리_겹치거나_쪽을_넘지_않는다(int columns) {
+            var l = RecordBookLayout.Portrait;
+            int rows = columns <= 1 ? RecordBookLayout.ListPerPage : RecordBookLayout.GridRows;
+            float fullBottom = l.CellRect((rows - 1) * columns, columns).yMax;
+            for (int used = rows; used >= 1; used--) {
+                float s = l.Stretch(columns, used * columns);
+                Assert.GreaterOrEqual(s, 1f);
+                var last = l.CellRect((used - 1) * columns, columns, s);
+                Assert.LessOrEqual(last.yMax, fullBottom + 0.01f, $"{used} 줄 — 원래 자리보다 아래로 안 내려간다");
+                for (int r = 1; r < used; r++) {
+                    Assert.IsFalse(l.CellRect((r - 1) * columns, columns, s).Overlaps(l.CellRect(r * columns, columns, s)), $"{used} 줄 — {r} 줄째 겹침");
+                }
+                float blank = fullBottom - last.yMax;
+                Assert.LessOrEqual(blank, (rows - used) * 60f, "비는 높이는 줄어든 줄 수에 비해 작다");
+            }
+            Assert.AreEqual(1f, l.Stretch(columns, rows * columns), "가득이면 그대로");
+            Assert.AreEqual(1f, RecordBookLayout.Landscape.Stretch(columns, 1), "가로는 그대로");
+            if (columns <= 1) {
+                float blank3 = fullBottom - l.CellRect(2, 1, l.Stretch(1, 3)).yMax;
+                Assert.LessOrEqual(blank3, 60f, "목표(세 줄)의 빈 곳");
+            }
         }
 
         // ---------- 쪽 넘김
