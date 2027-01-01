@@ -92,6 +92,7 @@
 | 전투 · 마법 · 마을 · 이야기 규칙 | `Scripts/Domain/Service` |
 | 입력 장치 · 조작 | `Scripts/Presentation/Input` |
 | 화면 · 연출 | `Scripts/Presentation/UI` · `Fx` |
+| 편집 화면에서 창을 하나씩 켜 보며 고치기 | 메뉴 **erth → 창 목록 (편집 화면에서 창 보기)** (`Editor/WindowListWindow` · `WindowListModel`) — 「이것만 보기」로 한 창만 켜 Scene 뷰에 맞춤, 켜짐 · 꺼짐은 굽지 않음 |
 | 프로젝트 자동 구성 · 씬 | `Editor/ProjectSetup` · **erth → Setup Project** |
 | 하이어라키 UI 값이 실제 플레이와 다를 때 | **erth → 실제 플레이와 다른 UI 값 보고서** 로 보고, **erth → UI 값을 실제 플레이 값으로 맞추기** 로 씬에 구움 (`Editor/PlayLayoutProbe` · `UiLayoutBake`) |
 | 업적 · 저장 | `Scripts/Data` (Repository · DataSource) |
