@@ -198,5 +198,102 @@ namespace Erth.Tests.UI {
         public void 막대가_없으면_카메라를_밀지_않는다() {
             Assert.AreEqual(0f, BuildMode.FocusShift(new Rect(0f, 0f, 640f, 360f), default, 4f));
         }
+
+        private const float ArrowHalf = 0.16f;   // 화살표 그림 한 변(5도트 ÷ 16)의 절반
+
+        private static bool Overlaps(Bounds building, Vector2 arrowCenter) {
+            var arrow = new Bounds(arrowCenter, new Vector3(ArrowHalf * 2f, ArrowHalf * 2f, 1f));
+            var box = new Bounds(building.center, new Vector3(building.size.x, building.size.y, 1f));
+            return box.Intersects(arrow) && Mathf.Min(box.max.x, arrow.max.x) - Mathf.Max(box.min.x, arrow.min.x) > 0.001f
+                && Mathf.Min(box.max.y, arrow.max.y) - Mathf.Max(box.min.y, arrow.min.y) > 0.001f;
+        }
+
+        [Test]
+        public void 세로_화면처럼_보이는_폭이_좁아도_화살표가_건물_그림_안으로_겹쳐_들어가지_않는다() {
+            // 1080x2400 실측: 건물 그림 (10.06,17.06)~(11.94,19.25), 보이는 세계 x 9.21~12.46 · y 14.41~20.83
+            var building = new Bounds();
+            building.SetMinMax(new Vector3(10.06f, 17.06f, 0f), new Vector3(11.94f, 19.25f, 0f));
+            var view = Rect.MinMaxRect(9.21f, 14.41f, 12.46f, 20.83f);
+
+            for (int side = 0; side < 4; side++) {
+                var spot = BuildMode.ArrowSpot(building, side, view, 0.4f);
+
+                Assert.IsFalse(Overlaps(building, spot), $"{side}번 화살표가 건물 그림과 겹침: {spot}");
+            }
+        }
+
+        [Test]
+        public void 화살표_자리는_여러_화면_폭과_건물_크기에서_건물에_붙고_가려질_때만_밀린다() {
+            foreach (float viewWidth in new[] { 3.0f, 3.4f, 5f, 9f, 16.4f }) {
+                foreach (var size in new[] { new Vector2(1f, 1.3f), new Vector2(1.9f, 2.2f), new Vector2(3.9f, 4.4f) }) {
+                    for (float offsetX = -2f; offsetX <= 2f; offsetX += 0.5f) {
+                        var building = new Bounds(new Vector3(10f + offsetX, 18f, 0f), new Vector3(size.x, size.y, 0f));
+                        var view = new Rect(10f - viewWidth / 2f, 14f, viewWidth, 7f);
+                        for (int side = 0; side < 4; side++) {
+                            var wanted = BuildMode.ArrowCenter(building, side);
+                            var spot = BuildMode.ArrowSpot(building, side, view, 0.4f);
+                            string where = $"폭 {viewWidth} 건물 {size} 옆으로 {offsetX} 방향 {side}";
+
+                            Assert.IsFalse(Overlaps(building, spot), "겹침 — " + where);
+                            bool visible = wanted.x >= view.xMin + 0.4f && wanted.x <= view.xMax - 0.4f && wanted.y >= view.yMin + 0.4f && wanted.y <= view.yMax - 0.4f;
+                            if (visible) {
+                                Assert.AreEqual(wanted.x, spot.x, 0.0001f, "보이는데 밀림 — " + where);
+                                Assert.AreEqual(wanted.y, spot.y, 0.0001f, "보이는데 밀림 — " + where);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private static Color32[] Blank(int w, int h) {
+            return new Color32[w * h];
+        }
+
+        private static void Fill(Color32[] px, int w, int x0, int y0, int x1, int y1) {
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    px[y * w + x] = new Color32(200, 80, 60, 255);
+                }
+            }
+        }
+
+        [Test]
+        public void 칠해진_자리는_투명하지_않은_픽셀의_사각형이고_아예_투명하면_그림_전체다() {
+            var px = Blank(32, 40);
+            Fill(px, 32, 4, 2, 28, 26);
+            Fill(px, 32, 12, 30, 19, 34);
+
+            Assert.AreEqual(Rect.MinMaxRect(4f, 2f, 28f, 34f), BuildMode.PaintedRect(px, 32, 40));
+            Assert.AreEqual(new Rect(0f, 0f, 16f, 24f), BuildMode.PaintedRect(Blank(16, 24), 16, 24));
+        }
+
+        [Test]
+        public void 읽을_수_없는_그림도_읽을_수_있는_그림과_같은_칠해진_자리를_돌려준다() {
+            if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) {
+                Assert.Ignore("그래픽 장치가 없어 화면 읽기를 못 한다");
+            }
+            var px = Blank(32, 40);
+            Fill(px, 32, 4, 2, 28, 26);
+            Fill(px, 32, 12, 30, 19, 34);
+            var readable = new Texture2D(32, 40, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            readable.SetPixels32(px);
+            readable.Apply(false, false);
+            var hidden = new Texture2D(32, 40, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            hidden.SetPixels32(px);
+            hidden.Apply(false, true);   // 읽기 막기 — 실행 파일의 그림과 같은 상태
+            var open = Sprite.Create(readable, new Rect(0, 0, 32, 40), new Vector2(0.5f, 0.5f), 16f);
+            var closed = Sprite.Create(hidden, new Rect(0, 0, 32, 40), new Vector2(0.5f, 0.5f), 16f);
+            try {
+                Assert.IsFalse(hidden.isReadable);
+                Assert.AreEqual(BuildMode.PaintedPixels(open), BuildMode.PaintedPixels(closed));
+                Assert.AreEqual(Rect.MinMaxRect(4f, 2f, 28f, 34f), BuildMode.PaintedPixels(closed));
+            } finally {
+                Object.DestroyImmediate(open);
+                Object.DestroyImmediate(closed);
+                Object.DestroyImmediate(readable);
+                Object.DestroyImmediate(hidden);
+            }
+        }
     }
 }

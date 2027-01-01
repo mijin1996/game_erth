@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Erth.Art;
 using Erth.Domain.Common;
 using Erth.Domain.Model;
@@ -8,6 +9,7 @@ using Erth.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace Erth.Village {
     /// <summary>
@@ -27,7 +29,8 @@ namespace Erth.Village {
         public SpriteRenderer[] arrows;   // 놓을 자리 둘레의 ↑ ↓ ← →
         private const float ArrowGap = 0.2f, ArrowReach = 0.6f;   // 칸 단위 — 네 방향 모두 건물에 바짝 붙는다
         private const float ViewMargin = 0.4f;
-        private const float ArrowClear = 0.1f;   // 화살표와 건물 사이 최소 틈(칸)
+        private const float ArrowHalf = 0.16f;   // 화살표 그림(5도트 ÷ 16) 한 변의 절반 — 자리를 밀 때 건물과 겹치지 않게 재는 기준
+        private const float ArrowTouch = 0.02f;   // 밀려도 건물과 이만큼은 떨어진다
         private const int ArrowOrder = 32500;   // 주민 말풍선(30000) · 글자(31000)보다 위 — 주민에 가려지지 않게
         private const float DragPixels = 8f;
         private string lastWarning;
@@ -283,34 +286,62 @@ namespace Erth.Village {
             return bounds;
         }
 
-        // 그림 안(그림 칸 왼쪽 아래 기준 픽셀)에서 칠해진 사각형. 읽을 수 없는 그림이면 그림 전체
-        private static Rect PaintedPixels(Sprite sprite) {
+        /// <summary>그림 안(그림 칸 왼쪽 아래 기준 픽셀)에서 칠해진 사각형. 읽을 수 없는 그림은 화면으로 옮겨 읽고, 그래도 못 읽으면 그림 전체.</summary>
+        public static Rect PaintedPixels(Sprite sprite) {
             if (PaintedCache.TryGetValue(sprite, out var cached)) {
                 return cached;
             }
-            var whole = new Rect(0f, 0f, sprite.rect.width, sprite.rect.height);
-            var found = whole;
-            if (sprite.texture.isReadable) {
-                var pixels = sprite.texture.GetPixels32();
-                int stride = sprite.texture.width;
-                int x0 = (int)sprite.rect.xMin, y0 = (int)sprite.rect.yMin;
-                int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
-                for (int y = 0; y < (int)sprite.rect.height; y++) {
-                    for (int x = 0; x < (int)sprite.rect.width; x++) {
-                        if (pixels[(y0 + y) * stride + x0 + x].a > PaintedAlpha) {
-                            minX = Mathf.Min(minX, x);
-                            maxX = Mathf.Max(maxX, x);
-                            minY = Mathf.Min(minY, y);
-                            maxY = Mathf.Max(maxY, y);
-                        }
-                    }
-                }
-                if (maxX >= 0) {
-                    found = Rect.MinMaxRect(minX, minY, maxX + 1, maxY + 1);
-                }
-            }
+            int width = (int)sprite.rect.width, height = (int)sprite.rect.height;
+            var pixels = ReadPixels(sprite);
+            var found = pixels != null ? PaintedRect(pixels, width, height) : new Rect(0f, 0f, width, height);
             PaintedCache[sprite] = found;
             return found;
+        }
+
+        private static Color32[] ReadPixels(Sprite sprite) {
+            var texture = sprite.texture;
+            int x0 = (int)sprite.rect.xMin, y0 = (int)sprite.rect.yMin;
+            int width = (int)sprite.rect.width, height = (int)sprite.rect.height;
+            if (texture.isReadable) {
+                return texture.GetPixels(x0, y0, width, height).Select(c => (Color32)c).ToArray();
+            }
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) {
+                return null;
+            }
+            // 실행 파일의 그림은 CPU 가 못 읽는다 — 화면 그림판에 옮겨 그린 뒤 읽는다 (안 그러면 투명 여백까지 건물로 쳐서 화살표가 뜬다)
+            var target = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            var previous = RenderTexture.active;
+            var copy = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            try {
+                Graphics.Blit(texture, target);
+                RenderTexture.active = target;
+                copy.ReadPixels(new Rect(x0, y0, width, height), 0, 0);
+                return copy.GetPixels32();
+            } finally {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                if (Application.isPlaying) {
+                    Object.Destroy(copy);
+                } else {
+                    Object.DestroyImmediate(copy);
+                }
+            }
+        }
+
+        /// <summary>칠해진(거의 투명하지 않은) 픽셀의 사각형. 아예 투명하면 그림 전체.</summary>
+        public static Rect PaintedRect(Color32[] pixels, int width, int height) {
+            int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    if (pixels[y * width + x].a > PaintedAlpha) {
+                        minX = Mathf.Min(minX, x);
+                        maxX = Mathf.Max(maxX, x);
+                        minY = Mathf.Min(minY, y);
+                        maxY = Mathf.Max(maxY, y);
+                    }
+                }
+            }
+            return maxX >= 0 ? Rect.MinMaxRect(minX, minY, maxX + 1, maxY + 1) : new Rect(0f, 0f, width, height);
         }
 
         /// <summary>건물 그림 바깥, 네 방향의 화살표 가운데 — 칠해진 사각형 네 변의 가운데에서 모두 같은 짧은 간격.</summary>
@@ -352,13 +383,29 @@ namespace Erth.Village {
             return new Vector2(Mathf.Clamp(point.x, view.xMin + margin, view.xMax - margin), Mathf.Clamp(point.y, view.yMin + margin, view.yMax - margin));
         }
 
-        /// <summary>화살표 자리: 건물 바깥 자리를 화면 안으로 밀되, 밀다가 건물과 겹치면 안 민다(건물 상하좌우 바깥이 우선).</summary>
-        public static Vector2 ArrowSpot(Bounds building, int side, Rect view, float margin) {
+        /// <summary>화살표 자리: 보이면 건물 상하좌우에 딱 붙은 제자리(네 방향 같은 간격). 화면 끝에 걸려 가려질 때만 화면 안쪽으로 밀되,
+        /// 건물 쪽으로는 화살표가 건물에 닿는 데까지만(겹치지 않게) 밀고 옆으로는 건물 변을 벗어나지 않는다.</summary>
+        public static Vector2 ArrowSpot(Bounds building, int side, Rect view, float margin, float arrowHalf = ArrowHalf) {
             var wanted = ArrowCenter(building, side);
             var kept = KeepInView(wanted, view, margin);
-            var apart = building;
-            apart.Expand(ArrowClear * 2f);
-            return apart.Contains(kept) ? wanted : kept;
+            if (kept == wanted) {
+                return wanted;
+            }
+            var dir = Sides[side];
+            bool isHorizontal = dir.x != 0f;
+            var center = (Vector2)building.center;
+            float reach = isHorizontal ? building.extents.x : building.extents.y;
+            float along = Vector2.Dot(kept - center, dir);
+            float nearest = reach + arrowHalf + ArrowTouch;
+            if (along < nearest) {
+                kept += dir * (nearest - along);
+            }
+            if (isHorizontal) {
+                kept.y = Mathf.Clamp(kept.y, center.y - building.extents.y, center.y + building.extents.y);
+            } else {
+                kept.x = Mathf.Clamp(kept.x, center.x - building.extents.x, center.x + building.extents.x);
+            }
+            return kept;
         }
 
         /// <summary>누른 곳의 화살표 (0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽), 없으면 -1.</summary>
@@ -405,10 +452,11 @@ namespace Erth.Village {
                 if (a.sprite == null) {
                     a.sprite = WorldArt.BuildArrow();
                 }
+                float half = Mathf.Max(a.sprite.bounds.extents.x * a.transform.lossyScale.x, a.sprite.bounds.extents.y * a.transform.lossyScale.y);   // 씬에서 키운 화살표도 그 크기로
                 var turn = Quaternion.Euler(0f, 0f, Angles[i]);
                 var center = Vector3.Scale(a.sprite.bounds.center, a.transform.localScale);
                 a.transform.rotation = turn;
-                a.transform.position = (Vector3)ArrowSpot(bounds, i, view, ViewMargin) - turn * center;
+                a.transform.position = (Vector3)ArrowSpot(bounds, i, view, ViewMargin, half) - turn * center;
                 a.enabled = true;
             }
         }
