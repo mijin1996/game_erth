@@ -85,6 +85,7 @@
 | 데이터 모양 (새 항목 추가) | `Scripts/Data/Dto` · `Mapper` + 웹 `DEFAULT_DATA` |
 | 기록 창(책) 틀 · 탭 · 칸 그림 (`ui_book_*.png`) | `Tools/draw_record_book.py` 를 고쳐 `python Tools/draw_record_book.py` 로 다시 그린다 (책 모양 · 자리는 `RecordBookLayout`, 탭마다의 내용은 `RecordPages`, 책장 넘김 `PageTurn` · 그림 `ui_book_turn_*` 도 같은 스크립트) |
 | 건설 상점 창 틀 · 카드 · 버튼 · 리본 · ✓ ✗ 그림 (`ui_shop_*.png`) | `Tools/draw_build_shop.py` 를 고쳐 `python Tools/draw_build_shop.py` 로 다시 그린다 (자리는 `BuildShopLayout`, 내용은 `BuildShopContent` · `BuildShopInfo`, 화면 `BuildShopView`, 열고 닫기 `Overlays.BuildShop.cs`). 씬에 넣기는 메뉴 **erth → 건설 상점 씬에 만들기 (플레이 씬)** |
+| 배치 모드 ✓ 짓기 · ✗ 취소 단추 (`ui_shop_confirm_*.png` 는 같은 `draw_build_shop.py`) | 자리 접기 계산 `BuildConfirmPlacer`(순수 계산), 화면 `BuildConfirmView`, 이어 주기 `Overlays.BuildConfirm.cs`, 누름 규칙 `BuildMode`(화면 누름은 자리만 옮김). 씬의 `Build Confirm` 단추 크기는 인스펙터 값(44 기준 단위 이상). 방향 화살표 코드는 한 칸 미세조정용으로 꺼 둠(`BuildMode.ShowGhost` 주석). 씬에 넣기는 메뉴 **erth → 건설 상점 씬에 만들기 (플레이 씬)** 에 같이 들어 있음 |
 | 상시 화면(HUD) 나무 틀 · 리본 · 막대 틀 · 버튼 그림 (`ui_hud_*.png`) | `Tools/draw_hud_wood.py` 를 고쳐 `python Tools/draw_hud_wood.py` 로 다시 그린다. 씬에 입히기는 메뉴 **erth → HUD 나무 틀 입히기 (플레이 씬)** (`HudWood`) |
 | 마을 건물 그림 (`b_*.png`) | `Tools/draw_buildings.py` 를 고쳐 `python Tools/draw_buildings.py` 로 다시 그린다 (손으로 그린 도트, 레벨별 모양) |
 | 그림 · 소리 | `Resources/Art/*.png` · `Resources/Audio/*.wav` → 없으면 **erth → Bake Art & Sound** · 원본 자료는 상위 `erth 에셋/` (Unity 안 복사본 `Assets/Erth/SourceAssets`) |

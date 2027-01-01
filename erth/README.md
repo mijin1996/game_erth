@@ -36,6 +36,7 @@
 | `TouchControls` 아래 `TouchCanvas` | 휴대폰 · 태블릿 터치 버튼 7개와 일시정지 — 위치 · 크기 · 색을 고침 (PC에서는 꺼져 있음) |
 | `ControlsGuide` 아래 `GuideCanvas` | 처음 플레이 조작 익히기 화면 — 처음엔 꺼져 있으니 `Guide` 앞 체크를 켜서 보며 고침. 키 칸은 실행 때 단계마다 그려짐 |
 | `FirstMinutes (FirstMinutesHud)` | 첫 5분 안내 — 움직이기 키 그림 · 갈 곳 위 노란 화살표 · 단계 보상 두 단어 · 잠자기 키 그림. 씬에 놓지 않고 ▶ 때 `FirstMinutesCanvas` 가 만들어짐 (무엇을 보일지는 `GuideService`) |
+| `OverlayCanvas/Build Confirm` | 배치 모드의 ✓ 짓기 · ✗ 취소 단추 (`Confirm Button` · `Cancel Button`, 자리는 실행 때 건물 옆으로 따라붙고 크기는 인스펙터 값) |
 | `BuildBar Canvas` | (옛) 건설 막대 — 건설 상점 창이 넘겨받아 실행 때 꺼진다. 씬에 남은 것은 끄거나 지워도 됨 |
 | `Player1 (PlayerSlot)` · `Player2 Haru (PlayerSlot)` | 시작 위치 — 옮기면 새 게임이 거기서 시작, ▶ 때 그대로 플레이어가 됨 |
 

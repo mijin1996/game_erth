@@ -78,6 +78,7 @@
 - 화면: 첫 5분 안내(프롤로그 건너뛰기 · 키 그림 · 노란 화살표) · 기록 창(이야기 · 목표 · 마법 · 수집 · 재능, 키 B) · 일시정지는 카드 5개 이하 · 도감 못 얻은 칸은 자물쇠 · 건설 막대 능력 줄 · 경고는 가운데 빨강
 - 입체감 구현(`add-depth-look`, 명세는 `depth-look`에 합침, Play 확인 대기): 바닥 그림자 · 윗면 밝은 띠 · 비네트, 설정 '입체 효과'(기본 켜짐). 씬 오브젝트 `DepthLook`
 - 건설 상점 창(`update-build-shop`, Play 확인 대기): 건설 막대를 대신해 분류 탭 · 카드 · 자세한 내용 · 짓기 버튼으로 건물을 고르고, 짓기를 누르면 배치 모드. 씬에 남은 옛 건설 막대는 꺼진다 · 체력 게이지(왼쪽 위 아이콘 줄 아래, 30% 이하 빨강) 구현
+- 배치 확정 단추(`update-build-placement`, Play 확인 대기): 배치 모드에서 화살표 대신 건물 옆 ✓ 짓기 · ✗ 취소 단추(화면 끝에서는 안쪽으로 접힘), 화면 누름은 자리만 옮김(두 번 눌러 짓기 삭제). 메뉴 `erth → 건설 상점 씬에 만들기 (플레이 씬)` 한 번 더 → Ctrl+S
 - 소리 · 그림: 효과음 14종 연결(2~4권) · 3 · 4권 · 마지막 장 그림 17장과 땅 타일 · 가판 · 천막 · 켠 등불 · 불씨 · 엔딩 그림
 - `openspec/specs/`에 합침(2026-12-27): 창 · 지팡이 · 쌍단검, 지역, 2~4권 지역과 시세, 축제, 마지막 장과 엔딩, 메뉴 창(`hud`), 기록 창, 낚시 · 그림 연결
 - 아직 합치지 않은 변경은 `openspec/changes/`에 남김 — 코드는 끝났고 **Play 확인 대기**: `update-early-balance` · `add-first-minutes-guide`(합치기를 Play 확인 뒤로 적어 둠) · `add-talents` · `add-difficulty-challenge` · 그 밖의 옛 변경들(`add-day-invasion` · `add-editor-authoring` · `add-scene-flow` · `update-difficulty` · `update-progression-and-daily-hooks` 등). 합치기 순서는 `add-editor-authoring` → `add-scene-flow` → 나머지

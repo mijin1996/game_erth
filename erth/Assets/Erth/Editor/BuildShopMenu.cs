@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Erth.EditorTools {
     /// <summary>
-    /// 열려 있는 플레이 씬에 건설 상점 창과 화면의 건설 버튼을 만든다. 이미 있는 것은 덮어쓰지 않는다 (위치 · 크기는 인스펙터에서 고친다).
+    /// 열려 있는 플레이 씬에 건설 상점 창 · 배치 확정 단추(Build Confirm) · 화면의 건설 버튼을 만든다. 이미 있는 것은 덮어쓰지 않는다 (위치 · 크기는 인스펙터에서 고친다).
     /// 씬에 남은 옛 건설 막대("Build Bar")는 지우지 않는다 — 이제 쓰이지 않고 실행 때 꺼진다. 직접 꺼 두거나 지워도 된다.
     /// 열려 있는 씬을 고치므로 저장은 직접 하고, 되돌리려면 Ctrl+Z.
     /// </summary>
@@ -35,6 +35,11 @@ namespace Erth.EditorTools {
             if (overlays != null && overlays.canvas != null && overlays.canvas.transform.Find(BuildShopView.RootName) == null) {
                 Undo.RegisterFullObjectHierarchyUndo(overlays.canvas.gameObject, Menu);
                 overlays.EnsureBuildShop(overlays.canvas.transform);
+                count++;
+            }
+            if (overlays != null && overlays.canvas != null && overlays.canvas.transform.Find(BuildConfirmView.RootName) == null) {
+                Undo.RegisterFullObjectHierarchyUndo(overlays.canvas.gameObject, Menu);
+                overlays.EnsureBuildConfirm(overlays.canvas.transform);   // 배치 모드의 ✓ 짓기 · ✗ 취소 단추
                 count++;
             }
             if (hud != null && hud.canvas != null && hud.EnsureBuildButton()) {

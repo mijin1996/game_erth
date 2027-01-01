@@ -9,7 +9,7 @@ namespace Erth.EditorTools {
         /// <summary>창을 여는 순서대로 묶은 표 — 창 목록 · 모든 창 펼치기 · 빠진 창 확인이 모두 이 표를 본다. 창 이름은 「캔버스/창」.</summary>
         public static readonly (string title, string[] windows)[] Groups = {
             ("타이틀 · 캐릭터 · 프롤로그", new[] { "Screen (Canvas)/Login Notice", "Screen (Canvas)/Volume Panel", "Screen (Canvas)/Choice Panel" }),
-            ("HUD 버튼으로 여는 창 (건설 Z · 기록 · 깃발 · 설정)", new[] { "OverlayCanvas/Build Shop", "OverlayCanvas/Record Book", "OverlayCanvas/Big Goal Panel", "OverlayCanvas/Pause Panel" }),
+            ("HUD 버튼으로 여는 창 (건설 Z · 기록 · 깃발 · 설정)", new[] { "OverlayCanvas/Build Shop", "OverlayCanvas/Build Confirm", "OverlayCanvas/Record Book", "OverlayCanvas/Big Goal Panel", "OverlayCanvas/Pause Panel" }),
             ("일시정지 창에서 여는 창", new[] { "OverlayCanvas/Settings Panel", "OverlayCanvas/Codex Panel", "OverlayCanvas/Friends Panel", "OverlayCanvas/Story Book Panel", "OverlayCanvas/Talent Panel" }),
             ("마을 창 (편지 · 정산 · 게시판 · 비석 · 이름)", new[] { "VillageCanvas/Letter Panel", "VillageCanvas/Growth Panel", "VillageCanvas/Board Panel", "VillageCanvas/Monument Panel", "VillageCanvas/Naming Panel" }),
             ("집 · 생활 · 대장간 · 안내", new[] { "OverlayCanvas/Sleep Panel", "OverlayCanvas/Home Panel", "OverlayCanvas/Day Summary Panel", "LifeCanvas/Life", "WardrobeCanvas/Wardrobe", "ForgeCanvas/Forge Panel", "GuideCanvas/Guide" }),
