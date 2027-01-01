@@ -64,6 +64,75 @@ def dip(x):
     return round(9 * (1 - t) ** 2)
 
 
+# 표지 가죽 (기존 리본 빨강보다 조금 어둡게) · 종이 단면 · 책등
+LEATHER = (0x9c, 0x2f, 0x3b)
+LEATHER_HI = (0xb9, 0x45, 0x4e)
+LEATHER_SH = (0x72, 0x20, 0x2c)
+EDGE_APRICOT = (0xf0, 0xc8, 0x98)
+EDGE_TAN = (0xc8, 0x96, 0x5a)
+EDGE_DARK = (0x8a, 0x5a, 0x34)
+STACK_BASE = (0x3a, 0x22, 0x14)
+SPINE = (0x4a, 0x24, 0x1c)
+SPINE_EDGE = (0x9a, 0x66, 0x3e)
+EDGE_CYCLE = [EDGE_APRICOT, EDGE_TAN, EDGE_DARK, EDGE_TAN]
+
+
+def noise(x, y):
+    """같은 자리는 늘 같은 값 (그림이 매번 똑같이 그려지게)"""
+    return (x * 73856093 ^ y * 19349663) % 97
+
+
+def cover_and_stack(im, cv, st, pg):
+    """붉은 가죽 표지 + 쪽 바깥에 여러 겹 쌓인 종이 단면. cv 표지, st 단면 바깥 사각, pg 쪽 사각"""
+    d = ImageDraw.Draw(im)
+    rr(d, cv[0], cv[1], cv[2], cv[3], 12, LEATHER)
+    for y in range(cv[1] + 1, cv[3]):
+        for x in range(cv[0] + 1, cv[2]):
+            if im.getpixel((x, y))[:3] != LEATHER:
+                continue
+            n = noise(x, y)
+            if n < 5:
+                im.putpixel((x, y), rgba(LEATHER_HI))
+            elif n > 91:
+                im.putpixel((x, y), rgba(LEATHER_SH))
+    d.line([(cv[0] + 12, cv[1] + 1), (cv[2] - 12, cv[1] + 1)], fill=rgba(LEATHER_HI))
+    d.line([(cv[0] + 12, cv[3] - 1), (cv[2] - 12, cv[3] - 1)], fill=rgba(LEATHER_SH))
+    # 모서리 금색 덧댐 (붉은 테두리 위에 ㄱ 모양)
+    for cx, cy, sx, sy in [(cv[0] + 1, cv[1] + 1, 1, 1), (cv[2] - 1, cv[1] + 1, -1, 1),
+                           (cv[0] + 1, cv[3] - 1, 1, -1), (cv[2] - 1, cv[3] - 1, -1, -1)]:
+        for k in range(11):
+            d.point((cx + sx * k, cy), fill=rgba(GOLD))
+            d.point((cx, cy + sy * k), fill=rgba(GOLD))
+            d.point((cx + sx * k, cy + sy), fill=rgba(GOLD_DARK))
+            d.point((cx + sx, cy + sy * k), fill=rgba(GOLD_DARK))
+        d.rectangle((min(cx, cx + sx * 2), min(cy, cy + sy * 2), max(cx, cx + sx * 2), max(cy, cy + sy * 2)), fill=rgba(GOLD))
+    d.rectangle((st[0] - 1, st[1] - 1, st[2] + 1, st[3] + 1), outline=rgba(OUT), fill=rgba(STACK_BASE))
+    for y in range(st[1], st[3] + 1):
+        for x in range(st[0], st[2] + 1):
+            dx = max(pg[0] - x, x - pg[2], 0)
+            dy = max(pg[1] - y, y - pg[3], 0)
+            dist = max(dx, dy)
+            if dist > 0:
+                im.putpixel((x, y), rgba(EDGE_CYCLE[(dist - 1) % 4]))
+
+
+def faint_lines(im, x0, x1, y0, y1, skip_x):
+    """쪽에 흐릿한 글줄 무늬 (글자 칸 뒤라 아주 약하게)"""
+    for y in range(y0, y1, 7):
+        x = x0
+        while x < x1:
+            n = noise(x, y)
+            w = 6 + n % 14
+            if n % 5 != 0:
+                for xx in range(x, min(x + w, x1)):
+                    if skip_x(xx):
+                        continue
+                    r, g, b, a = im.getpixel((xx, y))
+                    if a:
+                        im.putpixel((xx, y), rgba(lerp((r, g, b), WSH, 0.10)))
+            x += w + 3 + n % 4
+
+
 def frame():
     im, d = new(640, 360)
     # 그림자 (바닥에 깔리는 어두운 반투명)
@@ -72,47 +141,30 @@ def frame():
     shape(sd, 64, 32, 588, 348, 12, (0, 0, 0))
     sh.putalpha(sh.getchannel("A").point(lambda v: 70 if v else 0))
     im.alpha_composite(sh)
+    cover_and_stack(im, (56, 18, 584, 338), (62, 23, 578, 330), (X0, Y0, X1, Y1))
     d = ImageDraw.Draw(im)
-    # 표지
-    rr(d, 56, 18, 584, 338, 12, WOOD)
-    d.line([(68, 19), (572, 19)], fill=rgba(WHI))
-    d.line([(68, 336), (572, 336)], fill=rgba(WSH))
-    # 모서리 금색 덧댐
-    for cx, cy, sx, sy in [(58, 20, 1, 1), (582, 20, -1, 1), (58, 336, 1, -1), (582, 336, -1, -1)]:
-        for k in range(9):
-            d.line([(cx + sx * k, cy), (cx, cy + sy * k)], fill=rgba(GOLD))
-        d.point((cx + sx * 3, cy + sy * 3), fill=rgba(OUT))
-    # 종이 두께 (아래 · 좌우)
-    for i in range(10):
-        c = PAPER if i % 2 == 0 else PAPER2
-        d.line([(X0 + 2 + i // 2, Y1 + i + 2), (X1 - 2 - i // 2, Y1 + i + 2)], fill=rgba(c if i < 9 else OUT))
-    for x in range(X0 + 4, X1 - 3):
-        d.point((x, Y1 - dip(x) + 2), fill=rgba(WSH))
-    d.rectangle((X0 - 2, Y1 + 13, X1 + 2, Y1 + 19), fill=rgba(WSH))
-    d.line([(X0 - 2, Y1 + 13), (X1 + 2, Y1 + 13)], fill=rgba(OUT))
-    for i in range(6):
-        c = PAPER if i % 2 == 0 else PAPER2
-        d.line([(X0 - i + 3, Y0 + 3 + i * 2), (X0 - i + 3, Y1 + 4 + i)], fill=rgba(c))
-        d.line([(X1 + i - 3, Y0 + 3 + i * 2), (X1 + i - 3, Y1 + 4 + i)], fill=rgba(c))
-        d.point((X0 - i + 3, Y0 + 3 + i * 2), fill=rgba(OUT))
-        d.point((X1 + i - 3, Y0 + 3 + i * 2), fill=rgba(OUT))
     # 두 쪽 (가운데로 갈수록 휘며 그늘이 진다)
     for x in range(X0, X1 + 1):
         t = abs(x - XM) / (XM - X0 if x < XM else X1 - XM)
         shade = lerp(PAPER, lerp(PAPER2, WSH, 0.4), max(0, 1 - t * 2.4) ** 1.8)
         d.line([(x, Y0 + dip(x)), (x, Y1 - dip(x))], fill=rgba(shade))
+    faint_lines(im, X0 + 6, X1 - 6, Y0 + 12, Y1 - 8, lambda x: abs(x - XM) < 10)
+    d = ImageDraw.Draw(im)
     d.line([(X0, Y0 + dip(X0)), (X0, Y1)], fill=rgba(WSH))
     d.line([(X1, Y0 + dip(X1)), (X1, Y1)], fill=rgba(WSH))
     for x in range(X0, X1 + 1):
         d.point((x, Y0 + dip(x) - 1), fill=rgba(OUT))
         d.point((x, Y1 - dip(x) + 1), fill=rgba(OUT))
-    # 접힘선과 제본 홈 4개
-    d.line([(XM, Y0 + 3), (XM, Y1 - 3)], fill=rgba(WSH))
-    d.line([(XM - 1, Y0 + 8), (XM - 1, Y1 - 8)], fill=rgba(PAPER2))
-    for yy in (Y0 + 12, Y0 + 40, Y1 - 40, Y1 - 12):
-        d.rectangle((XM - 2, yy, XM + 2, yy + 3), fill=rgba(WSH), outline=rgba(OUT))
-    # 빨간 리본 책갈피
-    d.polygon([(XM + 2, Y1 - 6), (XM + 12, Y1 - 6), (XM + 12, Y1 + 30), (XM + 7, Y1 + 24), (XM + 2, Y1 + 30)], fill=rgba(RED), outline=rgba(OUT))
+    # 책등 (어두운 갈색 제본 골) + 꿰맨 자리
+    d.rectangle((XM - 4, Y0 - 5, XM + 4, Y1 + 11), fill=rgba(SPINE_EDGE), outline=rgba(OUT))
+    d.rectangle((XM - 2, Y0 - 4, XM + 2, Y1 + 10), fill=rgba(SPINE))
+    for yy in range(Y0 + 6, Y1 + 4, 24):
+        d.rectangle((XM - 1, yy, XM + 1, yy + 5), fill=rgba(OUT))
+    # 아래로 살짝 튀어나온 책등 장식 + 리본 책갈피
+    rr(d, XM - 22, 331, XM + 22, 351, 5, LEATHER_SH)
+    d.rectangle((XM - 16, 341, XM + 16, 343), fill=rgba(GOLD), outline=None)
+    d.line([(XM - 16, 344), (XM + 16, 344)], fill=rgba(GOLD_DARK))
+    d.polygon([(XM + 5, Y1 - 6), (XM + 15, Y1 - 6), (XM + 15, 357), (XM + 10, 351), (XM + 5, 357)], fill=rgba(RED), outline=rgba(OUT))
     # 오른쪽 아래 말린 모서리
     d.polygon([(X1 - 1, Y1 - 24), (X1 - 1, Y1 - 1), (X1 - 24, Y1 - 1)], fill=rgba((0xe8, 0xd2, 0xa0)), outline=rgba(WSH))
     d.polygon([(X1 - 1, Y1 - 24), (X1 - 24, Y1 - 1), (X1 - 24, Y1 - 22)], fill=rgba((0xfb, 0xf0, 0xd2)), outline=rgba(WSH))
@@ -178,32 +230,36 @@ def frame_tall():
     shape(sd, 6, 36, TW - 2, TH - 2, 12, (0, 0, 0))
     sh.putalpha(sh.getchannel("A").point(lambda v: 70 if v else 0))
     im.alpha_composite(sh)
+    cover_and_stack(im, (1, 30, 343, 578), (7, 35, 337, 570), (TX0, TY0, TX1, TY1))
     d = ImageDraw.Draw(im)
-    rr(d, 0, 30, TW - 7, TH - 12, 12, WOOD)
-    d.line([(12, 31), (TW - 20, 31)], fill=rgba(WHI))
-    d.line([(12, TH - 14), (TW - 20, TH - 14)], fill=rgba(WSH))
-    for cx, cy, sx, sy in [(2, 32, 1, 1), (TW - 9, 32, -1, 1), (2, TH - 14, 1, -1), (TW - 9, TH - 14, -1, -1)]:
-        for k in range(9):
-            d.line([(cx + sx * k, cy), (cx, cy + sy * k)], fill=rgba(GOLD))
-    # 아래 종이 두께
-    for i in range(8):
-        c = PAPER if i % 2 == 0 else PAPER2
-        d.line([(TX0 + 2, TY1 + i + 2), (TX1 - 2, TY1 + i + 2)], fill=rgba(c if i < 7 else OUT))
     for y in range(TY0, TY1 + 1):
         t = abs(y - TYM) / (TYM - TY0 if y < TYM else TY1 - TYM)
         shade = lerp(PAPER, lerp(PAPER2, WSH, 0.4), max(0, 1 - t * 3.2) ** 1.8)
         d.line([(TX0 + tdip(y), y), (TX1 - tdip(y), y)], fill=rgba(shade))
+    faint_lines(im, TX0 + 8, TX1 - 8, TY0 + 12, TY1 - 8, lambda x: False)
+    # 두 쪽 사이 가운데 줄은 가로줄이라 세로로 가르는 글줄 무늬를 지운다
+    d = ImageDraw.Draw(im)
+    for y in range(TYM - 9, TYM + 10):
+        for x in range(TX0 + 1, TX1):
+            r, g, b, a = im.getpixel((x, y))
+            t = abs(y - TYM) / (TYM - TY0)
+            base = lerp(PAPER, lerp(PAPER2, WSH, 0.4), max(0, 1 - t * 3.2) ** 1.8)
+            im.putpixel((x, y), rgba(base))
     d.line([(TX0, TY0), (TX0, TY1)], fill=rgba(WSH))
     d.line([(TX1, TY0), (TX1, TY1)], fill=rgba(WSH))
     d.line([(TX0, TY0 - 1), (TX1, TY0 - 1)], fill=rgba(OUT))
     d.line([(TX0, TY1 + 1), (TX1, TY1 + 1)], fill=rgba(OUT))
-    # 접힘선과 제본 홈
-    d.line([(TX0 + 3, TYM), (TX1 - 3, TYM)], fill=rgba(WSH))
-    d.line([(TX0 + 8, TYM - 1), (TX1 - 8, TYM - 1)], fill=rgba(PAPER2))
-    for xx in (TX0 + 12, TX0 + 40, TX1 - 40, TX1 - 12):
-        d.rectangle((xx, TYM - 2, xx + 3, TYM + 2), fill=rgba(WSH), outline=rgba(OUT))
-    # 리본 (아래로)
-    d.polygon([(TW // 2 - 6, TY1 - 4), (TW // 2 + 6, TY1 - 4), (TW // 2 + 6, TY1 + 26), (TW // 2, TY1 + 20), (TW // 2 - 6, TY1 + 26)], fill=rgba(RED), outline=rgba(OUT))
+    # 책등 (가운데 가로 골) + 꿰맨 자리
+    d.rectangle((TX0 - 8, TYM - 4, TX1 + 8, TYM + 4), fill=rgba(SPINE_EDGE), outline=rgba(OUT))
+    d.rectangle((TX0 - 7, TYM - 2, TX1 + 7, TYM + 2), fill=rgba(SPINE))
+    for xx in range(TX0 + 6, TX1 - 4, 28):
+        d.rectangle((xx, TYM - 1, xx + 5, TYM + 1), fill=rgba(OUT))
+    # 아래로 튀어나온 장식 + 리본
+    cx = TW // 2
+    rr(d, cx - 22, 568, cx + 22, TH - 1, 5, LEATHER_SH)
+    d.rectangle((cx - 16, 575, cx + 16, 577), fill=rgba(GOLD))
+    d.line([(cx - 16, 578), (cx + 16, 578)], fill=rgba(GOLD_DARK))
+    d.polygon([(cx + 5, TY1 - 4), (cx + 15, TY1 - 4), (cx + 15, TH - 1), (cx + 10, TH - 7), (cx + 5, TH - 1)], fill=rgba(RED), outline=rgba(OUT))
     # 말린 모서리
     d.polygon([(TX1 - 1, TY1 - 24), (TX1 - 1, TY1 - 1), (TX1 - 24, TY1 - 1)], fill=rgba((0xe8, 0xd2, 0xa0)), outline=rgba(WSH))
     d.polygon([(TX1 - 1, TY1 - 24), (TX1 - 24, TY1 - 1), (TX1 - 24, TY1 - 22)], fill=rgba((0xfb, 0xf0, 0xd2)), outline=rgba(WSH))
