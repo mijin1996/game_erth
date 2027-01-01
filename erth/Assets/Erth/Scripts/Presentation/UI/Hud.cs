@@ -52,6 +52,9 @@ namespace Erth.UI {
         public const string RecordButtonName = "Record Button";
         public const string RecordIconName = "Record Icon";
         public const float RecordGap = 4f;
+        public Button buildButton;
+        public const string BuildButtonName = "Build Button";
+        public const string BuildIconName = "Build Icon";
         private const float RecordIconSize = 13f;
         [Header("오늘의 의뢰 메시지 아이콘")]
         public Button questButton;
@@ -64,7 +67,7 @@ namespace Erth.UI {
         private float objectiveWidth;   // 하이어라키의 너비 = 가장 넓을 때
         private string shownObjective;
         private RectTransform requestRect;
-        private Vector2 requestHome, questHome, goalHome;
+        private Vector2 requestHome, questHome, goalHome, objectiveHome;
 
         private BuildBarView buildBar;
         private bool bound;
@@ -90,7 +93,6 @@ namespace Erth.UI {
             BindBuildBar(canvas.transform);
             if (Application.isPlaying) {
                 SafeAreaFitter.Fit(canvas);
-                SafeAreaFitter.Fit(buildBar);
             }
             Show(false);
         }
@@ -105,6 +107,7 @@ namespace Erth.UI {
             EnsureObjectiveArrows();
             EnsureSmallMarks();
             EnsureRecordButton();
+            EnsureBuildButton();
             EnsureLvArrow();
             EnsureGroups();
         }
@@ -140,9 +143,11 @@ namespace Erth.UI {
             EnsureObjectiveArrows();
             EnsureSmallMarks();
             EnsureRecordButton();
+            EnsureBuildButton();
             EnsureLvArrow();
             PlaceObjective();   // 묶음으로 옮기면 기준점이 바뀌어 '안 옮긴 창'을 못 알아보니, 먼저 ! 자리에 둔다
             EnsureGroups();
+            HudWood.SkinAll(this, null);   // 새로 만드는 HUD 는 나무 틀 (씬에 놓인 HUD 는 메뉴가 입혀 둔다)
         }
 
         /// <summary>끝낸 목표를 넘겨 보는 &lt; &gt;. 없을 때만 더한다.</summary>
@@ -185,6 +190,34 @@ namespace Erth.UI {
                 icon.raycastTarget = false;
             }
             return created || iconAdded;   // 씬에 있던 버튼에 그림만 더한 경우도 저장할 변경이다
+        }
+
+        /// <summary>
+        /// 건설 상점을 여는 버튼 — 기록 버튼 바로 왼쪽, 같은 크기, 집 그림. 씬에 "Build Button" 이 있으면 그것을 쓰고 위치 · 크기는 덮어쓰지 않는다.
+        /// 새로 만들었으면 true.
+        /// </summary>
+        public bool EnsureBuildButton() {
+            if (recordButton == null) {
+                return false;
+            }
+            var parent = recordButton.transform.parent;
+            if (buildButton == null) {
+                var found = parent.Find(BuildButtonName);
+                buildButton = found != null ? found.GetComponent<Button>() : null;
+            }
+            bool created = buildButton == null;
+            if (created) {
+                var record = (RectTransform)recordButton.transform;
+                buildButton = UiKit.MakeButton(parent, BuildButtonName, record.anchorMin,
+                    record.anchoredPosition - new Vector2(record.sizeDelta.x + RecordGap, 0f), record.sizeDelta, "", null);
+            }
+            bool iconAdded = Deep(buildButton.transform, BuildIconName) == null;
+            if (iconAdded) {
+                UiKit.SetButtonText(buildButton, "");
+                var icon = UiKit.Picture(buildButton.transform, BuildIconName, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RecordIconSize, RecordIconSize), WorldArt.Building("house", 1));
+                icon.raycastTarget = false;
+            }
+            return created || iconAdded;
         }
 
         // 목표 버튼은 ! 글자 대신 깃발 그림
@@ -413,7 +446,7 @@ namespace Erth.UI {
             }
 
             Put(questTitle.transform.parent, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(230f, 36f));
-            Put(toast.transform.parent, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(420f, 22f));
+            Put(toast.transform.parent, new Vector2(0.5f, 1f), ToastPos, new Vector2(420f, 22f));
             objectiveButton = UiKit.MakeButton(t, "Objective Button", new Vector2(0f, 1f), new Vector2(6f, -80f), new Vector2(22f, 18f), "!", null);
             return true;
         }
@@ -731,6 +764,10 @@ namespace Erth.UI {
                 Sfx.Click();
                 Game.I.Overlays.TryOpenRecord();
             });
+            buildButton.onClick.AddListener(() => {
+                Sfx.Click();
+                Game.I.Build.Toggle(Game.I.Players[0]);
+            });
             requestRect = requestBox.GetComponent<RectTransform>();
             PlacePlayerPanels();
             RememberPanelHomes();   // 하이어라키에 놓인 자리
@@ -758,7 +795,13 @@ namespace Erth.UI {
             bossBar.SetActive(false);
             FitOneLine(questText);
             objectiveWidth = ((RectTransform)questTitle.transform.parent).sizeDelta.x;
+            clockColor = clock.color;   // 씬에서 정한 평소 글자색 (종이 위면 갈색)
         }
+
+        private Color clockColor;
+
+        // 글자가 나무 틀(크림 종이) 창 위에 있는가 — 그러면 글자색을 종이 위 색으로 쓴다
+        private static bool IsOnPaper(Component c) => HudWood.IsSkinned(c.GetComponentInParent<Image>(true));
 
         /// <summary>목표 창 배경: 폭은 하이어라키 값 그대로 고정, 긴 글은 줄바꿈으로 높이만 늘어난다 (글이 잘리지 않는다).</summary>
         public static void FitObjective(RectTransform box, Text title, Text body, float maxWidth, float buttons) {
@@ -846,7 +889,7 @@ namespace Erth.UI {
             }
             bool isRead = g.IsLetterRead;
             letterRowText.text = LetterRowText(g.LetterHeading, isRead);
-            letterRowText.color = isRead ? UiKit.Paper : UiKit.Gold;
+            letterRowText.color = HudWood.Readable(isRead ? UiKit.Paper : UiKit.Gold, IsOnPaper(letterRowText));
             var rect = (RectTransform)letterRow.transform;
             rect.anchoredPosition = new Vector2(0f, -LetterRowY(requestRows));
         }
@@ -895,7 +938,7 @@ namespace Erth.UI {
                 var slot = r.Slots[i];
                 var spec = DailyRequestService.SpecOf(slot.Kind);
                 requestRows[i].text = slot.IsDone ? $"완료  {spec.Label}" : $"{spec.Label}  {slot.Progress}/{spec.Target}  (+{spec.Reward})";
-                requestRows[i].color = slot.IsDone ? UiKit.Good : UiKit.Paper;
+                requestRows[i].color = HudWood.Readable(slot.IsDone ? UiKit.Good : UiKit.Paper, IsOnPaper(requestRows[i]));
             }
         }
 
@@ -915,6 +958,7 @@ namespace Erth.UI {
             p.Mana = UiKit.Bar(box.transform, "Mana", new Vector2(0f, 0f), new Vector2(6f, 4f), new Vector2(80f, 6f), Pal.Hex("#6fb0ff"));
             p.Magic = UiKit.Label(box.transform, "Magic", new Vector2(1f, 0f), new Vector2(-6f, 1f), new Vector2(60f, 12f), 9, TextAnchor.LowerRight, Pal.Hex("#bfe8ff"));
             p.Down = DownedBanner.Create(parent, "Down" + (index + 1), new Vector2(0f, 40f - index * 44f));
+            p.Down.gameObject.SetActive(false);   // 쓰러졌을 때만 (UpdatePanel 이 켠다) — 평소에 빈 막대 테두리가 보이지 않게
             return p;
         }
 
@@ -922,38 +966,18 @@ namespace Erth.UI {
             UiKit.FitDevice(canvas);
         }
 
-        // 씬에 놓인 건설 막대를 잇는다 (씬에 없으면 새로 만든다)
+        // 건설 막대는 건설 상점 창이 넘겨받았다 — 씬에 남은 막대는 지우지 않고 끈 채 둔다
         private void BindBuildBar(Transform t) {
             buildBar = FindFirstObjectByType<BuildBarView>(FindObjectsInactive.Include);
-            if (buildBar == null) {
-                buildBar = BuildBarView.Create(t, Game.I.Data.Buildings);
+            if (buildBar != null) {
+                buildBar.Show(false);
             }
-            UiKit.FitDevice(buildBar.GetComponentInParent<Canvas>(true));
-            var defs = Game.I.Data.Buildings;
-            foreach (var slot in buildBar.slots) {
-                for (int i = 0; i < defs.Count; i++) {
-                    if (defs[i].Id == slot.buildingId) {
-                        int index = i;
-                        slot.GetComponent<Button>().onClick.AddListener(() => {
-                            Sfx.Click();
-                            // 이미 설명 창이 떠 있는 칸을 다시 누르면 설치/강화
-                            if (buildBar.WantsPopup && Game.I.Build.Index == index) {
-                                Game.I.Build.ConfirmOwner();
-                            } else {
-                                Game.I.Build.Select(index);
-                            }
-                        });
-                    }
-                }
-            }
-            buildBar.Wire();
-            buildBar.Show(false);
         }
 
         // ---------- 외부 호출 ----------
         public void Show(bool on) {
             canvas.gameObject.SetActive(on);
-            if (!on) {
+            if (!on && buildBar != null) {
                 buildBar.Show(false);
             }
         }
@@ -1019,27 +1043,6 @@ namespace Erth.UI {
             }
         }
 
-        /// <summary>건설 막대가 화면에서 차지하는 칸(픽셀). 막대가 없거나 접혀 안 보이면 빈 칸.</summary>
-        public Rect BuildBarScreenRect() {
-            if (buildBar == null || buildBar.bar == null || !buildBar.bar.gameObject.activeInHierarchy) {
-                return default;
-            }
-            var corners = new Vector3[4];
-            buildBar.bar.GetWorldCorners(corners);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        /// <summary>건설 막대와 그 설명 창을 합친 칸(픽셀) — 지을 자리 미리보기와 화살표가 가려지지 않게 이 밖에 둔다.</summary>
-        public Rect BuildCoverScreenRect() {
-            var cover = BuildBarScreenRect();
-            if (cover.width <= 0f || buildBar.popup == null || !buildBar.IsPopupOpen) {
-                return cover;
-            }
-            var corners = new Vector3[4];
-            buildBar.popup.box.GetWorldCorners(corners);
-            return Rect.MinMaxRect(Mathf.Min(cover.xMin, corners[0].x), Mathf.Min(cover.yMin, corners[0].y), Mathf.Max(cover.xMax, corners[2].x), Mathf.Max(cover.yMax, corners[2].y));
-        }
-
         /// <summary>위쪽 안내 글이 떠 있는 동안 그 칸이 화면에서 차지하는 사각형(픽셀). 안 떠 있으면 빈 칸.</summary>
         public Rect ToastScreenRect() {
             if (toast == null || string.IsNullOrEmpty(toast.text) || toast.color.a <= 0.01f) {
@@ -1048,39 +1051,6 @@ namespace Erth.UI {
             var corners = new Vector3[4];
             toast.rectTransform.GetWorldCorners(corners);
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        public void ShowBuildBar(bool on) {
-            buildBar.Show(on);
-            if (on) {
-                buildBar.SetTouch(Game.I.TouchControls.Enabled);
-                RefreshBuildBar();
-            }
-        }
-
-        public void RefreshBuildBar() {
-            var g = Game.I;
-            foreach (var slot in buildBar.slots) {
-                for (int i = 0; i < g.Data.Buildings.Count; i++) {
-                    var def = g.Data.Buildings[i];
-                    if (def.Id != slot.buildingId) {
-                        continue;
-                    }
-                    int lv = g.Village.LevelOf(def.Id);
-                    bool isBuilt = def.IsDeco ? g.Village.Count(def.Id) > 0 : lv > 0;
-                    slot.Show(def.Name, def.IsDeco ? $"x{g.Village.Count(def.Id)}" : lv > 0 ? $"Lv{lv}" : "", isBuilt);
-                    bool on = i == g.Build.Index;
-                    slot.SetSelected(on);
-                    if (on && buildBar.WantsPopup) {
-                        buildBar.ShowPopup(BuildInfo.Of(def, lv, g.Village.Count(def.Id), res => g.Wallet.Get(res)), slot.icon.sprite);
-                    }
-                }
-            }
-        }
-
-        /// <summary>건물 칸을 고르면 설명 창을 연다 (이미 열려 있으면 내용만 바뀐다).</summary>
-        public void OpenBuildPopup() {
-            buildBar.WantsPopup = true;
         }
 
         // ---------- 매 프레임 ----------
@@ -1104,7 +1074,7 @@ namespace Erth.UI {
             int until = SeasonEventService.DaysUntilEvent(dn.Clock.Day);
             eventText.text = until == 0 ? "오늘 행사!" : $"행사까지 {until}일";
             bool alert = g.InvasionUnlocked && (g.Phase == DayPhase.Dusk || g.Phase == DayPhase.Night);
-            clock.color = alert ? UiKit.Bad : UiKit.Paper;
+            clock.color = alert ? HudWood.Readable(UiKit.Bad, IsOnPaper(clock)) : clockColor;
             if (g.Invasion.IsActive) {
                 clock.text += $" · 침공 {g.Invasion.WaveNumber}/{g.Invasion.TotalWaves}";
             } else if (alert && g.Phase == DayPhase.Dusk) {
@@ -1121,10 +1091,11 @@ namespace Erth.UI {
             ArrangePanels(lvIsOpen);
             UpdateToast();
             UpdateWarn();
-            // 터치 화면에는 일시정지 버튼이 따로 있고, 건설 중에는 아래를 건설 막대가 쓴다
-            bool showCorner = !g.TouchControls.Enabled && !g.Build.IsOpen;
+            // 터치 화면에는 일시정지 · 건설 버튼이 따로 있다
+            bool showCorner = !g.TouchControls.Enabled;
             settingsButton.gameObject.SetActive(showCorner);
             recordButton.gameObject.SetActive(showCorner);
+            buildButton.gameObject.SetActive(showCorner);
         }
 
         // 침공 예고 · 침공 중에는 시각이 보여야 해서 저절로 펼친다
@@ -1144,6 +1115,7 @@ namespace Erth.UI {
             requestHome = requestRect.anchoredPosition;
             questHome = ((RectTransform)questButton.transform).anchoredPosition;
             goalHome = ((RectTransform)questTitle.transform.parent).anchoredPosition;
+            objectiveHome = ((RectTransform)objectiveButton.transform).anchoredPosition;
         }
 
         /// <summary>같은 자리에 열리는 창끼리 겹치지 않게: 일정 창이 맨 위, 의뢰 창, 목표 창 순서로 아래로 민다. 닫으면 제자리.</summary>
@@ -1158,6 +1130,19 @@ namespace Erth.UI {
             requestRect.anchoredPosition = requestHome;
             quest.anchoredPosition = questHome;
             goal.anchoredPosition = goalHome;
+            var objective = (RectTransform)objectiveButton.transform;
+            objective.anchoredPosition = objectiveHome;
+            // 둘이서 하면 2P 체력 칸이 목표 아이콘 · 창 자리를 쓰므로 그 아래로 (닫으면 제자리)
+            var second = panels.Length > 1 ? (RectTransform)panels[1].Root.transform : null;
+            if (second != null && second.gameObject.activeSelf) {
+                var shift = new Vector2(0f, second.rect.height + PanelGap);
+                if (Overlaps(second, objective)) {
+                    objective.anchoredPosition -= shift;
+                }
+                if (Overlaps(second, goal)) {
+                    goal.anchoredPosition -= shift;
+                }
+            }
             // Lv 창을 다른 곳에 옮겨 두었으면 의뢰 쪽은 밀지 않는다
             if (open && Overlaps((RectTransform)lvPanel.transform, quest)) {
                 requestRect.anchoredPosition -= new Vector2(0f, down);
@@ -1224,6 +1209,7 @@ namespace Erth.UI {
             objectivePrev.gameObject.SetActive(false);
             objectiveNext.gameObject.SetActive(false);
             goalLines = GoalList.Build(g.DoneObjectives(), title, body, g.UpcomingObjectives());
+            bool onPaper = IsOnPaper(questTitle);
             var holder = GoalRowsHolder(box);
             var heights = new float[goalLines.Count];
             float y = -GoalList.HeadHeight;
@@ -1231,7 +1217,7 @@ namespace Erth.UI {
                 var label = GoalRowText(holder, i);
                 label.gameObject.SetActive(true);
                 label.text = GoalList.RowText(goalLines[i]);
-                label.color = GoalList.RowColor(goalLines[i].Kind);
+                label.color = GoalList.RowColor(goalLines[i].Kind, onPaper);
                 goalRowMarks[i].text = GoalList.Mark(goalLines[i].Kind);
                 goalRowMarks[i].fontSize = GoalList.MarkSize(goalLines[i].Kind);
                 goalRowMarks[i].color = label.color;
@@ -1295,6 +1281,7 @@ namespace Erth.UI {
         }
 
         // 자원은 필요할 때만: 바뀐 직후, 건설 중, 상점 · 밭 앞
+        public static readonly Vector2 ToastPos = new Vector2(0f, -54f);   // 수호자 막대 바로 아래, 목표 창 위쪽 끝 위
         public const float LowHpShare = 0.3f;
         public const float IconRowBottom = 30f;   // 위쪽 아이콘 줄 아래 (캔버스 칸)
         private const float PlayerPanelStep = 36f;
@@ -1393,18 +1380,24 @@ namespace Erth.UI {
         }
 
         // 열려 있는 오른쪽 창(일정 · 의뢰 · 목표)이 안내 글과 같은 높이에 있으면 안내 글 폭을 그 앞에서 멈춘다
-        private void FitToastWidth() {
+        public void FitToastWidth() {
             var space = (RectTransform)canvas.transform;
             var area = (RectTransform)toast.transform.parent;
             var band = Bounds(space, area);
             float left = float.MaxValue;
-            foreach (var panel in new[] { lvPanel, requestBox, questTitle.transform.parent.gameObject }) {
+            foreach (var panel in ToastNeighbors()) {
                 if (!panel.activeInHierarchy) {
                     continue;
                 }
+                // 가운데 기준 양쪽으로 같게 줄어드는 글이라, 어느 쪽 창이든 가까운 가장자리 앞에서 멈춘다
                 var box = Bounds(space, (RectTransform)panel.transform);
-                if (box.xMin > 0f && box.yMin < band.yMax && box.yMax > band.yMin) {
-                    left = Mathf.Min(left, box.xMin);
+                if (box.yMin < band.yMax && box.yMax > band.yMin) {
+                    float center = space.rect.center.x;
+                    if (box.xMin > center) {
+                        left = Mathf.Min(left, box.xMin - center);
+                    } else if (box.xMax < center) {
+                        left = Mathf.Min(left, center - box.xMax);
+                    }
                 }
             }
             float width = left == float.MaxValue ? ToastMaxWidth : ToastWidth(ToastMaxWidth, ToastGap, left);
@@ -1414,7 +1407,22 @@ namespace Erth.UI {
             toast.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
+        // 안내 글과 같은 높이에 놓일 수 있는 창들 (체력 칸은 왼쪽, 일정 · 의뢰 · 목표는 어느 쪽이든)
+        private IEnumerable<GameObject> ToastNeighbors() {
+            foreach (var p in panels) {
+                yield return p.Root;
+            }
+            yield return lvPanel;
+            yield return requestBox;
+            yield return questTitle.transform.parent.gameObject;
+        }
+
         private void UpdateToast() {
+            TickToast();
+            HudWood.ShowToastBack(toast.transform.parent.GetComponent<Image>(), toast);   // 둥근 종이 바탕은 글과 함께
+        }
+
+        private void TickToast() {
             FitToastWidth();
             if (toastTimer > 0f) {
                 toastTimer -= Time.unscaledDeltaTime;

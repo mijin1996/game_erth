@@ -76,11 +76,12 @@ namespace Erth.UI {
             return line.Title + $"\n<size={HintSize}>" + line.Detail.Replace("\n", $"</size>\n<size={HintSize}>") + "</size>";
         }
 
-        public static Color RowColor(GoalKind kind) {
+        /// <param name="onPaper">나무 틀 창(크림 종이 바탕)이면 종이 위에서 읽히는 색</param>
+        public static Color RowColor(GoalKind kind, bool onPaper = false) {
             switch (kind) {
-                case GoalKind.Done: return UiKit.Good;
-                case GoalKind.Current: return UiKit.Paper;
-                default: return Muted;
+                case GoalKind.Done: return HudWood.Readable(UiKit.Good, onPaper);
+                case GoalKind.Current: return HudWood.Readable(UiKit.Paper, onPaper);
+                default: return onPaper ? HudWood.InkMuted : Muted;
             }
         }
 

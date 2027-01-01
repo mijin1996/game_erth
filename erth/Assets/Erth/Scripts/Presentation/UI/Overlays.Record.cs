@@ -106,7 +106,7 @@ namespace Erth.UI {
             if (g == null || IsRecordOpen) {
                 return false;
             }
-            bool hasBlocker = g.Dialogue.IsOpen || g.Build.IsOpen || IsCoveringScreenOpen || (photo != null && photo.IsOpen);
+            bool hasBlocker = g.Dialogue.IsOpen || g.Build.IsOpen || IsBuildShopOpen || IsCoveringScreenOpen || (photo != null && photo.IsOpen);
             if (!CanOpenRecordFrom(g.Running, g.Paused, hasBlocker)) {
                 return false;
             }

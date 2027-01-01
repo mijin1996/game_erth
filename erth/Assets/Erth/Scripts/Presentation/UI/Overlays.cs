@@ -66,6 +66,7 @@ namespace Erth.UI {
             EnsureMorningButton();
             EnsureStoryBook(canvas.transform);
             EnsureRecord(canvas.transform);
+            EnsureBuildShop(canvas.transform);
             EnsureFriends(canvas.transform);
             EnsureHome(canvas.transform);
             if (!bound) {
@@ -97,6 +98,7 @@ namespace Erth.UI {
             EnsureTalentButton();
             EnsureStoryBook(t);
             EnsureRecord(t);
+            EnsureBuildShop(t);
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root, friends, home }) {
                 screen.SetActive(false);
             }
@@ -704,6 +706,7 @@ namespace Erth.UI {
             if (IsRecordOpen) {
                 CloseRecord();
             }
+            CloseBuildShop();
             settings.SetActive(false);
             if (clear.activeSelf) {
                 clear.SetActive(false);
@@ -947,6 +950,7 @@ namespace Erth.UI {
                 button.onClick.AddListener(() => playClick());
             }
             AddRecordClickSounds();
+            AddBuildShopClickSounds();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             photoButton.onClick.AddListener(OpenPhotoMode);
@@ -1073,7 +1077,7 @@ namespace Erth.UI {
             }
             if (pause.activeSelf) {
                 ClosePause();
-            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen && !IsFriendsOpen && !IsHomeOpen) {
+            } else if (!g.Dialogue.IsOpen && !codex.activeSelf && !settings.activeSelf && !IsBookOpen && !IsRecordOpen && !IsBuildShopOpen && !IsFriendsOpen && !IsHomeOpen) {
                 OpenPause();
             }
         }
@@ -1083,6 +1087,7 @@ namespace Erth.UI {
                 return;
             }
             UpdateRecordInput();
+            UpdateBuildShopInput();   // 기록 키(B)가 같은 프레임에 창을 닫자마자 다시 열지 못하게 기록 다음에
             if (!PausePressed()) {
                 return;
             }
@@ -1099,6 +1104,10 @@ namespace Erth.UI {
             }
             if (Game.I != null && Game.I.ForgeWindow != null && (Game.I.ForgeWindow.IsOpen || Time.frameCount - Game.I.ForgeWindow.ClosedFrame <= 1)) {
                 return;   // 대장간 창은 Esc · B 를 스스로 처리한다
+            }
+            if (IsBuildShopOpen) {
+                CloseBuildShop();
+                return;
             }
             if (IsRecordOpen) {
                 CloseRecord();

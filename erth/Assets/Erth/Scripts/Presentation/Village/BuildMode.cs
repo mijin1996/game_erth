@@ -64,12 +64,19 @@ namespace Erth.Village {
                 g.Hud.Toast("마을(황토색 땅) 안에서 건설할 수 있어요", ToastKind.Warn);
                 return;
             }
+            g.Overlays.TryOpenBuildShop(p);   // 건물은 건설 상점 창에서 고르고, 짓기를 누르면 Begin 이 배치 모드를 시작한다
+        }
+
+        /// <summary>건설 상점에서 고른 건물로 배치 모드를 시작한다 (처음엔 플레이어 앞 칸에서).</summary>
+        public void Begin(PlayerController p, int buildingIndex) {
+            var g = Game.I;
             owner = p;
-            Locate(p, g.Data.Buildings[index]);   // 처음엔 플레이어 앞 칸에서 시작
+            index = Mathf.Clamp(buildingIndex, 0, g.Data.Buildings.Count - 1);
+            Locate(p, g.Data.Buildings[index]);
             repeat = 0f;
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
-            g.Hud.ShowBuildBar(true);
+            g.Hud.Toast($"{g.Data.Buildings[index].Name} — 화살표로 자리를 잡고 공격 키로 지어요");
         }
 
         public void Close() {
@@ -78,9 +85,6 @@ namespace Erth.Village {
             pressing = false;
             ghost.enabled = false;
             HideArrows();
-            if (Game.I != null) {
-                Game.I.Hud.ShowBuildBar(false);
-            }
         }
 
         /// <summary>건물을 놓을 자리의 화면 위치 (카메라가 따라간다).</summary>
@@ -124,8 +128,7 @@ namespace Erth.Village {
 
         public void Select(int i) {
             index = Mathf.Clamp(i, 0, Game.I.Data.Buildings.Count - 1);
-            Game.I.Hud.OpenBuildPopup();   // 고르면 바로 설명 창
-            Game.I.Hud.RefreshBuildBar();
+            Game.I.Hud.Toast(Game.I.Data.Buildings[index].Name);
         }
 
         /// <summary>건설 막대의 건물 칸에서 옮기기: 그 종류의 건물 중 커서에 가장 가까운 것을 집어 든다. 들고 있으면 내려놓고 취소.</summary>
@@ -136,7 +139,6 @@ namespace Erth.Village {
             var g = Game.I;
             if (moving != null) {
                 moving = null;
-                g.Hud.RefreshBuildBar();
                 return;
             }
             var found = Nearest(g.Village.Buildings, id, targetX, targetY);
@@ -189,7 +191,6 @@ namespace Erth.Village {
                 targetX = moving.X;
                 targetY = moving.Y;
             }
-            Game.I.Hud.RefreshBuildBar();
         }
 
         private Result<BuildPlan, BuildRejection> CurrentPlan(PlayerController p) {
@@ -225,12 +226,10 @@ namespace Erth.Village {
                 targetX = hit.X;
                 targetY = hit.Y;
                 confirmOnTap = false;   // 집기만 한 것
-                g.Hud.RefreshBuildBar();
             } else if (!ghost.bounds.Contains(new Vector3(world.x, world.y, ghost.bounds.center.z))) {
                 int oldX = targetX, oldY = targetY;
                 AimAt(world, moving != null ? g.Data.FindBuilding(moving.Id).Size : g.Data.Buildings[index].Size);
                 confirmOnTap = moving != null || oldX == targetX && oldY == targetY;
-                g.Hud.RefreshBuildBar();
             }
             startTarget = new Vector2Int(targetX, targetY);
             startTile = new Vector2Int(tile.x, tile.y);
@@ -255,14 +254,12 @@ namespace Erth.Village {
             if (dragged ? moving != null : confirmOnTap) {
                 Confirm(owner);
             } else {
-                Game.I.Hud.RefreshBuildBar();
             }
         }
 
         private void Step(Vector2Int step) {
             targetX = Mathf.Clamp(targetX + step.x, 0, Game.I.Map.Width - 1);
             targetY = Mathf.Clamp(targetY + step.y, 0, Game.I.Map.Height - 1);
-            Game.I.Hud.RefreshBuildBar();
         }
 
         // ---------- 방향 화살표 ----------
@@ -424,8 +421,7 @@ namespace Erth.Village {
                 return Rect.MinMaxRect(float.MinValue * 0.5f, float.MinValue * 0.5f, float.MaxValue * 0.5f, float.MaxValue * 0.5f);
             }
             var screen = new Rect(0f, 0f, Screen.width, Screen.height);
-            var barRect = g != null ? g.Hud.BuildCoverScreenRect() : default;
-            var visible = VisibleArea(screen, barRect, g != null ? g.Hud.ToastScreenRect() : default);
+            var visible = VisibleArea(screen, default, g != null ? g.Hud.ToastScreenRect() : default);
             var min = cam.ScreenToWorldPoint(new Vector3(visible.xMin, visible.yMin, 10f));
             var max = cam.ScreenToWorldPoint(new Vector3(visible.xMax, visible.yMax, 10f));
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
@@ -499,7 +495,6 @@ namespace Erth.Village {
                     g.Hud.Toast("거기에는 놓을 수 없어요", ToastKind.Warn);
                     g.Sfx.Play("nomana");
                 }
-                g.Hud.RefreshBuildBar();
                 return;
             }
             var plan = CurrentPlan(p);
@@ -509,7 +504,6 @@ namespace Erth.Village {
                 g.Hud.Toast(Message(fail.Error, g.Data.Buildings[index]), ToastKind.Warn);
                 g.Sfx.Play("nomana");
             }
-            g.Hud.RefreshBuildBar();
         }
 
         private static string Message(BuildRejection r, BuildingSpec spec) {
