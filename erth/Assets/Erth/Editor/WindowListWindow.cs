@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -46,9 +47,13 @@ namespace Erth.EditorTools {
                 EditorGUILayout.HelpBox("플레이를 멈춘 편집 화면에서만 씀", MessageType.Info);
                 return;
             }
-            if (windows.Count == 0) {
+            if (windows.Count == 0 && !SceneManager.GetActiveScene().path.EndsWith("Play.unity")) {
                 EditorGUILayout.HelpBox("창이 없습니다 — 플레이 · 타이틀 · 캐릭터 씬을 열어 주세요 (플레이 씬에 빠진 창은 erth → 빠진 창 씬에 만들기)", MessageType.Info);
                 return;
+            }
+            var missing = SceneManager.GetActiveScene().path.EndsWith("Play.unity") ? WindowListModel.MissingFrom(windows.Where(w => w != null).Select(WindowListModel.Key)) : null;
+            if (missing != null && missing.Count > 0) {
+                EditorGUILayout.HelpBox("씬에 없는 창 " + missing.Count + "개: " + string.Join(", ", missing) + "\n메뉴 " + WindowListModel.CreateMenuName + " 를 누르고 Ctrl+S 로 저장하세요", MessageType.Warning);
             }
             using (new EditorGUILayout.HorizontalScope()) {
                 if (GUILayout.Button("모두 켜기")) {

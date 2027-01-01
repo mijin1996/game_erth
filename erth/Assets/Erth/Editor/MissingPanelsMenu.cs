@@ -64,6 +64,7 @@ namespace Erth.EditorTools {
                     changed = true;   // 연못 · 찌 · 물림 표시 · 손님
                 }
             }
+            changed |= BuildShopMenu.Create(scene) > 0;   // 건설 상점 창과 건설 버튼 — 이 메뉴 한 번이면 모든 창이 씬에 생긴다
             changed |= PlaceDepthLook(scene);   // 입체감: 그림자 · 윗면 띠 · 비네트 값 (인스펙터에서 고친다)
             if (hud != null && hud.canvas != null && hud.canvas.transform.Find("Warn") == null) {
                 hud.EnsureWarn();
