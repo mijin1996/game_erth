@@ -4,3 +4,6 @@
 - [x] `RecordBookLayout` · `RecordPages` · `RecordSeen` · `RecordBook` 구현, `Overlays.Record` 연결
 - [x] 씬에 굽기: `EnsureRecord` 가 `Record Book` 을 만들고 `빠진 창 씬에 만들기` 메뉴가 구움
 - [ ] Play 확인 (사용자): 책 모양 · 탭 N · 쪽 넘김 · 닫고 이어하기
+- [x] 새 책 틀(두꺼운 표지 · 종이 단면 · 책등) + 세로 책 틀, `RecordBookLayout` 안쪽 여백 조정
+- [x] 쪽 넘김: `PageTurn`(시간 흐름 · 연타) · `ui_book_turn_*` 6장(가로 · 세로) · `PageTurnDriver` · 모서리 단추
+- [ ] 씬의 옛 `Record Book` 삭제 후 `빠진 창 씬에 만들기` 다시 실행 (사용자)

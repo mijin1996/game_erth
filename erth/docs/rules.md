@@ -83,7 +83,7 @@
 | UI 색 · 모양 · 버튼 그림 · 글꼴 | `Assets/Erth/Settings/UiTheme.asset` · `Assets/Erth/Fonts` (갈무리, OFL) |
 | 하이어라키 이름 | `Scripts/Presentation/Bootstrap/SceneNames.cs` |
 | 데이터 모양 (새 항목 추가) | `Scripts/Data/Dto` · `Mapper` + 웹 `DEFAULT_DATA` |
-| 기록 창(책) 틀 · 탭 · 칸 그림 (`ui_book_*.png`) | `Tools/draw_record_book.py` 를 고쳐 `python Tools/draw_record_book.py` 로 다시 그린다 (책 모양 · 자리는 `RecordBookLayout`, 탭마다의 내용은 `RecordPages`) |
+| 기록 창(책) 틀 · 탭 · 칸 그림 (`ui_book_*.png`) | `Tools/draw_record_book.py` 를 고쳐 `python Tools/draw_record_book.py` 로 다시 그린다 (책 모양 · 자리는 `RecordBookLayout`, 탭마다의 내용은 `RecordPages`, 책장 넘김 `PageTurn` · 그림 `ui_book_turn_*` 도 같은 스크립트) |
 | 건설 상점 창 틀 · 카드 · 버튼 · 리본 · ✓ ✗ 그림 (`ui_shop_*.png`) | `Tools/draw_build_shop.py` 를 고쳐 `python Tools/draw_build_shop.py` 로 다시 그린다 (자리는 `BuildShopLayout`, 내용은 `BuildShopContent` · `BuildShopInfo`, 화면 `BuildShopView`, 열고 닫기 `Overlays.BuildShop.cs`). 씬에 넣기는 메뉴 **erth → 건설 상점 씬에 만들기 (플레이 씬)** |
 | 상시 화면(HUD) 나무 틀 · 리본 · 막대 틀 · 버튼 그림 (`ui_hud_*.png`) | `Tools/draw_hud_wood.py` 를 고쳐 `python Tools/draw_hud_wood.py` 로 다시 그린다. 씬에 입히기는 메뉴 **erth → HUD 나무 틀 입히기 (플레이 씬)** (`HudWood`) |
 | 마을 건물 그림 (`b_*.png`) | `Tools/draw_buildings.py` 를 고쳐 `python Tools/draw_buildings.py` 로 다시 그린다 (손으로 그린 도트, 레벨별 모양) |

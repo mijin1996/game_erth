@@ -35,7 +35,7 @@ namespace Erth.UI {
             var buttons = new List<Button>(book.Tabs);
             buttons.AddRange(book.Chips);
             buttons.AddRange(book.Cells);
-            buttons.AddRange(new[] { book.Prev, book.Next, book.Close, book.Haru });
+            buttons.AddRange(new[] { book.Prev, book.Next, book.Close, book.Haru, book.CornerPrev, book.CornerNext });
             foreach (var button in buttons) {
                 button.onClick.AddListener(() => playClick());
             }
@@ -70,21 +70,10 @@ namespace Erth.UI {
                     ApplyRecordSelection();
                 });
             }
-            book.Prev.onClick.AddListener(() => {
-                if (!IsRecordOpen) {
-                    return;
-                }
-                bookState.PrevPage(RecordBookLayout.PerPage(bookPage.Columns));
-                RefreshRecord(false);
-            });
-            book.Next.onClick.AddListener(() => {
-                if (!IsRecordOpen) {
-                    return;
-                }
-                int perPage = RecordBookLayout.PerPage(bookPage.Columns);
-                bookState.NextPage(bookPage.Tiles.Length, perPage);
-                RefreshRecord(false);
-            });
+            book.Prev.onClick.AddListener(() => TurnRecordPage(false));
+            book.CornerPrev.onClick.AddListener(() => TurnRecordPage(false));
+            book.Next.onClick.AddListener(() => TurnRecordPage(true));
+            book.CornerNext.onClick.AddListener(() => TurnRecordPage(true));
             book.Close.onClick.AddListener(CloseRecord);
             book.Haru.onClick.AddListener(() => {
                 if (Game.I == null) {
@@ -125,21 +114,41 @@ namespace Erth.UI {
             ShowRecordTab(RecordLayout.FirstTab);
         }
 
-        /// <summary>탭을 바꾼다 — 같은 책 안에서 내용만 바뀐다.</summary>
+        /// <summary>탭을 바꾼다 — 같은 책 안에서 내용만 바뀌고, 책장이 짧게 넘어간다.</summary>
         public void SelectRecordTab(RecordTab tab) {
             if (!IsRecordOpen) {
                 return;
             }
-            ShowRecordTab(tab);
+            var kind = tab == bookState.Tab ? PageTurnKind.None : (int)tab > (int)bookState.Tab ? PageTurnKind.TabNext : PageTurnKind.TabPrev;
+            ShowRecordTab(tab, kind);
         }
 
-        private void ShowRecordTab(RecordTab tab) {
+        private void ShowRecordTab(RecordTab tab, PageTurnKind kind = PageTurnKind.None) {
             bookState.SelectTab(tab);
-            RefreshRecord(true);
+            RefreshRecord(true, kind);
+        }
+
+        // 쪽을 넘긴다. 실제로 쪽이 바뀐 때만 책장이 넘어간다 (첫 쪽에서 이전 · 끝 쪽에서 다음은 아무 일 없음)
+        private void TurnRecordPage(bool isNext) {
+            if (!IsRecordOpen) {
+                return;
+            }
+            int perPage = RecordBookLayout.PerPage(bookPage.Columns);
+            int before = bookState.Page;
+            if (isNext) {
+                bookState.NextPage(bookPage.Tiles.Length, perPage);
+            } else {
+                bookState.PrevPage(perPage);
+            }
+            RefreshRecord(false, KindOfPageChange(before));
+        }
+
+        private PageTurnKind KindOfPageChange(int pageBefore) {
+            return bookState.Page == pageBefore ? PageTurnKind.None : bookState.Page > pageBefore ? PageTurnKind.PageNext : PageTurnKind.PagePrev;
         }
 
         // 책을 다시 그린다. startAtDefault: 탭 · 분류를 막 바꿨을 때 그 쪽이 원하는 칸(지금 읽는 쪽 · 주력)부터
-        private void RefreshRecord(bool startAtDefault) {
+        private void RefreshRecord(bool startAtDefault, PageTurnKind kind = PageTurnKind.None) {
             var g = Game.I;
             bookPage = PageFor(g, bookState.Tab, bookState.Chip);
             if (startAtDefault) {
@@ -152,7 +161,7 @@ namespace Erth.UI {
                 hasNew[i] = i != (int)bookState.Tab && recordSeen.HasNew((RecordTab)i, recordCounts[i]);
             }
             recordSeen.MarkSeen(bookState.Tab, bookPage.FoundCount);   // 지금 보는 탭은 본 것
-            book.Show(bookPage, bookState, hasNew);
+            book.Show(bookPage, bookState, hasNew, kind);
             RefreshRecordHaru(g);
         }
 
@@ -259,16 +268,11 @@ namespace Erth.UI {
                 SelectRecordTab(RecordLayout.Step(bookState.Tab, step > 0 ? 1 : -1));
             } else if (move != 0) {
                 int perPage = RecordBookLayout.PerPage(bookPage.Columns);
+                int before = bookState.Page;
                 bookState.MoveSelection(move * (bookPage.Columns <= 1 ? 1 : RecordBookLayout.Columns), bookPage.Tiles.Length, perPage);
-                RefreshRecord(false);
+                RefreshRecord(false, KindOfPageChange(before));
             } else if (turn != 0) {
-                int perPage = RecordBookLayout.PerPage(bookPage.Columns);
-                if (turn > 0) {
-                    bookState.NextPage(bookPage.Tiles.Length, perPage);
-                } else {
-                    bookState.PrevPage(perPage);
-                }
-                RefreshRecord(false);
+                TurnRecordPage(turn > 0);
             } else if (isPick) {
                 ApplyRecordSelection();
             }
