@@ -11,6 +11,8 @@ namespace Erth.UI {
     public sealed class RecordBook {
         public const string RootName = "Record Book";
         private const string PageName = "Page";
+        private static readonly RecordBookLayout Land = RecordBookLayout.Landscape;   // 씬에 놓이는 기본(가로) 자리
+        private RecordBookLayout layout = Land;   // 지금 깔린 자리 — 세로 화면이면 Portrait
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Color Ink = Pal.Hex("#4a2a12");
         private static readonly Color Shade = Pal.Hex("#55321a");
@@ -27,7 +29,7 @@ namespace Erth.UI {
         public Button Close { get; private set; }
         public Button Haru { get; private set; }
         public Text Title, Count, LeftNumber, RightNumber, DetailTitle, DetailLines, DetailBody, NoteTitle, NoteText;
-        private Image picture, pictureIcon, noteBox;
+        private Image picture, pictureIcon, noteBox, frame, divider;
         private RectTransform page;
 
         public bool IsShown => Root != null && Root.gameObject.activeSelf;
@@ -46,57 +48,57 @@ namespace Erth.UI {
             var root = UiKit.Stretch(canvasT, RootName);
             var dim = UiKit.Fill(root, "Dim", new Color(0.04f, 0.03f, 0.02f, 0.7f));
             dim.raycastTarget = true;   // 뒤의 게임 화면을 누르지 못하게
-            var pageBox = UiKit.Area(root, PageName, Center, Vector2.zero, new Vector2(RecordBookLayout.Width, RecordBookLayout.Height));
+            var pageBox = UiKit.Area(root, PageName, Center, Vector2.zero, Land.Window);
             pageBox.pivot = Center;
             return root;
         }
 
         // 이름으로 조각을 찾고, 없으면 만든다 — 씬에 놓인 책과 새로 만든 책이 같은 길
         private void Bind() {
-            var frame = MakeImage("Frame", new Rect(0f, 0f, RecordBookLayout.Width, RecordBookLayout.Height), SpriteStore.Find("ui_book_frame"), Paper);
+            frame = MakeImage("Frame", new Rect(0f, 0f, Land.Window.x, Land.Window.y), SpriteStore.Find("ui_book_frame"), Paper);
             frame.transform.SetAsFirstSibling();
             Tabs = new Button[RecordLayout.TabCount];
             Badges = new Image[RecordLayout.TabCount];
             for (int i = 0; i < Tabs.Length; i++) {
                 string id = ((RecordTab)i).ToString();
-                Tabs[i] = MakeButton("Tab " + id, RecordBookLayout.TabSlot(i), SpriteStore.Find("ui_book_tab"), false);
+                Tabs[i] = MakeButton("Tab " + id, Land.TabSlot(i), SpriteStore.Find("ui_book_tab"), false);
                 MakeLabel(Tabs[i].transform, "Label", Rect.zero, UiType.Body, TextAnchor.MiddleCenter, Ink, RecordLayout.TabNames[i], true);
-                Badges[i] = MakeImage("Badge " + id, RecordBookLayout.BadgeRect(i), SpriteStore.Find("ui_book_badge"), Color.white);
+                Badges[i] = MakeImage("Badge " + id, Land.BadgeRect(i), SpriteStore.Find("ui_book_badge"), Color.white);
                 var n = MakeLabel(Badges[i].transform, "N", Rect.zero, UiType.Caption, TextAnchor.MiddleCenter, Color.white, "N", true);
                 n.fontStyle = FontStyle.Bold;
                 Badges[i].transform.SetAsLastSibling();
             }
-            Title = MakeLabel(page, "Title", RecordBookLayout.TitleRect, UiType.Title, TextAnchor.MiddleLeft, Ink, "", false);
-            Count = MakeLabel(page, "Count", RecordBookLayout.CountRect, UiType.Body, TextAnchor.MiddleRight, Shade, "", false);
+            Title = MakeLabel(page, "Title", Land.Title, UiType.Title, TextAnchor.MiddleLeft, Ink, "", false);
+            Count = MakeLabel(page, "Count", Land.Count, UiType.Body, TextAnchor.MiddleRight, Shade, "", false);
             Chips = new Button[RecordBookLayout.MaxChips];
             for (int i = 0; i < Chips.Length; i++) {
-                Chips[i] = MakeButton("Chip " + i, RecordBookLayout.ChipRect(i), SpriteStore.Find("ui_book_chip"), true);
+                Chips[i] = MakeButton("Chip " + i, Land.ChipRect(i), SpriteStore.Find("ui_book_chip"), true);
                 MakeLabel(Chips[i].transform, "Label", Rect.zero, UiType.Body, TextAnchor.MiddleCenter, Ink, "", true);
             }
             Cells = new Button[RecordBookLayout.GridPerPage];
             for (int i = 0; i < Cells.Length; i++) {
                 Cells[i] = BindCell(i);
             }
-            Prev = FooterButton("Prev", RecordBookLayout.PrevRect, "◀ 이전 쪽", TextAnchor.MiddleLeft);
-            Next = FooterButton("Next", RecordBookLayout.NextRect, "다음 쪽 ▶", TextAnchor.MiddleRight);
-            LeftNumber = MakeLabel(page, "Left Number", RecordBookLayout.LeftNumberRect, UiType.Body, TextAnchor.MiddleCenter, Shade, "1", false);
-            RightNumber = MakeLabel(page, "Right Number", RecordBookLayout.RightNumberRect, UiType.Body, TextAnchor.MiddleCenter, Shade, "2", false);
-            Close = FooterButton("Close", RecordBookLayout.CloseRect, "닫기", TextAnchor.MiddleRight);
-            Haru = FooterButton("Haru", RecordBookLayout.HaruRect, "", TextAnchor.MiddleLeft);
+            Prev = FooterButton("Prev", Land.Prev, "◀ 이전 쪽", TextAnchor.MiddleLeft);
+            Next = FooterButton("Next", Land.Next, "다음 쪽 ▶", TextAnchor.MiddleRight);
+            LeftNumber = MakeLabel(page, "Left Number", Land.LeftNumber, UiType.Body, TextAnchor.MiddleCenter, Shade, "1", false);
+            RightNumber = MakeLabel(page, "Right Number", Land.RightNumber, UiType.Body, TextAnchor.MiddleCenter, Shade, "2", false);
+            Close = FooterButton("Close", Land.Close, "닫기", TextAnchor.MiddleRight);
+            Haru = FooterButton("Haru", Land.Haru, "", TextAnchor.MiddleLeft);
             Haru.gameObject.SetActive(false);
 
-            picture = MakeImage("Picture", RecordBookLayout.PictureRect, SpriteStore.Find("ui_book_card"), Color.white, true);
-            var iconRect = new Rect(RecordBookLayout.PictureRect.x + 11f, RecordBookLayout.PictureRect.y + 12f, 44f, 44f);
+            picture = MakeImage("Picture", Land.Picture, SpriteStore.Find("ui_book_card"), Color.white, true);
+            var iconRect = new Rect(Land.Picture.x + 11f, Land.Picture.y + 12f, 44f, 44f);
             pictureIcon = MakeImage("Picture Icon", iconRect, null, Color.white);
             pictureIcon.preserveAspect = true;
-            DetailTitle = MakeLabel(page, "Detail Title", RecordBookLayout.DetailTitleRect, UiType.Name, TextAnchor.MiddleLeft, Ink, "", false);
-            DetailLines = MakeLabel(page, "Detail Lines", RecordBookLayout.DetailLinesRect, UiType.Body, TextAnchor.UpperLeft, Shade, "", false);
-            var divider = MakeImage("Divider", RecordBookLayout.DividerRect, null, Pal.Hex("#c9ae7a"));
+            DetailTitle = MakeLabel(page, "Detail Title", Land.DetailTitle, UiType.Name, TextAnchor.MiddleLeft, Ink, "", false);
+            DetailLines = MakeLabel(page, "Detail Lines", Land.DetailLines, UiType.Body, TextAnchor.UpperLeft, Shade, "", false);
+            divider = MakeImage("Divider", Land.Divider, null, Pal.Hex("#c9ae7a"));
             divider.raycastTarget = false;
-            DetailBody = MakeLabel(page, "Detail Body", RecordBookLayout.BodyRect, UiType.Body, TextAnchor.UpperLeft, Ink, "", false);
-            noteBox = MakeImage("Note Box", RecordBookLayout.NoteRect, SpriteStore.Find("ui_book_box"), Color.white, true);
-            NoteTitle = MakeLabel(noteBox.transform, "Note Title", new Rect(8f, 5f, RecordBookLayout.NoteRect.width - 16f, 14f), UiType.Body, TextAnchor.MiddleLeft, Shade, "", false);
-            NoteText = MakeLabel(noteBox.transform, "Note Text", new Rect(8f, 20f, RecordBookLayout.NoteRect.width - 16f, 30f), UiType.Body, TextAnchor.UpperLeft, Ink, "", false);
+            DetailBody = MakeLabel(page, "Detail Body", Land.Body, UiType.Body, TextAnchor.UpperLeft, Ink, "", false);
+            noteBox = MakeImage("Note Box", Land.Note, SpriteStore.Find("ui_book_box"), Color.white, true);
+            NoteTitle = MakeLabel(noteBox.transform, "Note Title", new Rect(8f, 5f, Land.Note.width - 16f, 14f), UiType.Body, TextAnchor.MiddleLeft, Shade, "", false);
+            NoteText = MakeLabel(noteBox.transform, "Note Text", new Rect(8f, 20f, Land.Note.width - 16f, Land.Note.height - 22f), UiType.Body, TextAnchor.UpperLeft, Ink, "", false);
             foreach (var chip in Chips) {
                 chip.navigation = new Navigation { mode = Navigation.Mode.None };   // 방향 키는 탭 · 칸 옮기기에 쓴다
             }
@@ -109,7 +111,7 @@ namespace Erth.UI {
         }
 
         private Button BindCell(int index) {
-            var rect = RecordBookLayout.GridCell(index);
+            var rect = Land.GridCell(index);
             var cell = MakeButton("Cell " + index, rect, SpriteStore.Find("ui_book_card"), true);
             var local = new Rect(0f, 0f, rect.width, rect.height);
             MakeLabel(cell.transform, "Label", local, UiType.Caption, TextAnchor.MiddleCenter, Ink, "", false);
@@ -205,6 +207,7 @@ namespace Erth.UI {
         public void Show(BookPage content, RecordBookState state, bool[] hasNew) {
             Root.gameObject.SetActive(true);
             Root.SetAsLastSibling();
+            Fit();
             ShowTabs(state.Tab, hasNew);
             Title.text = content.Title;
             Count.text = content.CountText;
@@ -217,6 +220,47 @@ namespace Erth.UI {
             RightNumber.text = right.ToString();
             Prev.interactable = state.CanPrev;
             Next.interactable = state.CanNext(content.Tiles.Length, perPage);
+        }
+
+        // 세로 화면이면 두 쪽이 쌓인 자리로 바꾸고 폭에 맞춰 키운다. 가로는 씬에 놓인 값을 그대로 쓴다 (돌아올 때만 다시 깐다)
+        private void Fit() {
+            var canvasSize = Root.parent is RectTransform canvas ? canvas.rect.size : Land.Window;
+            var target = RecordBookLayout.For(canvasSize);
+            if (target != layout) {
+                ApplyLayout(target);
+            }
+            if (layout.IsPortrait) {
+                float scale = layout.FitScale(canvasSize);
+                page.localScale = new Vector3(scale, scale, 1f);
+            } else if (page.localScale != Vector3.one) {
+                page.localScale = Vector3.one;
+            }
+        }
+
+        private void ApplyLayout(RecordBookLayout target) {
+            layout = target;
+            page.sizeDelta = target.Window;
+            Place((RectTransform)frame.transform, new Rect(Vector2.zero, target.Window), page);
+            frame.sprite = SpriteStore.Find(target.FrameKey);
+            for (int i = 0; i < Tabs.Length; i++) {
+                Place((RectTransform)Tabs[i].transform, target.TabSlot(i), page);
+                Place((RectTransform)Badges[i].transform, target.BadgeRect(i), page);
+            }
+            for (int i = 0; i < Chips.Length; i++) {
+                Place((RectTransform)Chips[i].transform, target.ChipRect(i), page);
+            }
+            var rects = new (Component c, Rect r)[] {
+                (Title, target.Title), (Count, target.Count), (Prev, target.Prev), (Next, target.Next), (LeftNumber, target.LeftNumber),
+                (RightNumber, target.RightNumber), (Close, target.Close), (Haru, target.Haru), (picture, target.Picture),
+                (DetailTitle, target.DetailTitle), (DetailLines, target.DetailLines), (divider, target.Divider), (DetailBody, target.Body), (noteBox, target.Note),
+            };
+            foreach (var (c, r) in rects) {
+                Place((RectTransform)c.transform, r, page);
+            }
+            var icon = new Rect(target.Picture.x + 11f, target.Picture.y + 12f, 44f, 44f);
+            Place((RectTransform)pictureIcon.transform, icon, page);
+            Place((RectTransform)NoteTitle.transform, new Rect(8f, 5f, target.Note.width - 16f, 14f), noteBox.transform);
+            Place((RectTransform)NoteText.transform, new Rect(8f, 20f, target.Note.width - 16f, target.Note.height - 22f), noteBox.transform);
         }
 
         public void Hide() {
@@ -232,8 +276,8 @@ namespace Erth.UI {
         }
 
         private void ShowTabs(RecordTab current, bool[] hasNew) {
-            var plain = SpriteStore.Find("ui_book_tab");
-            var chosen = SpriteStore.Find("ui_book_tab_sel");
+            var plain = SpriteStore.Find(layout.TabKey);
+            var chosen = SpriteStore.Find(layout.TabChosenKey);
             for (int i = 0; i < Tabs.Length; i++) {
                 bool isChosen = i == (int)current;
                 Tabs[i].image.sprite = isChosen ? chosen : plain;
@@ -272,7 +316,7 @@ namespace Erth.UI {
         }
 
         private void FillCell(Button cell, int slot, BookTile tile, bool isSelected, int columns) {
-            var rect = RecordBookLayout.CellRect(slot, columns);
+            var rect = layout.CellRect(slot, columns);
             Place((RectTransform)cell.transform, rect, page);
             var box = (RectTransform)cell.transform;
             string key = isSelected || tile.IsNow ? "ui_book_card_sel" : tile.IsLocked ? "ui_book_card_lock" : "ui_book_card";
@@ -285,6 +329,12 @@ namespace Erth.UI {
             var bar = (RectTransform)cell.transform.Find("Bar");
             var labelText = label.GetComponent<Text>();
             var hintText = hint.GetComponent<Text>();
+            labelText.resizeTextForBestFit = true;   // 긴 이름은 칸 안에 들어오게 줄인다 (9보다 작게는 안 줄임)
+            labelText.resizeTextMinSize = UiType.Caption;
+            labelText.resizeTextMaxSize = isList ? UiType.Name : UiType.Caption;
+            labelText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            labelText.verticalOverflow = VerticalWrapMode.Truncate;
+            hintText.horizontalOverflow = HorizontalWrapMode.Overflow;
             labelText.text = tile.Label;
             labelText.color = Ink;
             hintText.text = isList ? tile.Hint : tile.IsLocked ? tile.ShortHint : "";
@@ -299,8 +349,8 @@ namespace Erth.UI {
             if (isList) {
                 Set(icon, new Rect(6f, 5f, 20f, 20f), box);
                 float x = icon.gameObject.activeSelf ? 32f : 10f;   // 그림이 없으면 글을 왼쪽에 붙인다
-                Set(label, new Rect(x, 2f, w - x - 24f, 16f), box);
-                Set(hint, new Rect(x, 16f, w - x - 12f, 12f), box);
+                Set(label, new Rect(x, 1f, w - x - 24f, 15f), box);
+                Set(hint, new Rect(x, 15f, w - x - 12f, 11f), box);
                 labelText.alignment = TextAnchor.MiddleLeft;
                 labelText.fontSize = UiType.Name;
                 hintText.alignment = TextAnchor.MiddleLeft;
@@ -308,19 +358,19 @@ namespace Erth.UI {
                 bool hasBar = tile.Ratio >= 0f;
                 bar.gameObject.SetActive(hasBar);
                 if (hasBar) {
-                    Set(bar, new Rect(x, h - 6f, w - x - 12f, 3f), box);
+                    Set(bar, new Rect(x, h - 5f, w - x - 12f, 3f), box);
                     var fill = (RectTransform)bar.Find("Fill");
                     fill.anchorMin = Vector2.zero;
                     fill.anchorMax = new Vector2(Mathf.Clamp01(tile.Ratio), 1f);
                     fill.offsetMin = fill.offsetMax = Vector2.zero;
                 }
             } else {
-                Set(icon, new Rect(10f, 4f, 20f, 20f), box);
+                Set(icon, new Rect((w - 20f) * 0.5f, 4f, 20f, 20f), box);
                 Set(label, new Rect(0f, 26f, w, 14f), box);
                 Set(hint, new Rect(0f, 26f, w, 14f), box);
+                hintText.alignment = TextAnchor.UpperCenter;
                 labelText.alignment = TextAnchor.MiddleCenter;
                 labelText.fontSize = UiType.Caption;
-                hintText.alignment = TextAnchor.MiddleCenter;
                 Set(check, new Rect(w - 14f, 1f, 13f, 13f), box);
                 bar.gameObject.SetActive(false);
             }
@@ -348,6 +398,10 @@ namespace Erth.UI {
             bool has = content.Tiles.Length > 0;
             var tile = has ? content.Tiles[Mathf.Clamp(state.Selected, 0, content.Tiles.Length - 1)] : null;
             var d = tile != null ? tile.Detail : new BookDetail();
+            DetailTitle.resizeTextForBestFit = true;
+            DetailTitle.resizeTextMinSize = UiType.Caption;
+            DetailTitle.resizeTextMaxSize = UiType.Name;
+            DetailTitle.verticalOverflow = VerticalWrapMode.Truncate;
             DetailTitle.text = d.Title;
             DetailLines.text = string.Join("\n", System.Array.FindAll(d.Lines, l => l.Length > 0));
             DetailBody.text = d.Body;

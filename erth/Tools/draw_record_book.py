@@ -161,6 +161,67 @@ def cards():
     card("ui_book_box", PAPER2, WSH, r=5)
 
 
+# ---- 세로 화면용: 두 쪽이 위아래로 쌓인 책 (344x590) + 위쪽에 튀어나온 책갈피 탭
+TW, TH = 344, 590
+TX0, TX1, TY0, TY1, TYM = 14, 330, 42, 556, 299
+
+
+def tdip(y):
+    t = abs(y - TYM) / (TYM - TY0)
+    return round(7 * (1 - t) ** 2)
+
+
+def frame_tall():
+    im, d = new(TW, TH)
+    sh = Image.new("RGBA", (TW, TH), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh)
+    shape(sd, 6, 36, TW - 2, TH - 2, 12, (0, 0, 0))
+    sh.putalpha(sh.getchannel("A").point(lambda v: 70 if v else 0))
+    im.alpha_composite(sh)
+    d = ImageDraw.Draw(im)
+    rr(d, 0, 30, TW - 7, TH - 12, 12, WOOD)
+    d.line([(12, 31), (TW - 20, 31)], fill=rgba(WHI))
+    d.line([(12, TH - 14), (TW - 20, TH - 14)], fill=rgba(WSH))
+    for cx, cy, sx, sy in [(2, 32, 1, 1), (TW - 9, 32, -1, 1), (2, TH - 14, 1, -1), (TW - 9, TH - 14, -1, -1)]:
+        for k in range(9):
+            d.line([(cx + sx * k, cy), (cx, cy + sy * k)], fill=rgba(GOLD))
+    # 아래 종이 두께
+    for i in range(8):
+        c = PAPER if i % 2 == 0 else PAPER2
+        d.line([(TX0 + 2, TY1 + i + 2), (TX1 - 2, TY1 + i + 2)], fill=rgba(c if i < 7 else OUT))
+    for y in range(TY0, TY1 + 1):
+        t = abs(y - TYM) / (TYM - TY0 if y < TYM else TY1 - TYM)
+        shade = lerp(PAPER, lerp(PAPER2, WSH, 0.4), max(0, 1 - t * 3.2) ** 1.8)
+        d.line([(TX0 + tdip(y), y), (TX1 - tdip(y), y)], fill=rgba(shade))
+    d.line([(TX0, TY0), (TX0, TY1)], fill=rgba(WSH))
+    d.line([(TX1, TY0), (TX1, TY1)], fill=rgba(WSH))
+    d.line([(TX0, TY0 - 1), (TX1, TY0 - 1)], fill=rgba(OUT))
+    d.line([(TX0, TY1 + 1), (TX1, TY1 + 1)], fill=rgba(OUT))
+    # 접힘선과 제본 홈
+    d.line([(TX0 + 3, TYM), (TX1 - 3, TYM)], fill=rgba(WSH))
+    d.line([(TX0 + 8, TYM - 1), (TX1 - 8, TYM - 1)], fill=rgba(PAPER2))
+    for xx in (TX0 + 12, TX0 + 40, TX1 - 40, TX1 - 12):
+        d.rectangle((xx, TYM - 2, xx + 3, TYM + 2), fill=rgba(WSH), outline=rgba(OUT))
+    # 리본 (아래로)
+    d.polygon([(TW // 2 - 6, TY1 - 4), (TW // 2 + 6, TY1 - 4), (TW // 2 + 6, TY1 + 26), (TW // 2, TY1 + 20), (TW // 2 - 6, TY1 + 26)], fill=rgba(RED), outline=rgba(OUT))
+    # 말린 모서리
+    d.polygon([(TX1 - 1, TY1 - 24), (TX1 - 1, TY1 - 1), (TX1 - 24, TY1 - 1)], fill=rgba((0xe8, 0xd2, 0xa0)), outline=rgba(WSH))
+    d.polygon([(TX1 - 1, TY1 - 24), (TX1 - 24, TY1 - 1), (TX1 - 24, TY1 - 22)], fill=rgba((0xfb, 0xf0, 0xd2)), outline=rgba(WSH))
+    save(im, "ui_book_frame_tall")
+
+
+def tab_top(selected):
+    """위쪽 탭 칸은 둘 다 60x32. 고르지 않은 탭은 위 6도트가 비어 덜 튀어나온다."""
+    im, d = new(60, 32)
+    y0 = 0 if selected else 6
+    fill = GOLD if selected else TAB
+    rr(d, 0, y0, 59, 31, 7, fill)
+    d.rectangle((1, 24, 58, 31), fill=rgba(fill))
+    d.line([(0, 31), (59, 31)], fill=rgba(OUT))
+    d.line([(1, y0 + 2), (1, 30)], fill=rgba(lerp(fill, WHITE, 0.45)))
+    save(im, "ui_book_tab_top_sel" if selected else "ui_book_tab_top")
+
+
 def meta(name, border=0, ppu=100):
     """Unity 가 읽는 스프라이트 설정 (도트: Point · 무압축, 1도트 = 캔버스 1칸)"""
     import hashlib
@@ -277,13 +338,16 @@ TextureImporter:
 
 
 SLICED = {"ui_book_card": 6, "ui_book_card_lock": 6, "ui_book_card_sel": 6, "ui_book_chip": 6, "ui_book_chip_sel": 6, "ui_book_box": 6}
-NAMES = ["ui_book_frame", "ui_book_tab", "ui_book_tab_sel", "ui_book_badge"] + list(SLICED)
+NAMES = ["ui_book_frame", "ui_book_frame_tall", "ui_book_tab", "ui_book_tab_sel", "ui_book_tab_top", "ui_book_tab_top_sel", "ui_book_badge"] + list(SLICED)
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
     frame()
     tab(False)
     tab(True)
+    frame_tall()
+    tab_top(False)
+    tab_top(True)
     badge()
     cards()
     for n in NAMES:
