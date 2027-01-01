@@ -11,40 +11,43 @@ using UnityEngine.UI;
 namespace Erth.Tests.UI {
     public class RecordBookTests {
         // ---------- 탭 · 배치
+        private static readonly RecordBookLayout[] Both = { RecordBookLayout.Landscape, RecordBookLayout.Portrait };
+
+        private static Rect Inside(RecordBookLayout l) => new Rect(0f, 0f, l.Window.x, l.Window.y);
+
         [Test]
-        public void 탭은_이야기_목표_수집_마법_재능_순서로_위에서_아래로_다섯_개다() {
+        public void 탭은_이야기_목표_수집_마법_재능_순서로_다섯_개다() {
             Assert.AreEqual(new[] { "이야기", "목표", "수집", "마법", "재능" }, RecordLayout.TabNames);
             Assert.AreEqual(RecordTab.Collection, (RecordTab)2);
             Assert.AreEqual(RecordTab.Magic, (RecordTab)3);
-            for (int i = 1; i < RecordLayout.TabCount; i++) {
-                Assert.Greater(RecordBookLayout.TabRect(i, false).y, RecordBookLayout.TabRect(i - 1, false).yMax - 0.01f, "탭끼리 겹치지 않는다");
-            }
         }
 
-        [Test]
-        public void 고른_탭은_더_튀어나오고_탭은_화면_안에_들어가며_N_배지는_탭_왼쪽_위에_붙는다() {
+        [TestCaseSource(nameof(Both))]
+        public void 탭은_서로_겹치지_않고_고른_탭이_더_튀어나오며_배지는_탭에_걸친다(RecordBookLayout l) {
             for (int i = 0; i < RecordLayout.TabCount; i++) {
-                var plain = RecordBookLayout.TabRect(i, false);
-                var chosen = RecordBookLayout.TabRect(i, true);
-                Assert.Less(chosen.x, plain.x, "고른 탭이 더 왼쪽으로 나온다");
-                Assert.AreEqual(plain.xMax, chosen.xMax, 0.01f, "책 쪽 가장자리는 같다");
-                Assert.AreEqual(plain.y, chosen.y, 0.01f);
-                Assert.GreaterOrEqual(RecordBookLayout.BadgeRect(i).x, 0f);
-                Assert.Less(RecordBookLayout.BadgeRect(i).center.x, RecordBookLayout.TabSlot(i).center.x);
-                Assert.AreEqual(chosen, RecordBookLayout.TabSlot(i), "자리는 고른 탭 크기로 고정");
-                Assert.LessOrEqual(chosen.yMax, RecordBookLayout.Height);
+                var plain = l.TabRect(i, false);
+                var chosen = l.TabRect(i, true);
+                Assert.AreEqual(chosen, l.TabSlot(i), "자리는 고른 탭 크기로 고정");
+                Assert.Less(l.IsPortrait ? chosen.y : chosen.x, l.IsPortrait ? plain.y : plain.x, "고른 탭이 더 나온다");
+                Assert.IsTrue(Inside(l).Contains(chosen.min) && Inside(l).Contains(chosen.max - Vector2.one * 0.01f), "창 안");
+                Assert.IsTrue(l.BadgeRect(i).Overlaps(chosen), "배지가 탭에 걸친다");
+                Assert.GreaterOrEqual(l.BadgeRect(i).x, 0f);
+                Assert.GreaterOrEqual(l.BadgeRect(i).y, -3f);
+                if (i > 0) {
+                    Assert.IsFalse(l.TabSlot(i).Overlaps(l.TabSlot(i - 1)), "탭끼리 겹치지 않는다");
+                }
             }
         }
 
-        [Test]
-        public void 격자는_다섯_열_네_줄_스무_칸이고_왼쪽_쪽_안에서_겹치지_않는다() {
+        [TestCaseSource(nameof(Both))]
+        public void 격자는_다섯_열_네_줄_스무_칸이고_쪽_안에서_겹치지_않는다(RecordBookLayout l) {
             Assert.AreEqual(5, RecordBookLayout.Columns);
             Assert.AreEqual(20, RecordBookLayout.GridPerPage);
-            var cells = Enumerable.Range(0, RecordBookLayout.GridPerPage).Select(RecordBookLayout.GridCell).ToList();
+            var cells = Enumerable.Range(0, RecordBookLayout.GridPerPage).Select(l.GridCell).ToList();
             foreach (var c in cells) {
-                Assert.GreaterOrEqual(c.x, RecordBookLayout.LeftPageMinX);
-                Assert.LessOrEqual(c.xMax, RecordBookLayout.LeftPageMaxX);
-                Assert.LessOrEqual(c.yMax, RecordBookLayout.FooterY);
+                Assert.GreaterOrEqual(c.x, l.ContentMinX);
+                Assert.LessOrEqual(c.xMax, l.ContentMaxX);
+                Assert.LessOrEqual(c.yMax, l.GridBottom);
             }
             for (int i = 0; i < cells.Count; i++) {
                 for (int j = i + 1; j < cells.Count; j++) {
@@ -53,14 +56,64 @@ namespace Erth.Tests.UI {
             }
         }
 
-        [Test]
-        public void 목록은_한_줄에_한_칸이고_한_쪽에_여섯_줄이다() {
+        [TestCaseSource(nameof(Both))]
+        public void 목록은_한_줄에_한_칸이고_한_쪽에_여섯_줄이며_쪽_안에_들어간다(RecordBookLayout l) {
             Assert.AreEqual(RecordBookLayout.ListPerPage, RecordBookLayout.PerPage(1));
             Assert.AreEqual(RecordBookLayout.GridPerPage, RecordBookLayout.PerPage(5));
-            var last = RecordBookLayout.ListCell(RecordBookLayout.ListPerPage - 1);
-            Assert.LessOrEqual(last.yMax, RecordBookLayout.FooterY);
-            Assert.GreaterOrEqual(RecordBookLayout.ListCell(0).x, RecordBookLayout.LeftPageMinX);
-            Assert.LessOrEqual(RecordBookLayout.ListCell(0).xMax, RecordBookLayout.LeftPageMaxX);
+            for (int i = 0; i < RecordBookLayout.ListPerPage; i++) {
+                var row = l.ListCell(i);
+                Assert.LessOrEqual(row.yMax, l.GridBottom);
+                Assert.GreaterOrEqual(row.x, l.ContentMinX);
+                Assert.LessOrEqual(row.xMax, l.ContentMaxX);
+                if (i > 0) {
+                    Assert.IsFalse(row.Overlaps(l.ListCell(i - 1)));
+                }
+            }
+        }
+
+        [TestCaseSource(nameof(Both))]
+        public void 글_자리는_서로_겹치지_않고_창_안에_있다(RecordBookLayout l) {
+            var named = new (string, Rect)[] {
+                ("제목", l.Title), ("개수", l.Count), ("닫기", l.Close), ("이전", l.Prev), ("다음", l.Next), ("왼쪽 번호", l.LeftNumber), ("오른쪽 번호", l.RightNumber),
+                ("그림", l.Picture), ("이름", l.DetailTitle), ("줄", l.DetailLines), ("본문", l.Body), ("상자", l.Note), ("하루", l.Haru),
+            };
+            foreach (var (name, r) in named) {
+                Assert.IsTrue(Inside(l).Contains(r.min) && Inside(l).Contains(r.max - Vector2.one * 0.01f), name + " 창 안");
+            }
+            for (int i = 0; i < named.Length; i++) {
+                for (int j = i + 1; j < named.Length; j++) {
+                    Assert.IsFalse(named[i].Item2.Overlaps(named[j].Item2), $"{named[i].Item1} 과 {named[j].Item1} 이 겹친다");
+                }
+            }
+            for (int c = 0; c < RecordBookLayout.MaxChips; c++) {
+                Assert.IsFalse(l.ChipRect(c).Overlaps(l.Title) || l.ChipRect(c).Overlaps(l.Count) || l.ChipRect(c).Overlaps(l.GridCell(0)), "분류 " + c);
+                Assert.LessOrEqual(l.ChipRect(c).xMax, l.ContentMaxX + 8f);
+            }
+        }
+
+        [Test]
+        public void 세로_화면은_쌓인_자리이고_폭에_맞춰_키우며_가로는_그대로다() {
+            Assert.AreSame(RecordBookLayout.Portrait, RecordBookLayout.For(new Vector2(360f, 640f)));
+            Assert.AreSame(RecordBookLayout.Landscape, RecordBookLayout.For(new Vector2(640f, 360f)));
+            var tall = RecordBookLayout.Portrait;
+            var canvas = new Vector2(640f, 1138f);   // 360×640 화면을 기준 폭 640 으로 늘린 캔버스
+            float scale = tall.FitScale(canvas);
+            Assert.Greater(scale, 1.5f, "가로 모양 그대로 작게 뜨지 않는다");
+            Assert.LessOrEqual(tall.Window.x * scale, canvas.x + 0.01f);
+            Assert.LessOrEqual(tall.Window.y * scale, canvas.y + 0.01f);
+            Assert.Greater(tall.Window.x * scale, canvas.x * 0.9f, "폭을 거의 채운다");
+            Assert.Less(tall.Picture.y, tall.Window.y);
+            Assert.Greater(tall.Picture.y, tall.GridBottom, "아래 쪽은 위 쪽 밑에 쌓인다");
+            Assert.AreEqual(1f, RecordBookLayout.Landscape.FitScale(new Vector2(1000f, 500f)));
+        }
+
+        [Test]
+        public void 작은_칸의_얻는_곳_글은_네_글자까지만_보이고_넘치면_줄임표다() {
+            var shortOne = new BookTile { Hint = "밭 · 봄" };
+            var longOne = new BookTile { Hint = "'마을의 씨앗' 완성 시" };
+            Assert.AreEqual("밭", shortOne.ShortHint);
+            Assert.AreEqual(BookTile.ShortHintMax + 1, longOne.ShortHint.Length);
+            StringAssert.EndsWith("…", longOne.ShortHint);
         }
 
         // ---------- 쪽 넘김

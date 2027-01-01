@@ -24,11 +24,14 @@ namespace Erth.UI {
         public float Ratio = -1f;      // 0~1 이면 줄 아래 막대
         public BookDetail Detail = new BookDetail();
 
-        /// <summary>작은 칸에 들어가게 얻는 곳의 첫 마디만 ("밭 · 봄" → "밭").</summary>
+        public const int ShortHintMax = 4;   // 격자 칸(폭 40)에 한 줄로 들어가는 글자 수
+
+        /// <summary>작은 칸에 들어가게 얻는 곳의 첫 마디만 ("밭 · 봄" → "밭"), 길면 줄임표로 ("'마을의 씨앗' 완성 시" → "'마을…").</summary>
         public string ShortHint {
             get {
                 int cut = Hint.IndexOf(" · ", StringComparison.Ordinal);
-                return cut < 0 ? Hint : Hint.Substring(0, cut);
+                string first = cut < 0 ? Hint : Hint.Substring(0, cut);
+                return first.Length > ShortHintMax ? first.Substring(0, ShortHintMax) + "…" : first;
             }
         }
     }
