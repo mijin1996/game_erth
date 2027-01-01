@@ -1,7 +1,7 @@
 - [x] 명세 (이 폴더)
-- [ ] 테스트 먼저: BuildShopState · BuildShopInfo · BuildShopLayout · BuildShopView (분류 목록 · 카드 상태 · 재료 글 · 짓기 버튼 글 · 탭 · 키 · 겹침 없음)
-- [ ] 도트 그림 `Tools/draw_build_shop.py` → `Resources/Art/ui_shop_*.png`
-- [ ] `BuildShopView` · `Overlays.BuildShop` · `Hud` 건설 버튼 · `BuildMode` 연결
-- [ ] 메뉴 `건설 상점 씬에 만들기 (플레이 씬)` (`BuildShopMenu`)
-- [ ] 문서: README · rules · todo, 명세 합치기는 Play 확인 뒤
+- [x] 테스트 먼저: BuildShopState · BuildShopInfo · BuildShopLayout · BuildShopView (분류 목록 · 카드 상태 · 재료 글 · 짓기 버튼 글 · 탭 · 키 · 겹침 없음)
+- [x] 도트 그림 `Tools/draw_build_shop.py` → `Resources/Art/ui_shop_*.png`
+- [x] `BuildShopView` · `Overlays.BuildShop` · `Hud` 건설 버튼 · `BuildMode` 연결
+- [x] 메뉴 `건설 상점 씬에 만들기 (플레이 씬)` (`BuildShopMenu`)
+- [x] 문서: README · rules · todo, 명세 합치기는 Play 확인 뒤
 - [ ] Play 확인 (사용자): 메뉴 → Ctrl+S → 건설 키로 열기 · 짓기 · 배치 · 터치 · 2인
