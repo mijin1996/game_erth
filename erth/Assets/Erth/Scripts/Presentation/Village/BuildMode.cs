@@ -34,7 +34,7 @@ namespace Erth.Village {
         private const int ArrowOrder = 32500;   // 주민 말풍선(30000) · 글자(31000)보다 위 — 주민에 가려지지 않게
         private const float DragPixels = 8f;
         private string lastWarning;
-        private bool pressing, dragged, confirmOnTap;
+        private bool pressing, dragged;
         private Vector2 pressScreen, focusAtPress;
         private Vector2Int startTarget, startTile;
 
@@ -79,7 +79,7 @@ namespace Erth.Village {
             repeat = 0f;
             lastStep = Vector2Int.zero;
             ghost.enabled = true;
-            g.Hud.Toast($"{g.Data.Buildings[index].Name} — 화살표로 자리를 잡고 공격 키로 지어요");
+            g.Hud.Toast($"{g.Data.Buildings[index].Name} — 화면을 눌러 자리를 잡고 초록 단추로 지어요");
         }
 
         public void Close() {
@@ -88,6 +88,14 @@ namespace Erth.Village {
             pressing = false;
             ghost.enabled = false;
             HideArrows();
+            HideConfirm();
+        }
+
+        private static void HideConfirm() {
+            var g = Game.I;
+            if (g != null && g.Overlays != null) {
+                g.Overlays.HideBuildConfirm();
+            }
         }
 
         /// <summary>건물을 놓을 자리의 화면 위치 (카메라가 따라간다).</summary>
@@ -204,16 +212,11 @@ namespace Erth.Village {
 
         // ---------- 마우스 클릭 · 터치 ----------
         /// <summary>
-        /// 맵을 누름: 화살표는 한 칸 이동. 지은 건물을 누르면 집어 든다. 누른 채 끌면 따라온다.
-        /// 빈 곳은 한 번 누르면 커서가 가고, 같은 자리를 다시 누르면 짓는다.
+        /// 맵을 누름: 지은 건물을 누르면 집어 든다. 빈 곳을 누르거나 끌면 미리보기만 그 자리로 따라온다.
+        /// 짓기 · 옮기기 확정은 화면 누름으로는 하지 않고 ✓ 단추(또는 확정 키)로만 한다.
         /// </summary>
         public void Press(Vector2 world) {
             if (owner == null) {
-                return;
-            }
-            int arrow = ArrowAt(world, DrawnBounds(ghost));
-            if (arrow >= 0) {
-                Step(Steps[arrow]);
                 return;
             }
             var g = Game.I;
@@ -221,18 +224,14 @@ namespace Erth.Village {
             focusAtPress = CursorWorld;   // 끄는 동안 카메라는 그대로
             pressing = true;
             dragged = false;
-            confirmOnTap = true;
             // 지붕은 바닥 칸보다 위로 올라와 있어 한 칸 아래도 본다
             var hit = moving != null ? null : g.Village.Overlapping(tile.x, tile.y, 1) ?? g.Village.Overlapping(tile.x, tile.y + 1, 1);
             if (hit != null) {
                 moving = hit;
                 targetX = hit.X;
                 targetY = hit.Y;
-                confirmOnTap = false;   // 집기만 한 것
             } else if (!ghost.bounds.Contains(new Vector3(world.x, world.y, ghost.bounds.center.z))) {
-                int oldX = targetX, oldY = targetY;
                 AimAt(world, moving != null ? g.Data.FindBuilding(moving.Id).Size : g.Data.Buildings[index].Size);
-                confirmOnTap = moving != null || oldX == targetX && oldY == targetY;
             }
             startTarget = new Vector2Int(targetX, targetY);
             startTile = new Vector2Int(tile.x, tile.y);
@@ -248,16 +247,9 @@ namespace Erth.Village {
             targetY = Mathf.Clamp(startTarget.y + tile.y - startTile.y, 0, map.Height - 1);
         }
 
-        /// <summary>손을 뗌: 옮기던 건물은 끌어다 놓으면 그 자리에 놓는다. 짓기는 끈 것만으로는 하지 않는다.</summary>
+        /// <summary>손을 뗌: 끌기를 끝낸다. 놓은 자리의 확정은 ✓ 단추가 한다.</summary>
         public void Release() {
-            if (!pressing) {
-                return;
-            }
             pressing = false;
-            if (dragged ? moving != null : confirmOnTap) {
-                Confirm(owner);
-            } else {
-            }
         }
 
         private void Step(Vector2Int step) {
@@ -616,7 +608,21 @@ namespace Erth.Village {
             ghost.transform.position = g.Map.Tile(x, y + size);
             float pulse = 0.45f + Mathf.Sin(Time.unscaledTime * 8f) * 0.1f;
             ghost.color = ok ? new Color(0.55f, 1f, 0.55f, pulse) : new Color(1f, 0.45f, 0.45f, pulse);
-            PlaceArrows();
+            // 방향 화살표는 끈다 (✓ ✗ 단추로 바꿈). 한 칸 미세조정을 되살리려면 여기서 PlaceArrows() 를 부르고 Press 에서 ArrowAt 으로 Step 한다.
+            ShowConfirm(ok);
+        }
+
+        // 건물 그림이 화면에서 차지한 사각형 옆에 ✓ ✗ 단추를 붙인다
+        private void ShowConfirm(bool ok) {
+            var cam = Camera.main;
+            var g = Game.I;
+            if (cam == null || g == null || g.Overlays == null || ghost.sprite == null) {
+                return;
+            }
+            var b = DrawnBounds(ghost);
+            var min = cam.WorldToScreenPoint(b.min);
+            var max = cam.WorldToScreenPoint(b.max);
+            g.Overlays.ShowBuildConfirm(Rect.MinMaxRect(Mathf.Min(min.x, max.x), Mathf.Min(min.y, max.y), Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y)), ok);
         }
     }
 }

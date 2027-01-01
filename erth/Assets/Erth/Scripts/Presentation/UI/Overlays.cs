@@ -67,6 +67,7 @@ namespace Erth.UI {
             EnsureStoryBook(canvas.transform);
             EnsureRecord(canvas.transform);
             EnsureBuildShop(canvas.transform);
+            EnsureBuildConfirm(canvas.transform);
             EnsureFriends(canvas.transform);
             EnsureHome(canvas.transform);
             if (!bound) {
@@ -99,6 +100,7 @@ namespace Erth.UI {
             EnsureStoryBook(t);
             EnsureRecord(t);
             EnsureBuildShop(t);
+            EnsureBuildConfirm(t);
             foreach (var screen in new[] { pause, settings, codex, clear, sleep, summary, storyBook.Root, friends, home }) {
                 screen.SetActive(false);
             }
@@ -951,6 +953,7 @@ namespace Erth.UI {
             }
             AddRecordClickSounds();
             AddBuildShopClickSounds();
+            AddBuildConfirmClickSounds();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             photoButton.onClick.AddListener(OpenPhotoMode);
@@ -1107,6 +1110,10 @@ namespace Erth.UI {
             }
             if (IsBuildShopOpen) {
                 CloseBuildShop();
+                return;
+            }
+            if (Game.I != null && Game.I.Build != null && Game.I.Build.IsOpen) {
+                Game.I.Build.Close();   // 배치 모드의 취소 (✗ 단추와 같다)
                 return;
             }
             if (IsRecordOpen) {

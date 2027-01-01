@@ -9,6 +9,7 @@
   ui_shop_card_sel    고른 카드 — 노란 채움, 테두리 틀 없음    16x16
   ui_shop_button_on / ui_shop_button_off  짓기 버튼 (초록 · 회색)  24x16
   ui_shop_mark_ok / ui_shop_mark_no       ✓ ✗ (글꼴에 글리프가 없어 그림으로)  11x10
+  ui_shop_confirm_ok / _off / _no         배치 확정 단추 위 큰 ✓(크림 · 회색) ✗(크림)  24x22
   ui_shop_dot_on / ui_shop_dot_off        단계 점                9x9
 """
 import os
@@ -156,6 +157,32 @@ def marks():
     save(im, "ui_shop_mark_no")
 
 
+CREAM_MARK = (0xff, 0xf4, 0xd6)
+MARK_SHADOW = (0x2e, 0x1a, 0x0c)
+
+
+def confirm_mark(name, points, color):
+    """배치 확정 단추 위의 큰 ✓ ✗ (작은 표시 그림의 2배, 크림색 + 아래 오른쪽 1칸 진한 그림자)."""
+    im, d = new(24, 22)
+    for dx, dy, c in ((1, 1, MARK_SHADOW), (0, 0, color)):
+        for (x, y) in points:
+            d.rectangle((x * 2 + dx, y * 2 + dy, x * 2 + dx + 1, y * 2 + dy + 1), fill=rgba(c))
+    save(im, name)
+
+
+def confirm_marks():
+    ok = []
+    for x, y in [(0, 5), (1, 6), (2, 7), (3, 8), (4, 7), (5, 6), (6, 5), (7, 4), (8, 3), (9, 2), (10, 1)]:
+        ok += [(x, y), (x, y - 1)]
+    no = []
+    for i in range(9):
+        for t in (0, 1):
+            no += [(1 + i + t, i), (9 - i + t, i)]
+    confirm_mark("ui_shop_confirm_ok", ok, CREAM_MARK)
+    confirm_mark("ui_shop_confirm_off", ok, GRAY_DARK)
+    confirm_mark("ui_shop_confirm_no", no, CREAM_MARK)
+
+
 def dots():
     im, d = new(9, 9)
     d.ellipse((0, 0, 8, 8), fill=rgba(DOT_ON), outline=rgba(OUT))
@@ -168,7 +195,7 @@ def dots():
 
 SLICED = {"ui_shop_card": 6, "ui_shop_card_sel": 6, "ui_shop_button_on": 6, "ui_shop_button_off": 6}
 NAMES = ["ui_shop_frame", "ui_shop_frame_tall", "ui_shop_ribbon", "ui_shop_close", "ui_shop_mark_ok", "ui_shop_mark_no",
-         "ui_shop_dot_on", "ui_shop_dot_off"] + list(SLICED)
+         "ui_shop_dot_on", "ui_shop_dot_off", "ui_shop_confirm_ok", "ui_shop_confirm_off", "ui_shop_confirm_no"] + list(SLICED)
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -179,6 +206,7 @@ if __name__ == "__main__":
     card()
     buttons()
     marks()
+    confirm_marks()
     dots()
     for n in NAMES:
         meta(n, SLICED.get(n, 0))
