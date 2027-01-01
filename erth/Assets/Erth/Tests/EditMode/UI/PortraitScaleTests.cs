@@ -110,5 +110,14 @@ namespace Erth.Tests.UI {
             Assert.AreEqual(0f, PortraitScale.HitPadding(44f), 0.0001f);
             Assert.AreEqual(0f, PortraitScale.HitPadding(80f), 0.0001f);
         }
+
+        [Test]
+        public void 키울_때_가장자리에서_안쪽으로_떨어진_거리만_같이_벌어지고_바깥_자리는_그대로다() {
+            Assert.AreEqual(-57.45f, PortraitScale.GrowOffset(1f, -38.3f, 1.5f), 0.001f);
+            Assert.AreEqual(9f, PortraitScale.GrowOffset(0f, 6f, 1.5f), 0.001f);
+            Assert.AreEqual(6f, PortraitScale.GrowOffset(1f, 6f, 1.5f), 0.001f);
+            Assert.AreEqual(-4f, PortraitScale.GrowOffset(0f, -4f, 1.5f), 0.001f);
+            Assert.AreEqual(12f, PortraitScale.GrowOffset(0.5f, 12f, 1.5f), 0.001f);
+        }
     }
 }

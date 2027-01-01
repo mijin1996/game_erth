@@ -39,6 +39,15 @@ namespace Erth.UI {
             return Mathf.Clamp(IconTargetSize / side, 1f, IconMaxGrow);
         }
 
+        /// <summary>
+        /// 버튼을 키울 때 앵커에서의 거리도 같이 벌린다 (붙어 있던 아이콘이 겹치지 않게). 가장자리(0 · 1)에 붙고 안쪽으로 떨어진 축만 —
+        /// 가운데 앵커나 바깥으로 튀어나온 자리(창 모서리 닫기 단추)는 그대로 둔다.
+        /// </summary>
+        public static float GrowOffset(float anchor, float offset, float grow) {
+            bool isInward = Mathf.Approximately(anchor, 0f) && offset > 0f || Mathf.Approximately(anchor, 1f) && offset < 0f;
+            return isInward ? offset * grow : offset;
+        }
+
         /// <summary>눌림 판정이 한 변 MinTouchUnits 에 못 미칠 때 한쪽에 더할 여분 (보이는 크기는 그대로).</summary>
         public static float HitPadding(float shownSize) {
             return Mathf.Max(0f, (MinTouchUnits - shownSize) * 0.5f);

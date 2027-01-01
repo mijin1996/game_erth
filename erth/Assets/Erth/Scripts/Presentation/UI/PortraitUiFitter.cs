@@ -85,7 +85,9 @@ namespace Erth.UI {
                 }
                 float grow = r.anchorMin == r.anchorMax ? PortraitScale.IconGrow(r.rect.width * Mathf.Abs(home.scale.x), r.rect.height * Mathf.Abs(home.scale.y)) : 1f;
                 r.localScale = home.scale * grow;
-                r.anchoredPosition = home.position * grow;
+                r.anchoredPosition = new Vector2(
+                    PortraitScale.GrowOffset(r.anchorMin.x, home.position.x, grow),
+                    PortraitScale.GrowOffset(r.anchorMin.y, home.position.y, grow));
                 float padX = PortraitScale.HitPadding(r.rect.width * Mathf.Abs(r.localScale.x)) / Mathf.Max(0.0001f, Mathf.Abs(r.localScale.x));
                 float padY = PortraitScale.HitPadding(r.rect.height * Mathf.Abs(r.localScale.y)) / Mathf.Max(0.0001f, Mathf.Abs(r.localScale.y));
                 SetPadding(r, new Vector4(home.padding.x - padX, home.padding.y - padY, home.padding.z - padX, home.padding.w - padY));
