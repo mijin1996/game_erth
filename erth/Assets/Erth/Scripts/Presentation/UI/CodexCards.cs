@@ -7,6 +7,7 @@ namespace Erth.UI {
     /// <summary>도감 카드 한 칸의 내용 (그리는 일은 CodexGrid). 못 얻은 칸(수집 · 마법)은 이름을 가리고 자물쇠와 얻는 조건 한 줄.</summary>
     public sealed class CodexCard {
         public string Title, Line;
+        public string Short = "";      // 작은 칸에 보일 두 줄 이내 짧은 조건 (없으면 Line 에서 줄여 쓴다)
         public bool IsFound;
         public ItemId? Item;           // 그림이 있는 물건 (행사 기념 · 마법은 없음)
         public string AccentHex = "#e8c060";   // 그림이 없는 칸의 색
@@ -100,6 +101,7 @@ namespace Erth.UI {
                 cards.Add(new CodexCard {
                     Title = has ? e.Spell : "",
                     Line = has ? $"{e.Desc} · 마나 {e.ManaCost}" : how,
+                    Short = e.UnlockType == UnlockType.Page ? $"{e.UnlockValue + 1}쪽 완성" : "하루 만남",
                     IsFound = has,
                     IsLocked = !has,
                     AccentHex = e.Colors.Count > 2 ? e.Colors[2] : KeepsakeAccent,

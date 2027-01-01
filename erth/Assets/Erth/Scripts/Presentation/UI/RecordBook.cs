@@ -261,6 +261,10 @@ namespace Erth.UI {
             Place((RectTransform)pictureIcon.transform, icon, page);
             Place((RectTransform)NoteTitle.transform, new Rect(8f, 5f, target.Note.width - 16f, 14f), noteBox.transform);
             Place((RectTransform)NoteText.transform, new Rect(8f, 20f, target.Note.width - 16f, target.Note.height - 22f), noteBox.transform);
+            var closeText = Close.GetComponentInChildren<Text>();
+            if (closeText != null) {
+                closeText.alignment = target.IsPortrait ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;   // 세로는 가운데 — 쪽 번호와 붙어 보이지 않게
+            }
         }
 
         public void Hide() {
@@ -305,18 +309,19 @@ namespace Erth.UI {
 
         private void ShowCells(BookPage content, RecordBookState state, int perPage) {
             int first = state.Page * perPage;
+            float stretch = layout.Stretch(content.Columns, Mathf.Clamp(content.Tiles.Length - first, 0, perPage));
             for (int slot = 0; slot < Cells.Length; slot++) {
                 int index = first + slot;
                 bool used = slot < perPage && index < content.Tiles.Length;
                 Cells[slot].gameObject.SetActive(used);
                 if (used) {
-                    FillCell(Cells[slot], slot, content.Tiles[index], index == state.Selected, content.Columns);
+                    FillCell(Cells[slot], slot, content.Tiles[index], index == state.Selected, content.Columns, stretch);
                 }
             }
         }
 
-        private void FillCell(Button cell, int slot, BookTile tile, bool isSelected, int columns) {
-            var rect = layout.CellRect(slot, columns);
+        private void FillCell(Button cell, int slot, BookTile tile, bool isSelected, int columns, float stretch) {
+            var rect = layout.CellRect(slot, columns, stretch);
             Place((RectTransform)cell.transform, rect, page);
             var box = (RectTransform)cell.transform;
             string key = isSelected || tile.IsNow ? "ui_book_card_sel" : tile.IsLocked ? "ui_book_card_lock" : "ui_book_card";
@@ -334,7 +339,8 @@ namespace Erth.UI {
             labelText.resizeTextMaxSize = isList ? UiType.Name : UiType.Caption;
             labelText.horizontalOverflow = HorizontalWrapMode.Wrap;
             labelText.verticalOverflow = VerticalWrapMode.Truncate;
-            hintText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            hintText.horizontalOverflow = HorizontalWrapMode.Wrap;   // 격자 칸의 잠긴 글은 두 줄까지
+            hintText.verticalOverflow = VerticalWrapMode.Overflow;
             labelText.text = tile.Label;
             labelText.color = Ink;
             hintText.text = isList ? tile.Hint : tile.IsLocked ? tile.ShortHint : "";
@@ -346,15 +352,16 @@ namespace Erth.UI {
             iconImage.sprite = sprite;
             iconImage.color = sprite != null ? Color.white : tile.AccentHex.Length > 0 ? (Color)Pal.Hex(tile.AccentHex) : Color.white;
             float w = rect.width, h = rect.height;
+            float extra = h - (isList ? 32f : 46f);   // 늘어난 칸은 안의 글 · 그림을 가운데 쪽으로
             if (isList) {
-                Set(icon, new Rect(6f, 5f, 20f, 20f), box);
+                Set(icon, new Rect(6f, 5f + extra * 0.5f, 20f, 20f), box);
                 float x = icon.gameObject.activeSelf ? 32f : 10f;   // 그림이 없으면 글을 왼쪽에 붙인다
-                Set(label, new Rect(x, 1f, w - x - 24f, 15f), box);
-                Set(hint, new Rect(x, 15f, w - x - 12f, 11f), box);
+                Set(label, new Rect(x, 1f + extra * 0.5f, w - x - 24f, 15f), box);
+                Set(hint, new Rect(x, 15f + extra * 0.5f, w - x - 12f, 11f), box);
                 labelText.alignment = TextAnchor.MiddleLeft;
                 labelText.fontSize = UiType.Name;
                 hintText.alignment = TextAnchor.MiddleLeft;
-                Set(check, new Rect(w - 22f, 3f, 18f, 16f), box);
+                Set(check, new Rect(w - 22f, 3f + extra * 0.5f, 18f, 16f), box);
                 bool hasBar = tile.Ratio >= 0f;
                 bar.gameObject.SetActive(hasBar);
                 if (hasBar) {
@@ -365,9 +372,9 @@ namespace Erth.UI {
                     fill.offsetMin = fill.offsetMax = Vector2.zero;
                 }
             } else {
-                Set(icon, new Rect((w - 20f) * 0.5f, 4f, 20f, 20f), box);
-                Set(label, new Rect(0f, 26f, w, 14f), box);
-                Set(hint, new Rect(0f, 26f, w, 14f), box);
+                Set(icon, new Rect((w - 18f) * 0.5f, 3f + extra * 0.35f, 18f, 18f), box);
+                Set(label, new Rect(0f, 24f + extra * 0.7f, w, 14f), box);
+                Set(hint, new Rect(1f, 22f + extra * 0.7f, w - 2f, 22f), box);
                 hintText.alignment = TextAnchor.UpperCenter;
                 labelText.alignment = TextAnchor.MiddleCenter;
                 labelText.fontSize = UiType.Caption;

@@ -17,6 +17,7 @@ namespace Erth.UI {
     public sealed class BookTile {
         public string Label = "";      // 못 얻은 칸은 비워 두고 자물쇠 그림을 보인다
         public string Hint = "";       // 얻는 곳 · 진행 한 줄
+        public string Short = "";      // 작은 칸용 짧은 조건 (있으면 이것을, 없으면 Hint 를 줄여 쓴다)
         public bool IsLocked, IsMarked, IsNow;
         public ItemId? Item;
         public TalentId? Talent;
@@ -24,14 +25,36 @@ namespace Erth.UI {
         public float Ratio = -1f;      // 0~1 이면 줄 아래 막대
         public BookDetail Detail = new BookDetail();
 
-        public const int ShortHintMax = 4;   // 격자 칸(폭 40)에 한 줄로 들어가는 글자 수
+        public const int ShortHintMax = 8;   // 격자 칸(폭 40)에 두 줄로 들어가는 글자 수 (한 줄 네 글자)
+        private static readonly string[] Particles = { "를", "을", "은", "는", "이", "가" };
 
-        /// <summary>작은 칸에 들어가게 얻는 곳의 첫 마디만 ("밭 · 봄" → "밭"), 길면 줄임표로 ("'마을의 씨앗' 완성 시" → "'마을…").</summary>
+        /// <summary>
+        /// 작은 칸에 보일 얻는 곳의 짧은 뜻 — 첫 마디만, 따옴표가 있으면 그 안의 이름, 없으면 첫 낱말의 조사를 뗀다
+        /// ("하루를 만나면" → "하루", "'마을의 씨앗' 완성 시" → "마을의 씨앗"). 그래도 길면 줄임표.
+        /// </summary>
         public string ShortHint {
             get {
+                if (Short.Length > 0) {
+                    return Short;
+                }
                 int cut = Hint.IndexOf(" · ", StringComparison.Ordinal);
                 string first = cut < 0 ? Hint : Hint.Substring(0, cut);
-                return first.Length > ShortHintMax ? first.Substring(0, ShortHintMax) + "…" : first;
+                int open = first.IndexOf('\'');
+                int close = open >= 0 ? first.IndexOf('\'', open + 1) : -1;
+                string word;
+                if (close > open + 1) {
+                    word = first.Substring(open + 1, close - open - 1);
+                } else {
+                    word = first;   // 조사가 붙은 낱말로 시작하면("하루를 ...") 그 낱말만
+                    string head = first.Split(' ')[0];
+                    foreach (var particle in Particles) {
+                        if (head.Length > 2 && head.EndsWith(particle, StringComparison.Ordinal)) {
+                            word = head.Substring(0, head.Length - 1);
+                            break;
+                        }
+                    }
+                }
+                return word.Length > ShortHintMax ? word.Substring(0, ShortHintMax) + "…" : word;
             }
         }
     }
@@ -77,6 +100,7 @@ namespace Erth.UI {
             var tile = new BookTile {
                 Label = card.IsLocked ? "" : card.Title,
                 Hint = card.Line,
+                Short = card.Short,
                 IsLocked = card.IsLocked,
                 Item = card.Item,
                 AccentHex = card.AccentHex,
