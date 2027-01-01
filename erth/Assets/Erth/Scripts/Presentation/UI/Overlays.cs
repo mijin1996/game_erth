@@ -950,6 +950,7 @@ namespace Erth.UI {
                 button.onClick.AddListener(() => playClick());
             }
             AddRecordClickSounds();
+            AddBuildShopClickSounds();
             resumeButton.onClick.AddListener(ClosePause);
             codexButton.onClick.AddListener(() => OpenCodex(pause));
             photoButton.onClick.AddListener(OpenPhotoMode);

@@ -44,6 +44,10 @@ namespace Erth.UI {
             shop.Next.onClick.AddListener(() => TurnShopPage(1));
             shop.Action.onClick.AddListener(BuildFromShop);
             shop.Close.onClick.AddListener(CloseBuildShop);
+        }
+
+        /// <summary>창의 단추 누름 소리 — 씬에서 불러온 버튼에도 붙도록 Bind 가 한 번 부른다.</summary>
+        private void AddBuildShopClickSounds() {
             foreach (var button in shop.AllButtons()) {
                 button.onClick.AddListener(() => playClick());
             }
