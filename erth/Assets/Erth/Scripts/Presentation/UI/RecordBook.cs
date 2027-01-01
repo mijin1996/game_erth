@@ -28,8 +28,14 @@ namespace Erth.UI {
         public Button Next { get; private set; }
         public Button Close { get; private set; }
         public Button Haru { get; private set; }
+        public Button CornerPrev { get; private set; }
+        public Button CornerNext { get; private set; }
+        public PageTurn Turn { get; } = new PageTurn();
         public Text Title, Count, LeftNumber, RightNumber, DetailTitle, DetailLines, DetailBody, NoteTitle, NoteText;
-        private Image picture, pictureIcon, noteBox, frame, divider;
+        private Image picture, pictureIcon, noteBox, frame, divider, turnImage;
+        private BookPage pendingContent;
+        private RecordBookState pendingState;
+        private bool[] pendingNew;
         private RectTransform page;
 
         public bool IsShown => Root != null && Root.gameObject.activeSelf;
@@ -86,6 +92,11 @@ namespace Erth.UI {
             Close = FooterButton("Close", Land.Close, "닫기", TextAnchor.MiddleRight);
             Haru = FooterButton("Haru", Land.Haru, "", TextAnchor.MiddleLeft);
             Haru.gameObject.SetActive(false);
+            CornerPrev = CornerButton("Corner Prev", Land.CornerPrev);
+            CornerNext = CornerButton("Corner Next", Land.CornerNext);
+            turnImage = MakeImage("Turn", Land.PageArea, null, Color.white);
+            turnImage.gameObject.SetActive(false);
+            AddDriver();
 
             picture = MakeImage("Picture", Land.Picture, SpriteStore.Find("ui_book_card"), Color.white, true);
             var iconRect = new Rect(Land.Picture.x + 11f, Land.Picture.y + 12f, 44f, 44f);
@@ -102,7 +113,7 @@ namespace Erth.UI {
             foreach (var chip in Chips) {
                 chip.navigation = new Navigation { mode = Navigation.Mode.None };   // 방향 키는 탭 · 칸 옮기기에 쓴다
             }
-            foreach (var b in new[] { Prev, Next, Close, Haru }) {
+            foreach (var b in new[] { Prev, Next, Close, Haru, CornerPrev, CornerNext }) {
                 b.navigation = new Navigation { mode = Navigation.Mode.None };
             }
             foreach (var t in Tabs) {
@@ -125,6 +136,25 @@ namespace Erth.UI {
             MakeImage("Fill", local, null, Pal.Hex("#3f8f3a"), false, bar.transform).raycastTarget = false;
             cell.navigation = new Navigation { mode = Navigation.Mode.None };
             return cell;
+        }
+
+        // 쪽 모서리 누르기 자리 — 그림 없이 누르는 자리만 (말린 모서리 그림은 책 틀에 있다)
+        private Button CornerButton(string name, Rect rect) {
+            var placed = page.Find(name);
+            if (placed != null) {
+                return placed.GetComponent<Button>();
+            }
+            var button = MakeButton(name, rect, null, false);
+            button.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
+            return button;
+        }
+
+        private void AddDriver() {
+            if (Root.GetComponent<PageTurnDriver>() == null) {
+                Root.gameObject.AddComponent<PageTurnDriver>().Book = this;
+            } else {
+                Root.GetComponent<PageTurnDriver>().Book = this;
+            }
         }
 
         private Button FooterButton(string name, Rect rect, string text, TextAnchor align) {
@@ -204,10 +234,41 @@ namespace Erth.UI {
         }
 
         // ---------- 보이기
-        public void Show(BookPage content, RecordBookState state, bool[] hasNew) {
+        /// <summary>
+        /// 책을 보인다. kind 가 있고 책이 이미 열려 있으면 책장 넘김 그림이 쪽 위를 덮고, 내용은 쪽이 세워진 한가운데에서 바뀐다.
+        /// 넘기는 중에 다시 부르면 (연타) 내용은 곧바로 마지막 목적지가 된다 — 입력은 막지 않는다.
+        /// </summary>
+        public void Show(BookPage content, RecordBookState state, bool[] hasNew, PageTurnKind kind = PageTurnKind.None) {
+            bool wasShown = IsShown;
             Root.gameObject.SetActive(true);
             Root.SetAsLastSibling();
             Fit();
+            if (!wasShown || kind == PageTurnKind.None) {
+                CancelTurn();
+                ShowNow(content, state, hasNew);
+                return;
+            }
+            bool isTab = kind == PageTurnKind.TabNext || kind == PageTurnKind.TabPrev;
+            bool isReverse = kind == PageTurnKind.PagePrev || kind == PageTurnKind.TabPrev;
+            switch (Turn.Begin(isReverse, isTab ? PageTurn.TabSeconds : PageTurn.PageSeconds)) {
+                case TurnBegin.Started:
+                    pendingContent = content;
+                    pendingState = state;
+                    pendingNew = hasNew;
+                    ShowTabs(state.Tab, hasNew);   // 탭 색 · 쪽 단추는 곧바로, 칸 · 글은 넘어가는 한가운데에서
+                    Prev.interactable = state.CanPrev;
+                    Next.interactable = state.CanNext(content.Tiles.Length, RecordBookLayout.PerPage(content.Columns));
+                    ShowTurnFrame();
+                    break;
+                default:   // Joined · Instant
+                    pendingContent = null;
+                    ShowNow(content, state, hasNew);
+                    ShowTurnFrame();
+                    break;
+            }
+        }
+
+        private void ShowNow(BookPage content, RecordBookState state, bool[] hasNew) {
             ShowTabs(state.Tab, hasNew);
             Title.text = content.Title;
             Count.text = content.CountText;
@@ -220,6 +281,40 @@ namespace Erth.UI {
             RightNumber.text = right.ToString();
             Prev.interactable = state.CanPrev;
             Next.interactable = state.CanNext(content.Tiles.Length, perPage);
+        }
+
+        /// <summary>책장 넘김의 시간을 흘려 보낸다 (PageTurnDriver 가 매 프레임 부른다).</summary>
+        public void Tick(float deltaSeconds) {
+            if (!Turn.IsTurning) {
+                return;
+            }
+            bool isSwap = Turn.Tick(deltaSeconds);
+            if (isSwap && pendingContent != null) {
+                ShowNow(pendingContent, pendingState, pendingNew);
+                pendingContent = null;
+            }
+            ShowTurnFrame();
+        }
+
+        private void CancelTurn() {
+            Turn.Cancel();
+            pendingContent = null;
+            ShowTurnFrame();
+        }
+
+        private void ShowTurnFrame() {
+            bool isOn = Turn.IsTurning;
+            if (isOn) {
+                turnImage.sprite = SpriteStore.Find(layout.TurnKey + (Turn.SpriteIndex + 1));
+            }
+            turnImage.color = Color.white;   // 처음 만들 때는 그림이 없어 투명으로 만들어진다
+            turnImage.gameObject.SetActive(isOn && turnImage.sprite != null);
+            if (isOn) {
+                turnImage.transform.SetAsLastSibling();
+                foreach (var badge in Badges) {
+                    badge.transform.SetAsLastSibling();
+                }
+            }
         }
 
         // 세로 화면이면 두 쪽이 쌓인 자리로 바꾸고 폭에 맞춰 키운다. 가로는 씬에 놓인 값을 그대로 쓴다 (돌아올 때만 다시 깐다)
@@ -252,6 +347,7 @@ namespace Erth.UI {
             var rects = new (Component c, Rect r)[] {
                 (Title, target.Title), (Count, target.Count), (Prev, target.Prev), (Next, target.Next), (LeftNumber, target.LeftNumber),
                 (RightNumber, target.RightNumber), (Close, target.Close), (Haru, target.Haru), (picture, target.Picture),
+                (CornerPrev, target.CornerPrev), (CornerNext, target.CornerNext), (turnImage, target.PageArea),
                 (DetailTitle, target.DetailTitle), (DetailLines, target.DetailLines), (divider, target.Divider), (DetailBody, target.Body), (noteBox, target.Note),
             };
             foreach (var (c, r) in rects) {
@@ -268,6 +364,7 @@ namespace Erth.UI {
         }
 
         public void Hide() {
+            CancelTurn();
             Root.gameObject.SetActive(false);
         }
 

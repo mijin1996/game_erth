@@ -20,11 +20,14 @@ namespace Erth.UI {
         public string FrameKey { get; private set; }
         public string TabKey { get; private set; }
         public string TabChosenKey { get; private set; }
-        public Rect Title, Count, Close, Prev, Next, LeftNumber, RightNumber, Haru;
+        public Rect Title, Count, Close, Prev, Next, LeftNumber, RightNumber, Haru, CornerPrev, CornerNext;
+        /// <summary>쪽 넘김 그림 6장의 이름 앞부분 (뒤에 1~6). 쪽 자리(PageArea) 크기의 투명 그림이다.</summary>
+        public string TurnKey { get; private set; }
         public Rect Picture, DetailTitle, DetailLines, Divider, Body, Note;
         public float ContentMinX, ContentMaxX, GridBottom;
         /// <summary>종이가 보이는 자리 — 바깥은 붉은 표지와 종이 단면이라 글 · 단추는 이 안에 둔다 (탭 · 배지는 표지 위로 걸쳐도 된다).</summary>
         public Rect PageArea { get; private set; }
+        public const int TurnFrames = 6;
         private Vector2 tabOrigin, tabSize, tabPlainInset, chipOrigin, gridOrigin, gridSize, gridPitch, listOrigin;
         private Vector2 badgeOffset;
         private float tabPitch, chipPitch, listHeight, listPitch;
@@ -32,17 +35,18 @@ namespace Erth.UI {
 
         public static readonly RecordBookLayout Landscape = new RecordBookLayout {
             IsPortrait = false, Window = new Vector2(640f, 360f), FrameKey = "ui_book_frame", TabKey = "ui_book_tab", TabChosenKey = "ui_book_tab_sel",
-            tabOrigin = new Vector2(34f, 48f), tabSize = new Vector2(48f, 42f), tabPitch = 50f, tabPlainInset = new Vector2(6f, 0f), badgeOffset = new Vector2(-10f, -6f),
+            tabOrigin = new Vector2(6f, 48f), tabSize = new Vector2(48f, 42f), tabPitch = 50f, tabPlainInset = new Vector2(6f, 0f), badgeOffset = new Vector2(-6f, -6f),
             Title = new Rect(92f, 36f, 132f, 16f), Count = new Rect(228f, 36f, 80f, 16f),
             chipOrigin = new Vector2(92f, 56f), chipPitch = 55f,
-            gridOrigin = new Vector2(92f, 80f), gridSize = new Vector2(40f, 46f), gridPitch = new Vector2(44f, 52f),
-            listOrigin = new Vector2(92f, 76f), listHeight = 32f, listPitch = 34f,
-            ContentMinX = 92f, ContentMaxX = 308f, GridBottom = 292f, PageArea = new Rect(72f, 30f, 496f, 288f),
-            Prev = new Rect(92f, 292f, 74f, 18f), LeftNumber = new Rect(170f, 292f, 24f, 18f), Close = new Rect(232f, 292f, 60f, 18f),
-            Next = new Rect(418f, 292f, 74f, 18f), RightNumber = new Rect(496f, 292f, 24f, 18f),
-            Haru = new Rect(346f, 276f, 126f, 14f),
+            gridOrigin = new Vector2(92f, 80f), gridSize = new Vector2(40f, 44f), gridPitch = new Vector2(44f, 49f),
+            listOrigin = new Vector2(92f, 76f), listHeight = 31f, listPitch = 32f,
+            ContentMinX = 92f, ContentMaxX = 308f, GridBottom = 274f, PageArea = new Rect(56f, 21f, 548f, 279f),
+            Prev = new Rect(92f, 278f, 74f, 18f), LeftNumber = new Rect(170f, 278f, 24f, 18f), Close = new Rect(232f, 278f, 60f, 18f),
+            Next = new Rect(418f, 278f, 74f, 18f), RightNumber = new Rect(496f, 278f, 24f, 18f),
+            CornerPrev = new Rect(58f, 272f, 26f, 26f), CornerNext = new Rect(576f, 272f, 26f, 26f), TurnKey = "ui_book_turn_",
+            Haru = new Rect(346f, 265f, 126f, 12f),
             Picture = new Rect(346f, 44f, 66f, 68f), DetailTitle = new Rect(424f, 44f, 138f, 18f), DetailLines = new Rect(424f, 66f, 138f, 48f),
-            Divider = new Rect(346f, 124f, 206f, 1f), Body = new Rect(346f, 132f, 206f, 88f), Note = new Rect(346f, 228f, 206f, 46f),
+            Divider = new Rect(346f, 124f, 206f, 1f), Body = new Rect(346f, 130f, 206f, 82f), Note = new Rect(346f, 216f, 206f, 46f),
         };
 
         public static readonly RecordBookLayout Portrait = new RecordBookLayout {
@@ -52,12 +56,13 @@ namespace Erth.UI {
             chipOrigin = new Vector2(26f, 70f), chipPitch = 55f,
             gridOrigin = new Vector2(26f, 92f), gridSize = new Vector2(46f, 46f), gridPitch = new Vector2(55f, 50f),
             listOrigin = new Vector2(26f, 92f), listHeight = 32f, listPitch = 34f,
-            ContentMinX = 26f, ContentMaxX = 314f, GridBottom = 296f, PageArea = new Rect(14f, 42f, 316f, 514f),
-            Prev = new Rect(26f, 536f, 60f, 18f), LeftNumber = new Rect(90f, 536f, 16f, 18f), Close = new Rect(126f, 536f, 60f, 18f),
-            RightNumber = new Rect(206f, 536f, 16f, 18f), Next = new Rect(228f, 536f, 62f, 18f),
-            Haru = new Rect(26f, 520f, 126f, 14f),
+            ContentMinX = 26f, ContentMaxX = 314f, GridBottom = 296f, PageArea = new Rect(18f, 46f, 308f, 506f),
+            Prev = new Rect(46f, 530f, 58f, 18f), LeftNumber = new Rect(106f, 530f, 16f, 18f), Close = new Rect(136f, 530f, 60f, 18f),
+            RightNumber = new Rect(210f, 530f, 16f, 18f), Next = new Rect(228f, 530f, 62f, 18f),
+            CornerPrev = new Rect(20f, 524f, 26f, 26f), CornerNext = new Rect(298f, 524f, 26f, 26f), TurnKey = "ui_book_turn_tall_",
+            Haru = new Rect(26f, 511f, 126f, 11f),
             Picture = new Rect(26f, 310f, 66f, 68f), DetailTitle = new Rect(104f, 310f, 210f, 18f), DetailLines = new Rect(104f, 332f, 210f, 48f),
-            Divider = new Rect(26f, 388f, 288f, 1f), Body = new Rect(26f, 394f, 288f, 76f), Note = new Rect(26f, 474f, 288f, 44f),
+            Divider = new Rect(26f, 388f, 288f, 1f), Body = new Rect(26f, 394f, 288f, 76f), Note = new Rect(26f, 472f, 288f, 38f),
         };
 
         /// <summary>캔버스(화면) 크기에 맞는 자리 — 세로가 더 길면 쌓인 자리.</summary>

@@ -420,6 +420,88 @@ namespace Erth.Tests.UI {
         }
 
         // ---------- 책 화면
+        [Test]
+        public void 넘김_중에는_옛_내용이_보이다가_쪽이_세워질_때_새_내용으로_바뀐다() {
+            WithBook((book, canvas) => {
+                var state = new RecordBookState();
+                state.SelectTab(RecordTab.Collection);
+                var first = PageOf(7);
+                var second = PageOf(7);
+                second.Title = "다음 도감";
+                book.Show(first, state, new bool[5]);
+                book.Show(second, state, new bool[5], PageTurnKind.PageNext);
+
+                Assert.IsTrue(book.Turn.IsTurning);
+                Assert.AreEqual("수집 도감", book.Title.text, "아직 옛 쪽");
+                book.Tick(0.05f);
+                Assert.AreEqual("수집 도감", book.Title.text);
+                book.Tick(0.2f);
+                Assert.AreEqual("다음 도감", book.Title.text, "넘김이 끝나면 새 쪽");
+                Assert.IsFalse(book.Turn.IsTurning);
+            });
+        }
+
+        [Test]
+        public void 연타하면_마지막_목적지가_바로_보이고_넘김_중_다른_Show_도_안전하다() {
+            WithBook((book, canvas) => {
+                var state = new RecordBookState();
+                state.SelectTab(RecordTab.Collection);
+                var a = PageOf(7); a.Title = "가";
+                var b = PageOf(7); b.Title = "나";
+                var c = PageOf(7); c.Title = "다";
+                book.Show(a, state, new bool[5]);
+                book.Show(b, state, new bool[5], PageTurnKind.PageNext);
+                book.Show(c, state, new bool[5], PageTurnKind.PageNext);
+                Assert.AreEqual("다", book.Title.text, "연타: 마지막 목적지가 곧바로");
+                book.Tick(0.3f);
+                Assert.AreEqual("다", book.Title.text, "끝나도 옛 목적지로 덮어쓰지 않는다");
+
+                book.Show(b, state, new bool[5], PageTurnKind.PagePrev);
+                var d = PageOf(7); d.Title = "라";
+                Assert.DoesNotThrow(() => book.Show(d, state, new bool[5]));
+                Assert.AreEqual("라", book.Title.text, "넘김 중 일반 Show 는 바로 적용되고 넘김은 멈춘다");
+                Assert.IsFalse(book.Turn.IsTurning);
+                book.Tick(0.3f);
+                Assert.AreEqual("라", book.Title.text);
+            });
+        }
+
+        [Test]
+        public void 책을_처음_열_때와_닫을_때는_넘김_없이_바로_보이고_탭_바꿈은_짧게_넘어간다() {
+            WithBook((book, canvas) => {
+                var state = new RecordBookState();
+                state.SelectTab(RecordTab.Collection);
+                book.Show(PageOf(7), state, new bool[5], PageTurnKind.PageNext);   // 닫혀 있던 책
+                Assert.IsFalse(book.Turn.IsTurning, "열 때는 넘기지 않는다");
+                book.Show(PageOf(7), state, new bool[5], PageTurnKind.TabNext);
+                Assert.IsTrue(book.Turn.IsTurning);
+                book.Tick(PageTurn.TabSeconds + 0.01f);
+                Assert.IsFalse(book.Turn.IsTurning, "탭 사이는 0.1초 안에 끝난다");
+                book.Show(PageOf(7), state, new bool[5], PageTurnKind.PageNext);
+                book.Hide();
+                Assert.IsFalse(book.Turn.IsTurning, "닫으면 넘김도 멈춘다");
+            });
+        }
+
+        [TestCaseSource(nameof(Both))]
+        public void 쪽_넘김_그림_여섯_장은_쪽_자리_크기이고_모서리_단추는_쪽_안에서_다른_단추와_안_겹친다(RecordBookLayout l) {
+            for (int i = 1; i <= RecordBookLayout.TurnFrames; i++) {
+                var sprite = Erth.Art.SpriteStore.Find(l.TurnKey + i);
+                Assert.IsNotNull(sprite, l.TurnKey + i);
+                Assert.AreEqual(l.PageArea.width, sprite.rect.width, 0.01f, "폭 " + i);
+                Assert.AreEqual(l.PageArea.height, sprite.rect.height, 0.01f, "높이 " + i);
+            }
+            Assert.AreEqual(l.Window.x, Erth.Art.SpriteStore.Find(l.FrameKey).rect.width, 0.01f);
+            Assert.AreEqual(l.Window.y, Erth.Art.SpriteStore.Find(l.FrameKey).rect.height, 0.01f);
+            foreach (var corner in new[] { l.CornerPrev, l.CornerNext }) {
+                Assert.IsTrue(l.PageArea.Contains(corner.min) && l.PageArea.Contains(corner.max - Vector2.one * 0.01f), "모서리 단추가 쪽 안");
+                foreach (var other in new[] { l.Prev, l.Next, l.Close, l.Haru }) {
+                    Assert.IsFalse(corner.Overlaps(other), "모서리 단추가 다른 단추와 겹친다");
+                }
+            }
+            Assert.GreaterOrEqual(l.BadgeRect(0).x, 0f, "N 배지가 창 왼쪽 밖으로 잘리지 않는다");
+        }
+
         private static void WithBook(System.Action<RecordBook, GameObject> body) {
             var canvas = new GameObject("canvas", typeof(RectTransform));
             try {
