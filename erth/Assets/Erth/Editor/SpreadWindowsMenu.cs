@@ -51,25 +51,33 @@ namespace Erth.EditorTools {
             return windows;
         }
 
+        /// <summary>창이 캔버스 좌표에서 차지하는 사각형 (anchoredPosition 이 창 가운데).</summary>
+        public static Rect RectOf(RectTransform window) {
+            return new Rect(window.anchoredPosition - window.rect.size * 0.5f, window.rect.size);
+        }
+
         /// <summary>제자리에 겹친 창을 펼치고 표를 돌려준다. 열 수 없는 씬이면 null.</summary>
         public static string Spread(Scene scene) {
             if (Application.isPlaying || !scene.isLoaded) {
                 return null;
             }
             var windows = Collect(scene);
-            // 제자리에 있거나, 먼저 자리 잡은 창과 겹치는 창은 옮긴다 (다른 메뉴가 따로 펼쳐 둔 창과 부딪힌 경우)
+            // 제자리에 있거나, 기본 캔버스 · 다른 창에 너무 붙은(옛 격자 포함) 창만 옮긴다 — 넉넉히 떨어져 자리 잡은 창은 그대로
+            var rects = windows.Select(RectOf).ToList();
             var movers = new List<RectTransform>();
-            var occupied = new List<Vector2>();
-            foreach (var w in windows) {
-                if (WindowGrid.IsHome(w.anchoredPosition) || WindowGrid.Overlaps(w.anchoredPosition, occupied)) {
-                    movers.Add(w);
+            var occupied = new List<Rect>();
+            for (int i = 0; i < windows.Count; i++) {
+                var others = new List<Rect>(rects);
+                others.RemoveAt(i);
+                if (WindowGrid.IsHome(windows[i].anchoredPosition) || WindowGrid.IsTooClose(rects[i], others)) {
+                    movers.Add(windows[i]);
                 } else {
-                    occupied.Add(w.anchoredPosition);
+                    occupied.Add(rects[i]);
                 }
             }
             movers = WindowListModel.Sorted(movers);   // 여는 순서대로 왼쪽 위부터 채운다
-            occupied.Add(Vector2.zero);
-            var cells = WindowGrid.Plan(occupied, movers.Count);
+            var items = movers.Select(w => new WindowGrid.Item(w.rect.size, WindowListModel.GroupIndex(WindowListModel.Key(w)))).ToList();
+            var cells = WindowGrid.Plan(occupied, items);
             var table = new StringBuilder("[모든 창 펼치기] 창 " + windows.Count + "개 중 " + movers.Count + "개를 새로 펼쳤습니다 (Ctrl+S 로 저장)\n");
             for (int i = 0; i < movers.Count; i++) {
                 Undo.RecordObject(movers[i], Menu);

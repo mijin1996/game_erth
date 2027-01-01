@@ -42,6 +42,16 @@ namespace Erth.EditorTools {
             return OtherTitle;
         }
 
+        /// <summary>창이 든 묶음 번호 (표 순서). 표에 없는 창은 맨 뒤 「그 밖의 창」 묶음.</summary>
+        public static int GroupIndex(string key) {
+            for (int i = 0; i < Groups.Length; i++) {
+                if (System.Array.IndexOf(Groups[i].windows, key) >= 0) {
+                    return i;
+                }
+            }
+            return Groups.Length;
+        }
+
         public const string OtherTitle = "그 밖의 창";
 
         /// <summary>여는 순서로 — 표 번호 먼저, 표에 없는 창은 뒤에서 이름순. 같은 입력이면 늘 같은 순서.</summary>
